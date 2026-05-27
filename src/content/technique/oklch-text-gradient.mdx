@@ -1,0 +1,324 @@
+---
+title: "oklch() × background-clip: text — グラデーションテキスト"
+description: "知覚的に均一なoklch色空間のグラデーションをテキストに適用するテクニック。sRGBグラデーションと違い明度が一定のまま色相が変わるため、どんな色の組み合わせでも濁らない鮮やかなグラデーション文字が作れる。"
+tags: ["oklch", "background-clip", "グラデーション"]
+publishedAt: "2023-05-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+
+## なぜ oklch × background-clip なのか
+
+グラデーション文字を `sRGB` の色で作ると、色相が変化する途中で**灰色や暗い色を経由**してしまいます。青から黄色のグラデーションは、中間が濁った緑〜灰色になります。
+
+`oklch` は知覚的に均一な色空間なので、明度（L）を固定して色相（H）だけを動かすと、**どの色相でも同じ明るさに見える**グラデーションが作れます。鮮やかさが失われることなく、色相環を自由に旅できます。
+
+## oklch() の仕組み
+
+```css
+color: oklch(L C H);
+         /*  ↑ ↑ ↑
+             |  |  色相 (Hue): 0〜360 の角度
+             |  彩度 (Chroma): 0〜0.4 程度
+             明度 (Lightness): 0〜1 */
+```
+
+| パラメーター | 範囲 | 意味 |
+|-------------|------|------|
+| `L` | 0〜1 | 0 = 黒、1 = 白、0.5 前後が中間色 |
+| `C` | 0〜0.4 程度 | 0 = グレー（無彩色）、大きいほど鮮やか |
+| `H` | 0〜360 | 色相角。0/360 = 赤、120 = 緑、240 = 青 |
+
+**ポイント:** 同じ `L` と `C` を保ったまま `H` だけ変えると、人間の目には「同じ明るさで色だけ変わる」に見えます。
+
+## background-clip: text の仕組み
+
+```css
+.gradient-text {
+  background: linear-gradient(…);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+```
+
+`background-clip: text` は背景をテキストの形でクリッピングします。`color: transparent` でテキスト色を透明にすると、背景のグラデーションがテキストを通して見えます。
+
+<PointBox type="warn" title="-webkit- プレフィックスを必ず付ける">
+`background-clip: text` はプレフィックスなしの標準プロパティと `-webkit-background-clip: text` の両方を書く必要があります。Safari は今も `-webkit-` が必要なケースがあります。
+</PointBox>
+
+## 基本の書き方
+
+```css
+.hero-title {
+  background: linear-gradient(
+    135deg,
+    oklch(0.65 0.25 270),  /* 青紫 */
+    oklch(0.65 0.25 30)    /* オレンジ */
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+```
+
+`L=0.65` `C=0.25` を固定して `H` だけ変えているため、端から端まで均一に明るいグラデーションになります。
+
+## ライブデモ
+
+<Demo label="sRGB vs oklch グラデーションテキストの比較">
+  <style>{`
+    .otg-compare {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+    .otg-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .otg-sublabel {
+      font-size: 0.75rem;
+      font-family: monospace;
+      color: #5f6368;
+    }
+    .otg-text {
+      display: inline-block;
+      font-size: 2.2rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      line-height: 1.1;
+    }
+    .otg-srgb {
+      background: linear-gradient(90deg, blue, yellow);
+    }
+    .otg-oklch {
+      background: linear-gradient(
+        90deg,
+        oklch(0.55 0.28 264),
+        oklch(0.55 0.28 105)
+      );
+    }
+    .otg-bar-wrap {
+      height: 12px;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .otg-bar-srgb {
+      height: 100%;
+      background: linear-gradient(90deg, blue, yellow);
+    }
+    .otg-bar-oklch {
+      height: 100%;
+      background: linear-gradient(
+        90deg,
+        oklch(0.55 0.28 264),
+        oklch(0.55 0.28 105)
+      );
+    }
+  `}</style>
+  <div class="otg-compare">
+    <div class="otg-row">
+      <span class="otg-sublabel">linear-gradient(90deg, blue, yellow) — sRGB 空間で補間（中間が濁る）</span>
+      <div class="otg-bar-wrap"><div class="otg-bar-srgb"></div></div>
+      <div class="otg-text otg-srgb">Gradient Text</div>
+    </div>
+    <div class="otg-row">
+      <span class="otg-sublabel">oklch(0.55 0.28 264 → 105) — 明度固定で色相だけ変化（鮮やか）</span>
+      <div class="otg-bar-wrap"><div class="otg-bar-oklch"></div></div>
+      <div class="otg-text otg-oklch">Gradient Text</div>
+    </div>
+  </div>
+</Demo>
+
+<Demo label="グラデーションテキストのバリエーション">
+  <style>{`
+    .otg-samples {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .otg-sample {
+      display: inline-block;
+      font-size: 2.2rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      line-height: 1.2;
+    }
+    .otg-sample-label {
+      font-size: 0.72rem;
+      font-family: monospace;
+      color: #5f6368;
+      margin-bottom: 2px;
+    }
+    .otg-s1 { background-image: linear-gradient(90deg, oklch(0.62 0.26 270), oklch(0.62 0.26 30)); }
+    .otg-s2 { background-image: linear-gradient(90deg, oklch(0.60 0.28 140), oklch(0.60 0.28 240)); }
+    .otg-s3 { background-image: linear-gradient(90deg, oklch(0.65 0.22 20),  oklch(0.65 0.22 320)); }
+  `}</style>
+  <div class="otg-samples">
+    <div>
+      <div class="otg-sample-label">H: 270 → 30（青紫 → オレンジ）</div>
+      <div class="otg-sample otg-s1">Frontend Lab</div>
+    </div>
+    <div>
+      <div class="otg-sample-label">H: 140 → 240（緑 → 青）</div>
+      <div class="otg-sample otg-s2">Frontend Lab</div>
+    </div>
+    <div>
+      <div class="otg-sample-label">H: 20 → 320（オレンジ → ピンク）</div>
+      <div class="otg-sample otg-s3">Frontend Lab</div>
+    </div>
+  </div>
+</Demo>
+
+<Demo label="色相環を一周するレインボーグラデーション">
+  <style>{`
+    .otg-rainbow-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .otg-rainbow {
+      display: inline-block;
+      font-size: 2rem;
+      font-weight: 900;
+      letter-spacing: -0.01em;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      line-height: 1.2;
+    }
+    .otg-rainbow-bar {
+      height: 14px;
+      border-radius: 7px;
+    }
+
+    /* oklch で色相を一周 — 明度が均一なまま */
+    .otg-r1 {
+      background: linear-gradient(
+        90deg,
+        oklch(0.62 0.26 0),
+        oklch(0.62 0.26 60),
+        oklch(0.62 0.26 120),
+        oklch(0.62 0.26 180),
+        oklch(0.62 0.26 240),
+        oklch(0.62 0.26 300),
+        oklch(0.62 0.26 360)
+      );
+    }
+    /* sRGB で色相を一周 — 明度がばらつく */
+    .otg-r2 {
+      background: linear-gradient(
+        90deg,
+        hsl(0 100% 50%),
+        hsl(60 100% 50%),
+        hsl(120 100% 50%),
+        hsl(180 100% 50%),
+        hsl(240 100% 50%),
+        hsl(300 100% 50%),
+        hsl(360 100% 50%)
+      );
+    }
+    .otg-rlabel {
+      font-size: 0.75rem;
+      font-family: monospace;
+      color: #5f6368;
+    }
+  `}</style>
+  <div class="otg-rainbow-wrap">
+    <div>
+      <div class="otg-rlabel">oklch — L=0.62 固定。色相を一周しても明度が揃う</div>
+      <div class="otg-rainbow-bar otg-r1" style="-webkit-background-clip:unset;background-clip:unset;color:unset"></div>
+      <div class="otg-rainbow otg-r1">Rainbow Text with oklch</div>
+    </div>
+    <div>
+      <div class="otg-rlabel">hsl — 色相を一周。黄・シアン付近が明るく見える（知覚的に不均一）</div>
+      <div class="otg-rainbow-bar otg-r2" style="-webkit-background-clip:unset;background-clip:unset;color:unset"></div>
+      <div class="otg-rainbow otg-r2">Rainbow Text with hsl</div>
+    </div>
+  </div>
+</Demo>
+
+## 実用的なレシピ
+
+### 見出しに使うグラデーション（2色）
+
+```css
+.section-title {
+  background: linear-gradient(
+    135deg,
+    oklch(0.60 0.26 250),  /* 青 */
+    oklch(0.60 0.26 340)   /* ピンク */
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  display: inline-block; /* inline 要素でないと高さが合わない */
+}
+```
+
+<PointBox type="tip" title="display: inline-block を忘れずに">
+`background-clip: text` はブロック要素の幅全体に背景が広がるため、テキストが左側に偏った場合でも右端まで色が続きます。`display: inline-block` を指定すると、テキストの幅にぴったり合った背景になります。
+</PointBox>
+
+### ボタンのホバーエフェクト
+
+```css
+.btn-gradient {
+  position: relative;
+  color: transparent;
+  background: linear-gradient(
+    90deg,
+    oklch(0.55 0.28 270),
+    oklch(0.55 0.28 340)
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  border: 2px solid transparent;
+  background-origin: border-box;
+}
+
+/* ボーダーにもグラデーション */
+.btn-gradient::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 2px;
+  background: linear-gradient(
+    90deg,
+    oklch(0.55 0.28 270),
+    oklch(0.55 0.28 340)
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box,
+                linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+```
+
+## oklch の色相と色の対応
+
+| H の値 | 色 |
+|-------|----|
+| 0 / 360 | 赤 |
+| 30 | オレンジ |
+| 60 | 黄 |
+| 120 | 緑 |
+| 180 | シアン |
+| 240 | 青 |
+| 300 | 紫・マゼンタ |
+
+色相の差が小さいと**同系色のグラデーション**、大きいと**コントラストの強い補色グラデーション**になります。
+
+<PointBox type="info" title="ブラウザ対応">
+`oklch()` は Chrome 111+、Safari 15.4+、Firefox 113+ で対応済みです。`background-clip: text` は Chrome 4+（`-webkit-`）、Safari 3.1+（`-webkit-`）、Firefox 3.5+ で対応済みです。どちらも現代のブラウザでは問題なく動作します。
+</PointBox>

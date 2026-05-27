@@ -1,0 +1,177 @@
+---
+title: "<details> name 属性 — ネイティブアコーディオン"
+description: "details 要素の name 属性で複数のアコーディオンをグループ化できる機能。1つを開くと他が閉じる排他的なアコーディオンをJavaScriptなしで実現できる。"
+category: "html"
+tags: ["details", "accordion", "HTML"]
+publishedAt: "2024-09-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+
+## `<details>` の name 属性とは
+
+同じ `name` を持つ `<details>` 要素はグループを形成し、**1つを開くと他が自動で閉じる**排他的なアコーディオンになります。
+
+`<details>` と `<summary>` だけでアコーディオンを作ることはできましたが、複数を同時に開かないようにするには JavaScript が必要でした。`name` 属性の追加で、その制御も HTML だけで実現できます。
+
+## 基本の書き方
+
+```html
+<details name="faq">
+  <summary>質問 1</summary>
+  <p>回答 1</p>
+</details>
+
+<details name="faq">
+  <summary>質問 2</summary>
+  <p>回答 2</p>
+</details>
+
+<details name="faq">
+  <summary>質問 3</summary>
+  <p>回答 3</p>
+</details>
+```
+
+同じ `name="faq"` を持つ `<details>` のうち、開けるのは 1 つだけです。
+
+## name なし vs name あり
+
+| | name なし | name あり |
+|--|----------|----------|
+| 複数同時に開けるか | 開ける | 開けない（排他） |
+| JavaScript 必要か | 不要 | 不要 |
+
+## スタイリング
+
+`<details>` のデフォルトスタイルは UA により異なります。カスタムスタイルを適用する場合は `summary::marker` と `summary::-webkit-details-marker` を非表示にします。
+
+```css
+.accordion {
+  border: 1px solid #dadce0;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.accordion summary {
+  list-style: none;
+  padding: 14px 16px;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 600;
+  background: #fff;
+}
+
+.accordion summary::-webkit-details-marker {
+  display: none;
+}
+
+.accordion summary::after {
+  content: '▾';
+  transition: rotate 0.2s;
+}
+
+.accordion[open] > summary::after {
+  rotate: 180deg;
+}
+
+.accordion-body {
+  padding: 0 16px 16px;
+  font-size: 0.875rem;
+  color: #5f6368;
+}
+```
+
+## ライブデモ
+
+<Demo label="name 属性で排他的に動くアコーディオン">
+  <style>{`
+    .da-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .da-item {
+      border: 1px solid #dadce0;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #fff;
+    }
+    .da-item summary {
+      list-style: none;
+      padding: 14px 16px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+      font-size: 0.9rem;
+      user-select: none;
+    }
+    .da-item summary::-webkit-details-marker { display: none; }
+    .da-item summary::after {
+      content: '▾';
+      font-size: 0.9rem;
+      color: #5f6368;
+      transition: rotate 0.25s;
+      flex-shrink: 0;
+    }
+    .da-item[open] > summary::after {
+      rotate: 180deg;
+    }
+    .da-item[open] > summary {
+      border-bottom: 1px solid #dadce0;
+      background: #f8fbff;
+    }
+    .da-body {
+      padding: 14px 16px;
+      font-size: 0.875rem;
+      color: #5f6368;
+      line-height: 1.6;
+    }
+  `}</style>
+  <div class="da-group">
+    <details class="da-item" name="faq">
+      <summary>CSS Grid と Flexbox はどう使い分けますか？</summary>
+      <div class="da-body">Grid は行と列の2次元レイアウト、Flexbox は1方向の配置に向いています。ページ骨格は Grid、コンポーネント内は Flexbox という組み合わせが一般的です。</div>
+    </details>
+    <details class="da-item" name="faq">
+      <summary>Subgrid はどんなときに使いますか？</summary>
+      <div class="da-body">カードグリッドで、隣のカードとタイトルやボタンの位置を揃えたいときに使います。子グリッドが親グリッドのトラックを引き継ぐことで、CSS だけで縦方向の揃えを実現できます。</div>
+    </details>
+    <details class="da-item" name="faq">
+      <summary>@layer を使うメリットは何ですか？</summary>
+      <div class="da-body">詳細度の競合をレイヤー順で解決できます。サードパーティ CSS をまるごと低いレイヤーに押し込めると、!important なしで常に自分のスタイルが勝ちます。</div>
+    </details>
+    <details class="da-item" name="faq">
+      <summary>content-visibility はどのくらい速くなりますか？</summary>
+      <div class="da-body">Google の事例では、長いページで Largest Contentful Paint が 7 倍速くなったケースも報告されています。ページ構成や要素の複雑さによりますが、100 件以上のカードが並ぶページでは試す価値があります。</div>
+    </details>
+  </div>
+</Demo>
+
+## アニメーションを付ける
+
+`<details>` の開閉にアニメーションを付けるには、コンテンツ部分に `overflow: hidden` + `height` アニメーションを組み合わせます。または `@starting-style` を使ってフェードインだけ付けることもできます。
+
+```css
+.da-body {
+  overflow: hidden;
+  transition: height 0.3s;
+}
+
+details:not([open]) .da-body {
+  height: 0;
+}
+```
+
+<PointBox type="warn" title="height のアニメーションには注意">
+`height: 0 → auto` のトランジションは CSS だけでは動作しません。`grid-template-rows: 0fr → 1fr` を使う回避策か、JavaScript で高さを計算する実装が必要です。
+</PointBox>
+
+<PointBox type="info" title="ブラウザ対応">
+`<details>` と `<summary>` 自体は広くサポートされています。`name` 属性による排他グループは Chrome 120+、Safari 17.2+、Firefox 130+ で対応済みです。
+</PointBox>

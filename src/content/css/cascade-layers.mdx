@@ -1,0 +1,275 @@
+---
+title: "CSS カスケードレイヤー（@layer）"
+description: "スタイルの適用優先順位をレイヤーで明示的に管理できる仕組み。詳細度の競合を避けながら、サードパーティCSSとプロジェクト固有スタイルを安全に共存させられる。"
+category: "css"
+tags: ["@layer", "カスケード", "詳細度"]
+publishedAt: "2022-03-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+import Figure from '../../components/Figure.astro';
+import Compare from '../../components/Compare.astro';
+
+## @layer とは
+
+`@layer` は、CSS のカスケード（適用順）を**レイヤー単位で明示的にコントロール**する仕組みです。
+
+これまでスタイルの優先順位は詳細度と読み込み順で決まっていたため、サードパーティの CSS ライブラリと自分のスタイルが衝突すると `!important` や詳細度の引き上げで対応するしかありませんでした。`@layer` を使うと「このレイヤーより後のレイヤーが勝つ」というルールを先に宣言でき、複雑な詳細度の管理から解放されます。
+
+<Figure caption="図1 — @layer base, components, utilities; の1行で優先順位が確定する（後に宣言したレイヤーが強い）">
+  <style>{`
+    .lyr-fig-wrap { max-width: 500px; margin: 0 auto; }
+    .lyr-priority-label {
+      display: flex; justify-content: space-between;
+      font-size: 0.68rem; color: #80868b; margin-bottom: 6px; padding: 0 4px;
+    }
+    .lyr-stack { display: flex; flex-direction: column; gap: 4px; }
+    .lyr-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 14px; border-radius: 8px;
+    }
+    .lyr-num { font-size: 0.72rem; font-weight: 700; color: #80868b; min-width: 18px; }
+    .lyr-badge {
+      font-family: monospace; font-size: 0.8rem; font-weight: 700;
+      padding: 3px 10px; border-radius: 4px; flex-shrink: 0;
+    }
+    .lyr-desc { font-size: 0.75rem; color: #5f6368; flex: 1; }
+    .lyr-chip {
+      font-size: 0.7rem; font-weight: 700; padding: 2px 8px;
+      border-radius: 12px; white-space: nowrap;
+    }
+    .lyr-row--base { background: #e6f4ea; }
+    .lyr-row--base .lyr-badge { background: #34a853; color: #fff; }
+    .lyr-row--base .lyr-chip  { background: #34a853; color: #fff; }
+    .lyr-row--comp { background: #e8f0fe; }
+    .lyr-row--comp .lyr-badge { background: #1a73e8; color: #fff; }
+    .lyr-row--comp .lyr-chip  { background: #1a73e8; color: #fff; }
+    .lyr-row--util { background: #fef7e0; }
+    .lyr-row--util .lyr-badge { background: #e37400; color: #fff; }
+    .lyr-row--util .lyr-chip  { background: #e37400; color: #fff; }
+    .lyr-row--none { background: #fce8e6; }
+    .lyr-row--none .lyr-badge { background: #b3261e; color: #fff; }
+    .lyr-row--none .lyr-chip  { background: #b3261e; color: #fff; }
+    .lyr-fig-note {
+      font-size: 0.74rem; color: #5f6368; text-align: center;
+      margin-top: 10px; padding: 8px 12px;
+      background: #f8f9fa; border-radius: 6px;
+    }
+  `}</style>
+  <div class="lyr-fig-wrap">
+    <div class="lyr-priority-label">
+      <span>← 弱い（最初に宣言）</span>
+      <span>強い（後に宣言）→</span>
+    </div>
+    <div class="lyr-stack">
+      <div class="lyr-row lyr-row--base">
+        <span class="lyr-num">①</span>
+        <span class="lyr-badge">@layer base</span>
+        <span class="lyr-desc">ブラウザリセット・HTML 要素の基本スタイル</span>
+        <span class="lyr-chip">最弱</span>
+      </div>
+      <div class="lyr-row lyr-row--comp">
+        <span class="lyr-num">②</span>
+        <span class="lyr-badge">@layer components</span>
+        <span class="lyr-desc">ボタン・カード・フォームなどの UI パーツ</span>
+        <span class="lyr-chip">中間</span>
+      </div>
+      <div class="lyr-row lyr-row--util">
+        <span class="lyr-num">③</span>
+        <span class="lyr-badge">@layer utilities</span>
+        <span class="lyr-desc">.flex .hidden など上書き専用の単機能クラス</span>
+        <span class="lyr-chip">強い</span>
+      </div>
+      <div class="lyr-row lyr-row--none">
+        <span class="lyr-num">—</span>
+        <span class="lyr-badge">レイヤー外</span>
+        <span class="lyr-desc">@layer に属さないスタイル（全レイヤーより強い）</span>
+        <span class="lyr-chip">最強</span>
+      </div>
+    </div>
+    <div class="lyr-fig-note">詳細度（ID・クラス・タグ）に<strong>関係なく</strong>、レイヤーの宣言順だけで優先順位が決まる</div>
+  </div>
+</Figure>
+
+## 基本の書き方
+
+```css
+/* レイヤーの優先順位を先に宣言（後のものが勝つ） */
+@layer base, components, utilities;
+
+@layer base {
+  a { color: blue; }
+}
+
+@layer components {
+  .btn { color: white; background: #1a73e8; }
+}
+
+@layer utilities {
+  .text-red { color: red; }
+}
+```
+
+`@layer base, components, utilities;` の宣言で、`utilities` が最も強く、`base` が最も弱くなります。詳細度は関係なく、レイヤーの順番だけで勝ちが決まります。
+
+## なぜ詳細度が関係なくなるのか
+
+`@layer` の最大の特徴は「詳細度が高くても、後のレイヤーに負ける」点です。
+
+<Compare left="@layer なし（詳細度が衝突する）" right="@layer あり（レイヤー順で解決）" leftBad={true} caption="ID セレクターと .text-red クラスが同じ要素に当たったとき">
+  <div slot="left">
+
+```css
+/* ライブラリが書いた高詳細度ルール */
+#main a { color: blue; }
+
+/* 自分のユーティリティクラス */
+.text-red { color: red; }
+/* ❌ 詳細度が低くて負ける → 青のまま */
+```
+
+  </div>
+  <div slot="right">
+
+```css
+@layer base, utilities;
+
+@layer base {
+  /* 詳細度が高い ID セレクター */
+  #main a { color: blue; }
+}
+
+@layer utilities {
+  /* 詳細度が低くてもレイヤー順で勝つ */
+  .text-red { color: red; }
+  /* ✅ utilities レイヤーが後なので赤になる */
+}
+```
+
+  </div>
+</Compare>
+
+`.text-red` は `#main a` より詳細度が低いですが、`utilities` レイヤーが `base` より後なので **`.text-red` が勝ちます**。
+
+## ライブデモ
+
+<Demo label="詳細度 vs レイヤー順：どちらが優先されるか">
+  <style>{`
+    @layer lyr-demo-base, lyr-demo-util;
+
+    @layer lyr-demo-base {
+      #lyr-layered-text { color: #1a73e8; }
+    }
+    @layer lyr-demo-util {
+      .lyr-red { color: #ea4335; }
+    }
+
+    #lyr-normal-text  { color: #1a73e8; }
+    .lyr-red-normal   { color: #ea4335; }
+
+    .lyr-demo-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+    }
+    @media (max-width: 480px) { .lyr-demo-grid { grid-template-columns: 1fr; } }
+    .lyr-demo-cell {
+      border: 2px solid #dadce0; border-radius: 10px; padding: 16px;
+    }
+    .lyr-demo-cell--bad  { border-color: #ea4335; background: #fce8e6; }
+    .lyr-demo-cell--good { border-color: #34a853; background: #e6f4ea; }
+    .lyr-demo-heading { font-size: 0.78rem; font-weight: 700; margin-bottom: 10px; color: #3c4043; }
+    .lyr-demo-code {
+      font-family: monospace; font-size: 0.7rem;
+      background: rgba(0,0,0,0.06); padding: 8px 10px; border-radius: 6px;
+      line-height: 1.6; margin-bottom: 10px; overflow-x: auto;
+    }
+    .lyr-demo-result { font-size: 1.05rem; font-weight: 700; margin: 8px 0 4px; }
+    .lyr-demo-verdict { font-size: 0.74rem; color: #5f6368; }
+  `}</style>
+  <div class="lyr-demo-grid">
+    <div class="lyr-demo-cell lyr-demo-cell--bad">
+      <div class="lyr-demo-heading">❌ @layer なし</div>
+      <div class="lyr-demo-code">#id &#123; color: blue &#125;<br/>.text-red &#123; color: red &#125;</div>
+      <p id="lyr-normal-text" class="lyr-red-normal lyr-demo-result">このテキストの色は？</p>
+      <div class="lyr-demo-verdict">ID セレクターが詳細度で勝つ → 青になる</div>
+    </div>
+    <div class="lyr-demo-cell lyr-demo-cell--good">
+      <div class="lyr-demo-heading">✅ @layer あり</div>
+      <div class="lyr-demo-code">@layer base &#123; #id &#123; blue &#125; &#125;<br/>@layer util &#123; .text-red &#123; red &#125; &#125;</div>
+      <p id="lyr-layered-text" class="lyr-red lyr-demo-result">このテキストの色は？</p>
+      <div class="lyr-demo-verdict">utilities レイヤーが後なのでクラスが勝つ → 赤になる</div>
+    </div>
+  </div>
+</Demo>
+
+## サードパーティ CSS を管理する
+
+外部ライブラリを低いレイヤーに押し込めると、自分のスタイルで常に上書きできます。
+
+```css
+/* 自分のレイヤーを先に宣言 */
+@layer reset, vendor, base, components, utilities;
+
+/* ライブラリの CSS をまるごと vendor レイヤーに */
+@import url("some-library.css") layer(vendor);
+```
+
+`@import` に `layer(名前)` を付けると、外部ファイル全体を指定レイヤーとして読み込めます。
+
+## レイヤーの外のスタイル
+
+`@layer` に属さないスタイルは、すべてのレイヤーより強くなります。
+
+```css
+@layer base {
+  p { color: blue; }
+}
+
+/* レイヤー外 — どのレイヤーよりも強い */
+p { color: red; }
+```
+
+移行期にレイヤーを徐々に導入する場合は、この特性を活用できます。
+
+<PointBox type="tip" title="レイヤーのネスト">
+`@layer` はネストできます。コンポーネントライブラリ内でさらにレイヤーを分けるときに使います。
+
+```css
+@layer components {
+  @layer button, card;
+
+  @layer button { … }
+  @layer card   { … }
+}
+```
+</PointBox>
+
+## Tailwind CSS での活用
+
+Tailwind v3.3+ では `@layer` を意識した設計になっています。カスタムスタイルを `@layer components` に置くことで、ユーティリティクラスとの衝突を避けられます。
+
+```css
+@layer components {
+  .btn-primary {
+    @apply px-4 py-2 bg-blue-600 text-white rounded;
+  }
+}
+```
+
+## よくあるレイヤー構成
+
+```css
+@layer reset, base, layout, components, utilities;
+```
+
+| レイヤー | 役割 |
+|----------|------|
+| `reset` | ブラウザのデフォルトスタイルのリセット |
+| `base` | 素の HTML 要素へのグローバルスタイル |
+| `layout` | グリッド・コンテナ |
+| `components` | ボタン・カード・フォームなど |
+| `utilities` | `.flex`・`.hidden` など上書き用の単機能クラス |
+
+<PointBox type="info" title="ブラウザ対応">
+Chrome 99+、Safari 15.4+、Firefox 97+ で対応済みです。
+</PointBox>

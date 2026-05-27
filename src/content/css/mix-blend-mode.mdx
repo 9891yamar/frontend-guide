@@ -1,0 +1,218 @@
+---
+title: "mix-blend-mode — レイヤー合成モード"
+description: "要素と背景の色をPhotoshopのような合成モードで重ね合わせるCSSプロパティ。multiplyでテキストを背景に溶け込ませたり、screen・overlayで発光効果を作れる。"
+category: "css"
+tags: ["mix-blend-mode", "ビジュアル", "合成"]
+publishedAt: "2015-03-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+
+## mix-blend-mode とは
+
+`mix-blend-mode` は、要素とその背後にあるコンテンツを Photoshop の「レイヤーモード」と同じアルゴリズムで合成するプロパティです。`background-blend-mode` が背景レイヤー同士の合成であるのに対し、`mix-blend-mode` は要素と背景全体を合成します。
+
+## 主なブレンドモード
+
+| モード | 効果 |
+|--------|------|
+| `multiply` | 暗くなる。白は消え、黒は残る。印刷の重ね刷り |
+| `screen` | 明るくなる。黒は消え、白は残る。発光・グロー |
+| `overlay` | 暗い部分はより暗く、明るい部分はより明るく（コントラスト強化） |
+| `darken` | 各チャンネルで暗い方を選択 |
+| `lighten` | 各チャンネルで明るい方を選択 |
+| `color-dodge` | 背景を明るくして下のレイヤーを反映 |
+| `color-burn` | 背景を暗くして下のレイヤーを反映 |
+| `difference` | 色の差分。白で反転 |
+| `exclusion` | `difference` の低コントラスト版 |
+| `hue` | 色相のみ適用 |
+| `saturation` | 彩度のみ適用 |
+| `color` | 色相＋彩度を適用（輝度は背景のまま） |
+| `luminosity` | 輝度のみ適用 |
+
+## ライブデモ
+
+<Demo label="mix-blend-mode のモード比較">
+  <style>{`
+    .mbm-wrapper { font-family: system-ui, sans-serif; }
+    .mbm-controls {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .mbm-select {
+      padding: 7px 12px;
+      border-radius: 6px;
+      border: 1px solid #dadce0;
+      font-size: 0.8rem;
+      background: #fff;
+      cursor: pointer;
+    }
+    .mbm-stage {
+      position: relative;
+      height: 180px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: linear-gradient(135deg, #ea4335, #fbbc04, #34a853, #1a73e8, #a142f4);
+    }
+    .mbm-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .mbm-text {
+      font-size: 3rem;
+      font-weight: 900;
+      color: #fff;
+      letter-spacing: -0.02em;
+      transition: mix-blend-mode 0s;
+    }
+    .mbm-code {
+      font-family: monospace;
+      font-size: 0.75rem;
+      background: #f1f3f4;
+      padding: 8px 12px;
+      border-radius: 6px;
+      margin-top: 10px;
+    }
+  `}</style>
+  <div class="mbm-wrapper">
+    <div class="mbm-controls">
+      <select class="mbm-select" id="mbm-mode-select">
+        <option value="normal">normal</option>
+        <option value="multiply">multiply</option>
+        <option value="screen">screen</option>
+        <option value="overlay" selected>overlay</option>
+        <option value="darken">darken</option>
+        <option value="lighten">lighten</option>
+        <option value="color-dodge">color-dodge</option>
+        <option value="color-burn">color-burn</option>
+        <option value="difference">difference</option>
+        <option value="exclusion">exclusion</option>
+        <option value="hue">hue</option>
+        <option value="saturation">saturation</option>
+        <option value="color">color</option>
+        <option value="luminosity">luminosity</option>
+      </select>
+      <select class="mbm-select" id="mbm-color-select">
+        <option value="#ffffff">白テキスト</option>
+        <option value="#000000">黒テキスト</option>
+        <option value="#1a73e8">青テキスト</option>
+        <option value="#ea4335">赤テキスト</option>
+      </select>
+    </div>
+    <div class="mbm-stage">
+      <div class="mbm-overlay">
+        <span class="mbm-text" id="mbm-text" style="mix-blend-mode: overlay; color: #ffffff;">BLEND</span>
+      </div>
+    </div>
+    <div class="mbm-code" id="mbm-code">mix-blend-mode: overlay; color: #ffffff</div>
+  </div>
+  <script>{`
+    const text = document.getElementById('mbm-text');
+    const modeSelect = document.getElementById('mbm-mode-select');
+    const colorSelect = document.getElementById('mbm-color-select');
+    const code = document.getElementById('mbm-code');
+
+    function update() {
+      const mode = modeSelect.value;
+      const color = colorSelect.value;
+      text.style.mixBlendMode = mode;
+      text.style.color = color;
+      code.textContent = 'mix-blend-mode: ' + mode + '; color: ' + color;
+    }
+    modeSelect.addEventListener('change', update);
+    colorSelect.addEventListener('change', update);
+  `}</script>
+</Demo>
+
+## よくある使用例
+
+### multiply でテキストを背景に溶け込ませる
+
+```css
+.watermark {
+  mix-blend-mode: multiply;
+  color: #c8c8c8;
+  /* 白い背景に対して文字が消える → 有色の背景で自然に見える */
+}
+```
+
+### screen でグロー・発光エフェクト
+
+```css
+.glow-element {
+  mix-blend-mode: screen;
+  /* 黒い部分が透明になり、明るい部分だけが発光して見える */
+}
+```
+
+### テキストで背景を切り抜く（`background-clip: text` との組み合わせ）
+
+```css
+/* 背景が透けて見えるテキスト */
+.hero-title {
+  background: linear-gradient(90deg, #1a73e8, #a142f4);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+```
+
+<Demo label="multiply — 背景に溶け込むスタンプ風テキスト">
+  <style>{`
+    .mbm2-stage {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      background: linear-gradient(135deg, oklch(0.9 0.05 260), oklch(0.85 0.08 310));
+      padding: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .mbm2-stamp {
+      font-size: 2.5rem;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      mix-blend-mode: multiply;
+      color: oklch(0.5 0.15 260);
+      border: 6px solid oklch(0.5 0.15 260);
+      padding: 8px 24px;
+      border-radius: 6px;
+      transform: rotate(-8deg);
+      opacity: 0.85;
+      white-space: nowrap;
+    }
+  `}</style>
+  <div class="mbm2-stage">
+    <div class="mbm2-stamp">APPROVED</div>
+  </div>
+</Demo>
+
+## isolation: isolate
+
+`mix-blend-mode` はデフォルトでページ上のすべての要素と合成されます。合成の範囲を親要素内だけに限定したい場合は、親に `isolation: isolate` を設定します。
+
+```css
+.card {
+  isolation: isolate; /* 子要素の blend-mode をこのカード内で完結させる */
+}
+
+.card .overlay {
+  mix-blend-mode: multiply;
+}
+```
+
+<PointBox type="warn" title="パフォーマンスへの影響">
+`mix-blend-mode` はピクセル単位の計算が必要なため、GPU コンポジションに影響します。アニメーション要素や多数の要素への適用は避け、静的な装飾要素に限定します。
+</PointBox>
+
+<PointBox type="info" title="ブラウザ対応">
+Chrome 41+、Safari 8+、Firefox 32+ で対応済みです。`isolation` プロパティも同様の対応状況です。
+</PointBox>

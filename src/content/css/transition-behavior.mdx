@@ -1,0 +1,230 @@
+---
+title: "transition-behavior: allow-discrete — display のアニメーション"
+description: "display: none や visibility など離散値プロパティのtransitionを可能にするCSS指定。@starting-styleと組み合わせると、これまで不可能だったdisplay:noneへの/からのフェードアニメーションがCSSだけで実現できる。"
+category: "css"
+tags: ["transition-behavior", "アニメーション", "display"]
+publishedAt: "2024-08-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+import Figure from '../../components/Figure.astro';
+import Compare from '../../components/Compare.astro';
+import RelatedTopics from '../../components/RelatedTopics.astro';
+
+## transition-behavior とは
+
+CSS の `transition` は通常、数値や色など**連続的に変化できる値**にしか効きません。`display: none ↔ display: block` のような**離散値**の切り替えにはこれまで `transition` が効かず、瞬時に切り替わっていました。
+
+`transition-behavior: allow-discrete` を指定すると、`display` や `visibility` などの離散プロパティも `transition` の対象にできます。`@starting-style` と組み合わせると、要素の**フェードイン・フェードアウト**が CSS だけで実現できます。
+
+<Figure caption="図1 — allow-discrete なしとありで display: none の切り替えがどう変わるか">
+  <style>{`
+    .tb-fig-wrap {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+      max-width: 520px; margin: 0 auto;
+    }
+    @media (max-width: 460px) { .tb-fig-wrap { grid-template-columns: 1fr; } }
+    .tb-fig-panel {
+      border: 2px solid #dadce0; border-radius: 10px; overflow: hidden;
+    }
+    .tb-fig-head {
+      padding: 8px 12px; font-size: 0.75rem; font-weight: 700;
+    }
+    .tb-fig-head--bad  { background: #fce8e6; color: #b3261e; }
+    .tb-fig-head--good { background: #e6f4ea; color: #137333; }
+    .tb-fig-body { padding: 12px; background: #fff; }
+    .tb-fig-timeline {
+      display: flex; align-items: center; gap: 6px;
+      margin-bottom: 10px; font-size: 0.68rem;
+    }
+    .tb-fig-state {
+      padding: 5px 8px; border-radius: 6px; font-weight: 700;
+      font-size: 0.68rem; text-align: center; white-space: nowrap;
+    }
+    .tb-fig-state--shown   { background: #e6f4ea; color: #137333; }
+    .tb-fig-state--hidden  { background: #f8f9fa; color: #80868b; border: 1px dashed #bdc1c6; }
+    .tb-fig-state--fading  { background: #fef7e0; color: #e37400; opacity: 0.6; }
+    .tb-fig-arrow { color: #80868b; font-size: 0.85rem; }
+    .tb-fig-verdict { font-size: 0.72rem; margin-top: 6px; }
+    .tb-fig-verdict--bad  { color: #b3261e; }
+    .tb-fig-verdict--good { color: #137333; }
+  `}</style>
+  <div class="tb-fig-wrap">
+    <div class="tb-fig-panel">
+      <div class="tb-fig-head tb-fig-head--bad">❌ allow-discrete なし</div>
+      <div class="tb-fig-body">
+        <div style="font-size:0.72rem;color:#5f6368;margin-bottom:8px;">非表示にするとき:</div>
+        <div class="tb-fig-timeline">
+          <div class="tb-fig-state tb-fig-state--shown">表示中</div>
+          <div class="tb-fig-arrow">→</div>
+          <div class="tb-fig-state tb-fig-state--hidden">即座に消える</div>
+        </div>
+        <div class="tb-fig-verdict tb-fig-verdict--bad">opacity の transition を指定しても<br/>display: none で即座に消えてしまう</div>
+      </div>
+    </div>
+    <div class="tb-fig-panel">
+      <div class="tb-fig-head tb-fig-head--good">✅ allow-discrete あり</div>
+      <div class="tb-fig-body">
+        <div style="font-size:0.72rem;color:#5f6368;margin-bottom:8px;">非表示にするとき:</div>
+        <div class="tb-fig-timeline">
+          <div class="tb-fig-state tb-fig-state--shown">表示中</div>
+          <div class="tb-fig-arrow">→</div>
+          <div class="tb-fig-state tb-fig-state--fading">フェード中</div>
+          <div class="tb-fig-arrow">→</div>
+          <div class="tb-fig-state tb-fig-state--hidden">消える</div>
+        </div>
+        <div class="tb-fig-verdict tb-fig-verdict--good">opacity が 0 になってから<br/>display: none に切り替わる</div>
+      </div>
+    </div>
+  </div>
+</Figure>
+
+## 基本の書き方
+
+```css
+.dialog {
+  display: none;
+  opacity: 0;
+
+  /* display も transition の対象に含める */
+  transition:
+    opacity 0.3s,
+    display 0.3s allow-discrete;
+}
+
+.dialog.open {
+  display: block;
+  opacity: 1;
+}
+
+/* 表示開始時（display: none → block）の初期状態 */
+@starting-style {
+  .dialog.open {
+    opacity: 0;
+  }
+}
+```
+
+`@starting-style` は「その要素が最初に描画されたとき」の値を定義します。これがないとフェードイン側のアニメーションが動きません。
+
+## ライブデモ
+
+<Demo label="allow-discrete なし vs あり — display のアニメーション比較">
+  <style>{`
+    .tb-demo-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+    }
+    @media (max-width: 480px) { .tb-demo-grid { grid-template-columns: 1fr; } }
+    .tb-demo-cell {
+      border: 2px solid #dadce0; border-radius: 10px;
+      padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .tb-demo-title { font-size: 0.75rem; font-weight: 700; color: #3c4043; }
+    .tb-demo-btn {
+      padding: 7px 16px; border-radius: 6px; border: 1px solid #dadce0;
+      background: #fff; font-size: 0.8rem; font-weight: 600;
+      cursor: pointer; align-self: flex-start;
+    }
+    .tb-demo-area {
+      min-height: 70px; background: #f8f9fa; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    /* ---- without allow-discrete ---- */
+    .tb-box-no {
+      display: none;
+      opacity: 0;
+      padding: 12px 20px; border-radius: 8px;
+      background: #1a73e8; color: #fff;
+      font-size: 0.85rem; font-weight: 700;
+      transition: opacity 0.4s;
+    }
+    .tb-box-no.open {
+      display: block;
+      opacity: 1;
+    }
+    @starting-style {
+      .tb-box-no.open { opacity: 0; }
+    }
+
+    /* ---- with allow-discrete ---- */
+    .tb-box-yes {
+      display: none;
+      opacity: 0;
+      padding: 12px 20px; border-radius: 8px;
+      background: #34a853; color: #fff;
+      font-size: 0.85rem; font-weight: 700;
+      transition: opacity 0.4s, display 0.4s allow-discrete;
+    }
+    .tb-box-yes.open {
+      display: block;
+      opacity: 1;
+    }
+    @starting-style {
+      .tb-box-yes.open { opacity: 0; }
+    }
+  `}</style>
+  <div class="tb-demo-grid">
+    <div class="tb-demo-cell">
+      <div class="tb-demo-title">❌ transition: opacity のみ</div>
+      <button class="tb-demo-btn" id="tb-btn-no">表示 / 非表示</button>
+      <div class="tb-demo-area">
+        <div class="tb-box-no" id="tb-box-no">Hello!</div>
+      </div>
+      <div style="font-size:0.72rem;color:#5f6368">非表示は即座に消える。表示は opacity がフェードする</div>
+    </div>
+    <div class="tb-demo-cell">
+      <div class="tb-demo-title">✅ allow-discrete + @starting-style</div>
+      <button class="tb-demo-btn" id="tb-btn-yes">表示 / 非表示</button>
+      <div class="tb-demo-area">
+        <div class="tb-box-yes" id="tb-box-yes">Hello!</div>
+      </div>
+      <div style="font-size:0.72rem;color:#5f6368">表示も非表示もどちらもフェードする</div>
+    </div>
+  </div>
+  <script>{`
+    function toggle(btnId, boxId) {
+      const btn = document.getElementById(btnId);
+      const box = document.getElementById(boxId);
+      btn.addEventListener('click', () => box.classList.toggle('open'));
+    }
+    toggle('tb-btn-no',  'tb-box-no');
+    toggle('tb-btn-yes', 'tb-box-yes');
+  `}</script>
+</Demo>
+
+## popover との組み合わせ
+
+`popover` 属性を持つ要素には `overlay` プロパティも合わせて transition に含めると、ブラウザのトップレイヤーから外れるタイミングをアニメーション終了まで遅らせられます。
+
+```css
+[popover] {
+  opacity: 0;
+  transition:
+    opacity 0.3s,
+    display  0.3s allow-discrete,
+    overlay  0.3s allow-discrete;
+}
+
+[popover]:popover-open {
+  opacity: 1;
+}
+
+@starting-style {
+  [popover]:popover-open { opacity: 0; }
+}
+```
+
+<PointBox type="tip" title="@starting-style を忘れずに">
+`allow-discrete` だけでは**フェードイン**が動きません。`@starting-style` で「表示開始時の初期値」を定義することで、`display: none → block` の方向のアニメーションが有効になります。
+</PointBox>
+
+<PointBox type="info" title="ブラウザ対応">
+Chrome 117+、Safari 17.4+、Firefox 129+ で対応済みです。
+</PointBox>
+
+<RelatedTopics topics={[
+  { title: "@starting-style", href: "/css/starting-style", category: "css" },
+  { title: "Popover API", href: "/html/popover", category: "html" },
+]} />

@@ -1,0 +1,216 @@
+---
+title: "Web Share API"
+description: "ブラウザのネイティブ共有シートを呼び出せるWeb API。SNSボタンを個別に実装しなくても、OSの共有機能（AirDrop・LINEなど）にワンタップでアクセスできる。"
+category: "js"
+tags: ["Web Share API", "共有", "Web API"]
+publishedAt: "2021-03-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+
+## Web Share API とは
+
+`navigator.share()` を呼ぶと、OS のネイティブ共有シートが開きます。ユーザーは LINE・X・メール・AirDrop など、インストール済みのアプリに直接シェアできます。
+
+個別に Twitter ボタン・Facebook ボタンを並べると、ユーザーが使わないアプリのボタンも表示されます。Web Share API を使うとアプリの選択をユーザーに委ねられるため、ボタンが 1 つで済み、かつユーザーにとって使いやすくなります。
+
+## 基本の書き方
+
+```javascript
+async function share() {
+  if (!navigator.share) return; // 非対応環境のガード
+
+  try {
+    await navigator.share({
+      title: '記事タイトル',
+      text: '記事の説明文',
+      url: 'https://example.com/article',
+    });
+    console.log('共有完了');
+  } catch (err) {
+    // ユーザーがキャンセルした場合も err が来る
+    if (err.name !== 'AbortError') console.error(err);
+  }
+}
+```
+
+## 共有できるデータ
+
+| プロパティ | 内容 |
+|-----------|------|
+| `title` | タイトル（無視されることもある） |
+| `text` | テキスト本文 |
+| `url` | 共有する URL |
+| `files` | 画像・動画などのファイル（`navigator.canShare({ files })` で確認） |
+
+`url` だけ、`text` だけなど、不要なプロパティは省略できます。
+
+## ファイルの共有
+
+```javascript
+const file = new File([blob], 'image.png', { type: 'image/png' });
+
+if (navigator.canShare({ files: [file] })) {
+  await navigator.share({
+    files: [file],
+    title: '画像を共有',
+  });
+}
+```
+
+`navigator.canShare()` でそのデータが共有可能か事前に確認できます。
+
+## ユーザージェスチャーが必要
+
+`navigator.share()` はボタンクリックなどのユーザージェスチャーから呼ばなければなりません。`setTimeout` や Promise の内側など、ジェスチャーから外れた箇所では呼び出しが拒否されます。
+
+```javascript
+// ✅ クリックイベントから直接呼ぶ
+button.addEventListener('click', () => {
+  navigator.share({ url: location.href });
+});
+
+// ❌ 非同期処理を挟むと失敗することがある
+button.addEventListener('click', async () => {
+  const data = await fetchShareData(); // ← ここで一度離れる
+  navigator.share(data); // 拒否される可能性がある
+});
+```
+
+## ライブデモ
+
+<Demo label="navigator.share() で現在のURLを共有">
+  <style>{`
+    .ws-area {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-width: 360px;
+    }
+    .ws-card {
+      border: 1px solid #dadce0;
+      border-radius: 12px;
+      padding: 16px;
+      background: #fff;
+    }
+    .ws-card__title {
+      font-weight: 700;
+      font-size: 0.9rem;
+      margin-bottom: 4px;
+    }
+    .ws-card__url {
+      font-size: 0.75rem;
+      color: #5f6368;
+      font-family: monospace;
+      margin-bottom: 12px;
+      word-break: break-all;
+    }
+    .ws-share-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: none;
+      background: #1a73e8;
+      color: #fff;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .ws-share-btn:disabled {
+      background: #dadce0;
+      color: #80868b;
+      cursor: default;
+    }
+    .ws-fallback {
+      display: none;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ws-fallback.visible { display: flex; }
+    .ws-fallback-btn {
+      padding: 6px 14px;
+      border-radius: 6px;
+      border: 1px solid #dadce0;
+      background: #fff;
+      font-size: 0.8rem;
+      cursor: pointer;
+      text-decoration: none;
+      color: inherit;
+    }
+    .ws-status {
+      font-size: 0.8rem;
+      color: #34a853;
+      min-height: 20px;
+    }
+  `}</style>
+  <div class="ws-area">
+    <div class="ws-card">
+      <div class="ws-card__title">Frontend Lab — Grid Layout</div>
+      <div class="ws-card__url" id="ws-url">https://example.com/css/grid-layout</div>
+      <button class="ws-share-btn" id="ws-btn">
+        ↗ 共有する
+      </button>
+    </div>
+    <div id="ws-fallback" class="ws-fallback">
+      <span style="font-size:0.8rem;color:#5f6368">共有先を選ぶ:</span>
+      <a class="ws-fallback-btn" id="ws-twitter" target="_blank" rel="noopener">X (Twitter)</a>
+      <a class="ws-fallback-btn" id="ws-line" target="_blank" rel="noopener">LINE</a>
+      <button class="ws-fallback-btn" id="ws-copy">URLをコピー</button>
+    </div>
+    <div class="ws-status" id="ws-status"></div>
+  </div>
+  <script>{`
+    const shareUrl = 'https://example.com/css/grid-layout';
+    const shareTitle = 'Frontend Lab — Grid Layout';
+    const btn = document.getElementById('ws-btn');
+    const status = document.getElementById('ws-status');
+    const fallback = document.getElementById('ws-fallback');
+
+    if (navigator.share) {
+      btn.addEventListener('click', async () => {
+        try {
+          await navigator.share({ title: shareTitle, url: shareUrl });
+          status.textContent = '✅ 共有しました';
+        } catch (e) {
+          if (e.name !== 'AbortError') status.textContent = 'エラーが発生しました';
+        }
+      });
+    } else {
+      btn.textContent = '非対応ブラウザ（フォールバック表示）';
+      btn.disabled = true;
+      fallback.classList.add('visible');
+      document.getElementById('ws-twitter').href =
+        'https://twitter.com/intent/tweet?url=' + encodeURIComponent(shareUrl) + '&text=' + encodeURIComponent(shareTitle);
+      document.getElementById('ws-line').href =
+        'https://social-plugins.line.me/lineit/share?url=' + encodeURIComponent(shareUrl);
+      document.getElementById('ws-copy').addEventListener('click', () => {
+        navigator.clipboard.writeText(shareUrl).then(() => {
+          status.textContent = '✅ URLをコピーしました';
+        });
+      });
+    }
+  `}</script>
+</Demo>
+
+## フォールバックの実装
+
+Web Share API は Safari・Chrome モバイルでの対応が強く、PC の Firefox では未対応です。フォールバックとして URL コピーや SNS 個別リンクを用意します。
+
+```javascript
+async function shareOrFallback(data) {
+  if (navigator.share) {
+    await navigator.share(data);
+  } else {
+    // URLをクリップボードにコピーしてフォールバック
+    await navigator.clipboard.writeText(data.url);
+    showToast('URLをコピーしました');
+  }
+}
+```
+
+<PointBox type="info" title="ブラウザ対応">
+モバイルは Chrome・Safari ともに広くサポートされています。デスクトップは Chrome 89+（Windows/macOS）、Safari 12.1+（macOS）、Firefox は未対応です。
+</PointBox>

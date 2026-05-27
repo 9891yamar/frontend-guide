@@ -1,0 +1,326 @@
+---
+title: "論理プロパティ（Logical Properties）"
+description: "margin-leftなど方向を固定した物理プロパティの代わりに、書字方向に応じて自動で左右・上下が変わる論理プロパティ。RTL対応や縦書きレイアウトをCSS1か所の変更で切り替えられる。"
+category: "css"
+tags: ["logical-properties", "国際化", "レイアウト"]
+publishedAt: "2021-09-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+import Figure from '../../components/Figure.astro';
+
+## 論理プロパティとは
+
+`margin-left` や `padding-top` のような**物理プロパティ**は、常に「左」「上」という固定方向を指します。**論理プロパティ**はドキュメントの書字方向（左→右・右→左・縦書き）に応じて方向が変わります。
+
+英語（LTR）と Arabic・Hebrew（RTL）が混在するサービスや、縦書きを使う日本語コンテンツで、CSS を一切変えずにレイアウトを反転できます。
+
+<Figure caption="図1 — block（縦方向）と inline（横方向）は書字方向によって向きが変わる">
+  <style>{`
+    .lp-fig-wrap {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+      max-width: 520px; margin: 0 auto;
+    }
+    @media (max-width: 480px) { .lp-fig-wrap { grid-template-columns: 1fr; } }
+    .lp-fig-panel {
+      border: 2px solid #dadce0; border-radius: 10px; overflow: hidden;
+    }
+    .lp-fig-head {
+      padding: 7px 12px; font-size: 0.75rem; font-weight: 700; text-align: center;
+    }
+    .lp-fig-head--ltr { background: #e8f0fe; color: #1a73e8; }
+    .lp-fig-head--rtl { background: #e6f4ea; color: #137333; }
+    .lp-fig-body { padding: 12px; background: #fff; }
+    .lp-fig-box {
+      position: relative; border: 2px solid #dadce0; border-radius: 6px;
+      padding: 16px; background: #f8f9fa; height: 110px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .lp-fig-content {
+      width: 80px; height: 50px;
+      background: #fff; border: 2px solid #1a73e8; border-radius: 4px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.7rem; font-weight: 600; color: #1a73e8; position: relative;
+    }
+    .lp-fig-arrow-top, .lp-fig-arrow-bottom,
+    .lp-fig-arrow-left, .lp-fig-arrow-right {
+      position: absolute; font-size: 0.6rem; font-weight: 700;
+      padding: 1px 5px; border-radius: 3px;
+    }
+    .lp-fig-arrow-top    { top: -22px; left: 50%; transform: translateX(-50%); background: #fef7e0; color: #e37400; }
+    .lp-fig-arrow-bottom { bottom: -22px; left: 50%; transform: translateX(-50%); background: #fef7e0; color: #e37400; }
+    .lp-fig-arrow-left   { left: -60px; top: 50%; transform: translateY(-50%); background: #e6f4ea; color: #137333; }
+    .lp-fig-arrow-right  { right: -62px; top: 50%; transform: translateY(-50%); background: #e6f4ea; color: #137333; }
+    .lp-fig-legend {
+      margin-top: 10px; display: flex; flex-direction: column; gap: 4px;
+    }
+    .lp-fig-legend-row { display: flex; align-items: center; gap: 6px; font-size: 0.7rem; }
+    .lp-fig-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+    .lp-fig-dot--block  { background: #e37400; }
+    .lp-fig-dot--inline { background: #137333; }
+  `}</style>
+  <div class="lp-fig-wrap">
+    <div class="lp-fig-panel">
+      <div class="lp-fig-head lp-fig-head--ltr">LTR（英語・日本語）</div>
+      <div class="lp-fig-body">
+        <div class="lp-fig-box">
+          <div class="lp-fig-content">
+            要素
+            <span class="lp-fig-arrow-top">block-start（上）</span>
+            <span class="lp-fig-arrow-bottom">block-end（下）</span>
+            <span class="lp-fig-arrow-left">inline-start（左）</span>
+            <span class="lp-fig-arrow-right">inline-end（右）</span>
+          </div>
+        </div>
+        <div class="lp-fig-legend">
+          <div class="lp-fig-legend-row">
+            <div class="lp-fig-dot lp-fig-dot--block"></div>
+            <span>block = 上下（縦方向）</span>
+          </div>
+          <div class="lp-fig-legend-row">
+            <div class="lp-fig-dot lp-fig-dot--inline"></div>
+            <span>inline = 左右（横方向）</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="lp-fig-panel">
+      <div class="lp-fig-head lp-fig-head--rtl">RTL（Arabic・Hebrew）</div>
+      <div class="lp-fig-body">
+        <div class="lp-fig-box">
+          <div class="lp-fig-content">
+            要素
+            <span class="lp-fig-arrow-top">block-start（上）</span>
+            <span class="lp-fig-arrow-bottom">block-end（下）</span>
+            <span class="lp-fig-arrow-left" style="right:-60px;left:auto">inline-start（右）</span>
+            <span class="lp-fig-arrow-right" style="left:-62px;right:auto">inline-end（左）</span>
+          </div>
+        </div>
+        <div class="lp-fig-legend">
+          <div class="lp-fig-legend-row">
+            <div class="lp-fig-dot lp-fig-dot--block"></div>
+            <span>block = 上下（LTR と同じ）</span>
+          </div>
+          <div class="lp-fig-legend-row">
+            <div class="lp-fig-dot lp-fig-dot--inline"></div>
+            <span>inline-start = 右（自動反転）</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</Figure>
+
+## 物理 → 論理 の対応表
+
+### 余白・境界
+
+| 物理プロパティ | 論理プロパティ |
+|---------------|---------------|
+| `margin-top` | `margin-block-start` |
+| `margin-bottom` | `margin-block-end` |
+| `margin-left` | `margin-inline-start` |
+| `margin-right` | `margin-inline-end` |
+| `padding-top` / `bottom` | `padding-block` |
+| `padding-left` / `right` | `padding-inline` |
+| `border-top` | `border-block-start` |
+| `border-left` | `border-inline-start` |
+
+### サイズ
+
+| 物理プロパティ | 論理プロパティ |
+|---------------|---------------|
+| `width` | `inline-size` |
+| `height` | `block-size` |
+| `min-width` | `min-inline-size` |
+| `max-height` | `max-block-size` |
+
+### 位置
+
+| 物理プロパティ | 論理プロパティ |
+|---------------|---------------|
+| `top` | `inset-block-start` |
+| `left` | `inset-inline-start` |
+| `inset: 0` | `inset: 0`（これはそのまま） |
+
+## キーワードの意味
+
+- **block** ── ブロック方向。横書きなら「縦（上下）」、縦書きなら「横（左右）」
+- **inline** ── インライン方向。横書きなら「横（左右）」、縦書きなら「縦（上下）」
+- **start / end** ── 書き始め側 / 書き終わり側
+
+```css
+/* LTR（左から右）では margin-inline-start = margin-left */
+/* RTL（右から左）では margin-inline-start = margin-right */
+.component {
+  margin-inline-start: 16px;
+  padding-block: 8px;        /* padding-top + padding-bottom */
+  padding-inline: 16px;      /* padding-left + padding-right */
+  border-inline-start: 4px solid #1a73e8; /* 左ボーダー（LTR）or 右ボーダー（RTL） */
+}
+```
+
+## ショートハンド
+
+```css
+/* ブロック方向（上下）をまとめて */
+margin-block: 16px;           /* margin-top + margin-bottom */
+margin-block: 8px 16px;       /* start end */
+
+/* インライン方向（左右）をまとめて */
+padding-inline: 24px;         /* padding-left + padding-right */
+```
+
+## ライブデモ
+
+<Demo label="dir 属性で書字方向を切り替え — 論理プロパティが自動で反転">
+  <style>{`
+    .lp-controls {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .lp-dir-btn {
+      padding: 6px 16px;
+      border-radius: 6px;
+      border: 2px solid #dadce0;
+      background: #fff;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .lp-dir-btn.active {
+      background: #1a73e8;
+      border-color: #1a73e8;
+      color: #fff;
+    }
+    .lp-card {
+      border: 1px solid #dadce0;
+      border-radius: 10px;
+      padding: 16px;
+      background: #fff;
+    }
+    .lp-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0;
+      border-block-end: 1px solid #f1f3f4;
+      font-size: 0.875rem;
+    }
+    .lp-item:last-child { border-block-end: none; }
+    .lp-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #d3e3fd, #1a73e8);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+    }
+    .lp-label {
+      font-weight: 600;
+      font-size: 0.875rem;
+    }
+    .lp-sub {
+      font-size: 0.8rem;
+      color: #5f6368;
+    }
+    .lp-badge {
+      margin-inline-start: auto;
+      padding: 2px 10px;
+      border-radius: 9999px;
+      background: #e8f0fe;
+      color: #1a73e8;
+      font-size: 0.75rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .lp-note {
+      font-size: 0.75rem;
+      color: #5f6368;
+      margin-top: 10px;
+      font-family: monospace;
+    }
+  `}</style>
+  <div class="lp-controls">
+    <button class="lp-dir-btn active" data-dir="ltr">LTR（左→右）</button>
+    <button class="lp-dir-btn" data-dir="rtl">RTL（右→左）</button>
+  </div>
+  <div class="lp-card" id="lp-card" dir="ltr">
+    <div class="lp-item">
+      <div class="lp-icon">📬</div>
+      <div>
+        <div class="lp-label">受信トレイ</div>
+        <div class="lp-sub">border-block-end / margin-inline-start</div>
+      </div>
+      <span class="lp-badge">12</span>
+    </div>
+    <div class="lp-item">
+      <div class="lp-icon">📁</div>
+      <div>
+        <div class="lp-label">フォルダー</div>
+        <div class="lp-sub">padding-inline: 16px</div>
+      </div>
+      <span class="lp-badge">3</span>
+    </div>
+    <div class="lp-item">
+      <div class="lp-icon">⚙️</div>
+      <div>
+        <div class="lp-label">設定</div>
+        <div class="lp-sub">論理プロパティで構成</div>
+      </div>
+    </div>
+  </div>
+  <div class="lp-note" id="lp-note">dir="ltr" → margin-inline-start = margin-left</div>
+  <script>{`
+    document.querySelectorAll('.lp-dir-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.lp-dir-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const dir = btn.dataset.dir;
+        document.getElementById('lp-card').dir = dir;
+        document.getElementById('lp-note').textContent =
+          dir === 'rtl'
+            ? 'dir="rtl" → margin-inline-start = margin-right（自動反転）'
+            : 'dir="ltr" → margin-inline-start = margin-left';
+      });
+    });
+  `}</script>
+</Demo>
+
+## モダン CSS での標準スタイル
+
+論理プロパティは RTL 対応の有無にかかわらず、新しい CSS の標準的な書き方として採用されつつあります。
+
+```css
+/* 今後はこちらを推奨 */
+.component {
+  padding-block: 12px;
+  padding-inline: 16px;
+  border-inline-start: 3px solid currentColor;
+  margin-block-end: 24px;
+}
+```
+
+<PointBox type="tip" title="inset ショートハンド">
+`position: absolute` の配置に使う `top/right/bottom/left` は `inset` でまとめて書けます。
+
+```css
+.overlay {
+  position: absolute;
+  inset: 0; /* top: 0; right: 0; bottom: 0; left: 0 と同義 */
+}
+
+.tooltip {
+  inset-block-start: anchor(bottom);  /* anchor positioning と組み合わせも可 */
+}
+```
+</PointBox>
+
+<PointBox type="info" title="ブラウザ対応">
+主要な論理プロパティは Chrome 89+、Safari 15+、Firefox 66+ で対応済みです。`inset` ショートハンドは Chrome 87+、Safari 14.1+、Firefox 87+ から使えます。
+</PointBox>

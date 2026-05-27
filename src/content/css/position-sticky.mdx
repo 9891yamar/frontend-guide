@@ -1,0 +1,529 @@
+---
+title: "position: sticky"
+description: "スクロール中は通常フローに従い、指定した閾値を超えると固定される位置指定。ナビゲーションバー・テーブルヘッダー・セクション見出しの固定をJavaScriptなしで実装できる。"
+category: "css"
+tags: ["position", "sticky", "スクロール"]
+publishedAt: "2019-09-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+import Figure from '../../components/Figure.astro';
+import Compare from '../../components/Compare.astro';
+
+## position: sticky とは
+
+`position: sticky` は、**スクロール前は `relative` として振る舞い、閾値を超えると `fixed` のように固定される**位置指定です。
+
+`position: fixed` との違いは、親要素の末端に達すると固定が解除されてスクロールアウトする点です。セクションごとに見出しが入れ替わる「スティッキーヘッダー」が CSS だけで実装できます。
+
+## 基本の書き方
+
+```css
+.nav {
+  position: sticky;
+  top: 0; /* ← これが必須。閾値を指定しないと動かない */
+}
+```
+
+`top` / `bottom` / `left` / `right` のいずれかを必ず指定します。この値が「スクロールコンテナからどれだけ離れたら固定するか」の閾値になります。
+
+```css
+/* よくあるバリエーション */
+.header     { position: sticky; top: 0; }         /* 上端に張り付く */
+.footer-bar { position: sticky; bottom: 0; }       /* 下端に張り付く */
+.sidebar    { position: sticky; top: 80px; }       /* 上から 80px の位置で固定 */
+```
+
+## `fixed` との違い
+
+<Compare left="position: fixed" right="position: sticky" caption="ナビゲーションバーを画面に固定する">
+  <div slot="left">
+
+```css
+.nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+}
+/* ⚠ 通常フローから外れるため
+   下のコンテンツがナビの下に
+   潜り込む。padding-top で
+   補正が必要 */
+body { padding-top: 60px; }
+```
+
+  </div>
+  <div slot="right">
+
+```css
+.nav {
+  position: sticky;
+  top: 0;
+}
+/* ✅ 通常フローに残るため
+   補正不要。親要素の末端で
+   自動的に固定が解除される */
+```
+
+  </div>
+</Compare>
+
+| | `sticky` | `fixed` |
+|--|----------|---------|
+| 通常フローに含まれるか | 含まれる | 含まれない（後続要素が詰まる） |
+| 固定の基準 | スクロールコンテナ | ビューポート |
+| 親要素の末端で | スクロールアウトする | 関係なく固定される |
+| スペースの確保 | 必要（自身の幅・高さ分） | 不要（絶対配置と同様） |
+
+`fixed` は常に画面に貼り付き、`sticky` は「親の範囲内だけ固定」です。
+
+## 動作の 3 フェーズ
+
+<Figure caption="図1 — スクロールに伴う sticky の3段階の挙動">
+  <style>{`
+    .sty-fig {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .sty-phase {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 100px;
+      max-width: 160px;
+    }
+    .sty-phase-num {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: #fff;
+      background: #5f6368;
+      border-radius: 9999px;
+      padding: 2px 10px;
+    }
+    .sty-container {
+      width: 100%;
+      height: 140px;
+      border: 2px solid #dadce0;
+      border-radius: 10px;
+      background: #f8f9fa;
+      position: relative;
+      overflow: hidden;
+    }
+    .sty-content-block {
+      position: absolute;
+      left: 8px; right: 8px;
+      height: 180px;
+      top: -20px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .sty-scroll-indicator {
+      position: absolute;
+      right: 4px;
+      width: 4px;
+      border-radius: 2px;
+      background: #bdc1c6;
+    }
+    .sty-nav-elem {
+      height: 28px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.62rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .sty-body-elem {
+      height: 30px;
+      border-radius: 4px;
+      background: #e8eaed;
+      flex-shrink: 0;
+    }
+    .sty-phase-label {
+      font-size: 0.7rem;
+      text-align: center;
+      color: #5f6368;
+      line-height: 1.4;
+    }
+    .sty-phase-label strong { color: #202124; display: block; }
+    /* Phase 1: nav は通常位置 */
+    .sty-p1 .sty-nav-elem { background: #e8f0fe; color: #1a73e8; border: 2px solid #1a73e8; }
+    .sty-p1 .sty-content-block { top: 0px; }
+    /* Phase 2: nav が上端に固定 */
+    .sty-p2 .sty-nav-elem {
+      position: absolute; top: 0; left: 8px; right: 8px;
+      background: #1a73e8; color: #fff; border: 2px solid #1557b0;
+    }
+    .sty-p2 .sty-content-block { top: -50px; }
+    /* Phase 3: nav がスクロールアウト */
+    .sty-p3 .sty-nav-elem { background: #e8f0fe; color: #1a73e8; border: 2px dashed #1a73e8; opacity: 0.4; }
+    .sty-p3 .sty-content-block { top: -120px; }
+    .sty-scroll-arrow {
+      font-size: 0.65rem;
+      color: #ea4335;
+      font-weight: 700;
+    }
+  `}</style>
+  <div class="sty-fig">
+    <div class="sty-phase">
+      <div class="sty-phase-num">① 閾値前</div>
+      <div class="sty-container sty-p1">
+        <div class="sty-content-block">
+          <div class="sty-body-elem"></div>
+          <div class="sty-nav-elem">NAV</div>
+          <div class="sty-body-elem"></div>
+          <div class="sty-body-elem"></div>
+        </div>
+      </div>
+      <div class="sty-phase-label"><strong>relative と同じ</strong>通常フローに含まれる</div>
+    </div>
+    <div class="sty-phase">
+      <div class="sty-phase-num">② 閾値到達</div>
+      <div class="sty-container sty-p2">
+        <div class="sty-content-block">
+          <div class="sty-body-elem"></div>
+          <div class="sty-body-elem"></div>
+          <div class="sty-body-elem"></div>
+        </div>
+        <div class="sty-nav-elem">NAV 📌</div>
+      </div>
+      <div class="sty-phase-label"><strong>top: 0 で固定</strong>スクロールしても追従</div>
+    </div>
+    <div class="sty-phase">
+      <div class="sty-phase-num">③ 親末端</div>
+      <div class="sty-container sty-p3">
+        <div class="sty-content-block">
+          <div class="sty-nav-elem">NAV</div>
+        </div>
+      </div>
+      <div class="sty-phase-label"><strong>固定が解除</strong>親の末端と一緒に流れる</div>
+    </div>
+  </div>
+</Figure>
+
+## ライブデモ
+
+<Demo label="スティッキーナビゲーション">
+  <style>{`
+    .sty-scroll {
+      height: 280px;
+      overflow-y: auto;
+      border: 2px solid #dadce0;
+      border-radius: 12px;
+      background: #fafafa;
+    }
+    .sty-nav {
+      position: sticky;
+      top: 0;
+      background: #1a73e8;
+      color: #fff;
+      padding: 10px 16px;
+      font-size: 0.875rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      z-index: 1;
+    }
+    .sty-nav-logo { font-size: 1rem; }
+    .sty-nav-links { display: flex; gap: 12px; font-size: 0.8rem; opacity: 0.9; }
+    .sty-content {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .sty-block {
+      background: #fff;
+      border: 1px solid #dadce0;
+      border-radius: 8px;
+      padding: 16px;
+      font-size: 0.8rem;
+      color: #5f6368;
+      line-height: 1.6;
+    }
+    .sty-block strong { display: block; color: #202124; margin-bottom: 4px; font-size: 0.9rem; }
+    .sty-hint {
+      font-size: 0.8rem;
+      color: #5f6368;
+      margin-bottom: 8px;
+    }
+  `}</style>
+  <p class="sty-hint">↓ 内側をスクロールするとナビが上端に固定されます</p>
+  <div class="sty-scroll">
+    <nav class="sty-nav">
+      <span class="sty-nav-logo">⚡ Logo</span>
+      <div class="sty-nav-links">
+        <span>製品</span><span>料金</span><span>ドキュメント</span>
+      </div>
+    </nav>
+    <div class="sty-content">
+      <div class="sty-block"><strong>セクション 1</strong>position: sticky; top: 0 を指定したナビゲーションがスクロールに追従します。</div>
+      <div class="sty-block"><strong>セクション 2</strong>通常フローに含まれるため、ナビの下のコンテンツが詰まりません。</div>
+      <div class="sty-block"><strong>セクション 3</strong>position: fixed と違い、親要素の幅に収まります。</div>
+      <div class="sty-block"><strong>セクション 4</strong>JavaScript なし、IntersectionObserver なし、CSS 1 行です。</div>
+    </div>
+  </div>
+</Demo>
+
+<Demo label="セクション見出しのスティッキー">
+  <style>{`
+    .sty2-scroll {
+      height: 300px;
+      overflow-y: auto;
+      border: 2px solid #dadce0;
+      border-radius: 12px;
+    }
+    .sty2-section { }
+    .sty2-heading {
+      position: sticky;
+      top: 0;
+      background: #f1f3f4;
+      border-bottom: 1px solid #dadce0;
+      padding: 8px 16px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #3c4043;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .sty2-items {
+      padding: 8px 0;
+    }
+    .sty2-item {
+      padding: 10px 16px;
+      font-size: 0.875rem;
+      border-bottom: 1px solid #f1f3f4;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sty2-item:last-child { border-bottom: none; }
+    .sty2-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #fff;
+    }
+    .sty2-hint { font-size: 0.8rem; color: #5f6368; margin-bottom: 8px; }
+  `}</style>
+  <p class="sty2-hint">↓ スクロールするとセクション見出しが順番に入れ替わります</p>
+  <div class="sty2-scroll">
+    <div class="sty2-section">
+      <div class="sty2-heading">A</div>
+      <div class="sty2-items">
+        <div class="sty2-item"><div class="sty2-avatar" style="background:#1a73e8">A</div>Aiko Yamamoto</div>
+        <div class="sty2-item"><div class="sty2-avatar" style="background:#34a853">A</div>Akira Tanaka</div>
+        <div class="sty2-item"><div class="sty2-avatar" style="background:#ea4335">A</div>Aya Suzuki</div>
+      </div>
+    </div>
+    <div class="sty2-section">
+      <div class="sty2-heading">K</div>
+      <div class="sty2-items">
+        <div class="sty2-item"><div class="sty2-avatar" style="background:#fbbc04;color:#202124">K</div>Kenji Sato</div>
+        <div class="sty2-item"><div class="sty2-avatar" style="background:#9c27b0">K</div>Kota Ito</div>
+      </div>
+    </div>
+    <div class="sty2-section">
+      <div class="sty2-heading">M</div>
+      <div class="sty2-items">
+        <div class="sty2-item"><div class="sty2-avatar" style="background:#00897b">M</div>Maki Kobayashi</div>
+        <div class="sty2-item"><div class="sty2-avatar" style="background:#e53935">M</div>Masato Kato</div>
+        <div class="sty2-item"><div class="sty2-avatar" style="background:#1a73e8">M</div>Mio Watanabe</div>
+      </div>
+    </div>
+    <div class="sty2-section">
+      <div class="sty2-heading">R</div>
+      <div class="sty2-items">
+        <div class="sty2-item"><div class="sty2-avatar" style="background:#f4511e">R</div>Ren Hayashi</div>
+        <div class="sty2-item"><div class="sty2-avatar" style="background:#34a853">R</div>Riko Nakamura</div>
+      </div>
+    </div>
+    <div class="sty2-section">
+      <div class="sty2-heading">S</div>
+      <div class="sty2-items">
+        <div class="sty2-item"><div class="sty2-avatar" style="background:#8e24aa">S</div>Saki Yoshida</div>
+        <div class="sty2-item"><div class="sty2-avatar" style="background:#00acc1">S</div>Sota Inoue</div>
+        <div class="sty2-item"><div class="sty2-avatar" style="background:#e53935">S</div>Syu Kimura</div>
+      </div>
+    </div>
+  </div>
+</Demo>
+
+<Demo label="テーブルのスティッキーヘッダー行">
+  <style>{`
+    .sty3-scroll {
+      height: 240px;
+      overflow-y: auto;
+      border: 2px solid #dadce0;
+      border-radius: 12px;
+    }
+    /* .article-body table { overflow: hidden; border-collapse: collapse } (0-1-1) に
+       勝つため .sty3-scroll .sty3-table (0-2-0) で上書きする */
+    .sty3-scroll .sty3-table {
+      width: 100%;
+      overflow: visible;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.875rem;
+      box-shadow: none;
+      margin: 0;
+    }
+    .sty3-scroll .sty3-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: #1a73e8;
+      color: #fff;
+      padding: 10px 14px;
+      text-align: left;
+      font-weight: 600;
+      white-space: nowrap;
+      border-bottom: 2px solid #1557b0;
+    }
+    .sty3-scroll .sty3-table tbody td {
+      padding: 10px 14px;
+      border-bottom: 1px solid #f1f3f4;
+    }
+    .sty3-scroll .sty3-table tbody tr:hover td {
+      background: #f8f9fa;
+    }
+    .sty3-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .sty3-hint { font-size: 0.8rem; color: #5f6368; margin-bottom: 8px; }
+  `}</style>
+  <p class="sty3-hint">↓ スクロールするとヘッダー行が固定されます</p>
+  <div class="sty3-scroll">
+    <table class="sty3-table">
+      <thead>
+        <tr>
+          <th>コンポーネント</th>
+          <th>カテゴリ</th>
+          <th>ステータス</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Button</td><td>UI</td><td><span class="sty3-badge" style="background:#e6f4ea;color:#34a853">安定</span></td></tr>
+        <tr><td>Modal</td><td>UI</td><td><span class="sty3-badge" style="background:#e6f4ea;color:#34a853">安定</span></td></tr>
+        <tr><td>Table</td><td>データ</td><td><span class="sty3-badge" style="background:#fef7e0;color:#e37400">レビュー中</span></td></tr>
+        <tr><td>Chart</td><td>データ</td><td><span class="sty3-badge" style="background:#fce8e6;color:#ea4335">開発中</span></td></tr>
+        <tr><td>DatePicker</td><td>フォーム</td><td><span class="sty3-badge" style="background:#e6f4ea;color:#34a853">安定</span></td></tr>
+        <tr><td>ColorPicker</td><td>フォーム</td><td><span class="sty3-badge" style="background:#f3e8fd;color:#9c27b0">実験的</span></td></tr>
+        <tr><td>Tooltip</td><td>UI</td><td><span class="sty3-badge" style="background:#e6f4ea;color:#34a853">安定</span></td></tr>
+        <tr><td>Popover</td><td>UI</td><td><span class="sty3-badge" style="background:#fef7e0;color:#e37400">レビュー中</span></td></tr>
+        <tr><td>Accordion</td><td>レイアウト</td><td><span class="sty3-badge" style="background:#e6f4ea;color:#34a853">安定</span></td></tr>
+        <tr><td>Drawer</td><td>レイアウト</td><td><span class="sty3-badge" style="background:#fce8e6;color:#ea4335">開発中</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</Demo>
+
+## よくあるハマりポイント
+
+### ① 祖先要素の overflow が妨げる
+
+**最もよくある原因。** `sticky` は最も近い**スクロールコンテナ**を基準にしますが、祖先に `overflow: hidden / auto / scroll` が付いているとその要素がスクロールコンテナになり、想定と異なる動作をします。
+
+```css
+/* ❌ これがあると sticky が効かなくなる */
+.parent {
+  overflow: hidden;
+}
+
+/* ✅ 削除するか、overflow: clip にする（スクロールコンテナにならない） */
+.parent {
+  overflow: clip;
+}
+```
+
+<PointBox type="tip" title="overflow: clip はスクロールコンテナを作らない">
+`overflow: hidden` はスクロールコンテナを生成するため sticky を阻害します。はみ出しを隠しつつ sticky を維持したい場合は `overflow: clip` を使います。`clip` はスクロールコンテナを作らないため sticky が通り抜けられます。
+</PointBox>
+
+### ② top などの閾値を指定していない
+
+```css
+/* ❌ 動かない — 閾値がないと sticky は relative と同じ */
+.nav { position: sticky; }
+
+/* ✅ 必ずいずれかを指定する */
+.nav { position: sticky; top: 0; }
+```
+
+### ③ 親要素が sticky 要素と同じ高さ
+
+sticky は親要素の範囲内でしか固定されません。親とコンテンツが同じ高さだと固定される余地がなく、すぐにスクロールアウトします。
+
+```css
+/* ❌ 親の高さが sticky 要素と同じなので固定されない */
+.section {
+  height: 60px; /* nav と同じ高さ */
+}
+
+.nav {
+  position: sticky;
+  top: 0;
+  height: 60px;
+}
+```
+
+### ④ border-collapse: collapse と sticky を併用しない
+
+`border-collapse: collapse` と `position: sticky` を同時に使うと、Safari・Firefox でヘッダーが固定されないことがあります。テーブルで sticky を使うときは `border-collapse: separate` + `border-spacing: 0` に切り替えます。
+
+```css
+/* ❌ collapse だと sticky が効かないブラウザがある */
+table {
+  border-collapse: collapse;
+}
+
+/* ✅ separate + border-spacing: 0 で見た目を維持しつつ sticky が使える */
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+thead th {
+  position: sticky;
+  top: 0;
+  border-bottom: 2px solid #ccc; /* border-bottom は普通に書ける */
+}
+```
+
+## スクロールコンテナが複数あるとき
+
+`top` はビューポートではなく**直近のスクロールコンテナ**からの距離です。ページ全体のスクロールと要素内のスクロールが混在する場合、どちらのコンテナを基準にするかに注意します。
+
+```css
+.page {
+  overflow-y: auto; /* ← このコンテナが sticky の基準 */
+}
+
+.sticky-header {
+  position: sticky;
+  top: 0; /* page の上端から 0px */
+}
+```
+
+<PointBox type="info" title="ブラウザ対応">
+Chrome 56+、Safari 13+、Firefox 32+ で対応済みです。すべての主要ブラウザで安定して使えます。
+</PointBox>

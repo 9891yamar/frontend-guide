@@ -1,0 +1,208 @@
+---
+title: "inert 属性"
+description: "要素とその子孫をインタラクション不能にするHTML属性。モーダルが開いているときの背景・ローディング中のフォームなどを、JavaScriptのイベント管理なしで無効化できる。"
+category: "html"
+tags: ["inert", "アクセシビリティ", "HTML"]
+publishedAt: "2023-04-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+
+## inert 属性とは
+
+`inert` を付けた要素は、クリック・フォーカス・テキスト選択などのユーザーインタラクションが完全に無効になります。子孫要素まで再帰的に適用されます。
+
+モーダルが開いているとき、背景のボタンやリンクがタブキーで到達できてしまう問題は、スクリーンリーダーを使うユーザーにとって深刻なアクセシビリティ問題です。以前は JavaScript でフォーカス可能な要素を列挙して `tabindex="-1"` を付け回す必要がありましたが、`inert` を 1 つ付けるだけで解決できます。
+
+## 基本の書き方
+
+```html
+<main id="main-content">
+  <!-- 通常のページコンテンツ -->
+</main>
+
+<dialog id="modal">
+  <!-- モーダルのコンテンツ -->
+</dialog>
+```
+
+```javascript
+// モーダルを開くとき
+document.getElementById('main-content').inert = true;
+document.getElementById('modal').showModal();
+
+// モーダルを閉じるとき
+document.getElementById('main-content').inert = false;
+```
+
+## inert が無効化するもの
+
+- クリック・タップイベント
+- キーボードフォーカス（Tab キーで到達できない）
+- テキスト選択
+- 検索（Ctrl+F）での発見
+- スクリーンリーダーの読み上げ
+
+ユーザーには「存在しない」も同然の状態になります。
+
+## CSS でのスタイリング
+
+`inert` が付いているとき、視覚的に無効状態を示すのが親切です。
+
+```css
+[inert] {
+  opacity: 0.5;
+  pointer-events: none;
+  filter: blur(2px); /* 背景をぼかす演出も可 */
+  user-select: none;
+}
+```
+
+## `disabled` との違い
+
+| | `disabled` | `inert` |
+|--|-----------|---------|
+| 対象 | フォーム要素のみ | あらゆる要素（子孫含む） |
+| フォームの送信 | 値が送信されない | 通常通り送信される |
+| スクリーンリーダー | 「無効」と読み上げる | 完全に無視する |
+| 使いどころ | 個別の入力欄を無効化 | エリア全体を無効化 |
+
+## ライブデモ
+
+<Demo label="モーダル表示中に背景を inert にする">
+  <style>{`
+    .ine-scene {
+      position: relative;
+      border: 2px solid #dadce0;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .ine-page {
+      padding: 20px;
+      transition: opacity 0.3s, filter 0.3s;
+    }
+    .ine-page[inert] {
+      opacity: 0.4;
+      filter: blur(2px);
+      pointer-events: none;
+    }
+    .ine-page__title {
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+    .ine-page__links {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ine-page__btn {
+      padding: 6px 14px;
+      border-radius: 6px;
+      border: 1px solid #dadce0;
+      background: #fff;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .ine-page__btn:focus {
+      outline: 2px solid #1a73e8;
+    }
+    .ine-open-btn {
+      margin-top: 12px;
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: none;
+      background: #1a73e8;
+      color: #fff;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .ine-modal {
+      display: none;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      translate: -50% -50%;
+      background: #fff;
+      border: 1px solid #dadce0;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 8px 32px rgb(0 0 0 / .2);
+      z-index: 10;
+      min-width: 200px;
+      text-align: center;
+    }
+    .ine-modal.open {
+      display: block;
+    }
+    .ine-modal__title {
+      font-weight: 700;
+      margin-bottom: 8px;
+      font-size: 0.9rem;
+    }
+    .ine-modal__body {
+      font-size: 0.8rem;
+      color: #5f6368;
+      margin-bottom: 14px;
+    }
+    .ine-modal__close {
+      padding: 6px 16px;
+      border-radius: 6px;
+      border: none;
+      background: #1a73e8;
+      color: #fff;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .ine-info {
+      font-size: 0.75rem;
+      padding: 6px 10px;
+      background: #e6f4ea;
+      border-radius: 6px;
+      color: #34a853;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+  `}</style>
+  <div class="ine-scene">
+    <div class="ine-page" id="ine-page">
+      <div class="ine-page__title">ページコンテンツ</div>
+      <div class="ine-page__links">
+        <button class="ine-page__btn">ボタン 1</button>
+        <button class="ine-page__btn">ボタン 2</button>
+        <button class="ine-page__btn">ボタン 3</button>
+      </div>
+      <button class="ine-open-btn" id="ine-open">モーダルを開く</button>
+    </div>
+    <div class="ine-modal" id="ine-modal">
+      <div class="ine-info">✅ ページ部分が inert</div>
+      <div class="ine-modal__title">確認ダイアログ</div>
+      <p class="ine-modal__body">Tab キーを押しても背景のボタンに<br/>フォーカスが移りません。</p>
+      <button class="ine-modal__close" id="ine-close">閉じる</button>
+    </div>
+  </div>
+  <script>{`
+    const page = document.getElementById('ine-page');
+    const modal = document.getElementById('ine-modal');
+    document.getElementById('ine-open').addEventListener('click', () => {
+      page.inert = true;
+      modal.classList.add('open');
+      document.getElementById('ine-close').focus();
+    });
+    document.getElementById('ine-close').addEventListener('click', () => {
+      page.inert = false;
+      modal.classList.remove('open');
+      document.getElementById('ine-open').focus();
+    });
+  `}</script>
+</Demo>
+
+<PointBox type="tip" title="<dialog> を使う場合は自動で管理される">
+`<dialog showModal()>` はフォーカストラップを自動で処理するため、`inert` を手動で設定する必要がありません。`inert` が役立つのは `<dialog>` を使わずに独自のモーダル・ドロワーを実装している場合です。
+</PointBox>
+
+<PointBox type="info" title="ブラウザ対応">
+Chrome 102+、Safari 15.5+、Firefox 112+ で対応済みです。
+</PointBox>

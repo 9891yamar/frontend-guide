@@ -1,0 +1,337 @@
+---
+title: "CSS コンテナクエリ"
+description: "親要素のサイズに応じてスタイルを変える新しいレスポンシブの仕組み。メディアクエリではできなかったコンポーネント単位の対応が可能に。"
+category: "css"
+tags: ["container-queries", "responsive", "レイアウト"]
+publishedAt: "2023-02-01"
+reference: "https://zenn.dev/kn1cht/articles/css-container-queries"
+referenceLabel: "コンテナクエリ入門"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+import Figure from '../../components/Figure.astro';
+import Compare from '../../components/Compare.astro';
+import RelatedTopics from '../../components/RelatedTopics.astro';
+
+## コンテナクエリとは
+
+`@container` は、**ビューポートではなく親要素のサイズ**を基準にスタイルを変えられるCSSの仕組みです。
+
+メディアクエリが「画面の幅」を見るのに対し、コンテナクエリは「そのコンポーネントが置かれた場所の幅」を見ます。同じカードコンポーネントをサイドバーにも本文にも使い回せるようになります。
+
+## メディアクエリとの違い
+
+<Figure caption="図1 — 何を基準にブレークポイントを判断するか">
+  <style>{`
+    .cqd-wrap {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      font-size: 0.8125rem;
+    }
+    @media (max-width: 540px) { .cqd-wrap { grid-template-columns: 1fr; } }
+
+    .cqd-panel { display: flex; flex-direction: column; gap: 8px; }
+    .cqd-panel-title {
+      font-weight: 700;
+      font-size: 0.875rem;
+      text-align: center;
+      padding: 6px;
+      border-radius: 6px;
+    }
+    .cqd-panel-title--mq { background: #fce8e6; color: #b3261e; }
+    .cqd-panel-title--cq { background: #e6f4ea; color: #137333; }
+
+    .cqd-browser {
+      border: 2px solid #bdc1c6;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .cqd-browser-bar {
+      background: #e8eaed;
+      padding: 6px 10px;
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+    .cqd-browser-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #bdc1c6;
+    }
+    .cqd-browser-body {
+      padding: 10px;
+      display: grid;
+      grid-template-columns: 80px 1fr;
+      gap: 8px;
+      background: #fff;
+    }
+
+    /* メディアクエリ側: ビューポート全体を囲む枠 */
+    .cqd-mq-frame {
+      outline: 3px dashed #e53935;
+      outline-offset: -3px;
+      border-radius: 4px;
+      display: contents;
+    }
+    .cqd-mq-sidebar { background: #e8eaed; border-radius: 4px; padding: 6px; }
+    .cqd-mq-main { background: #e8eaed; border-radius: 4px; padding: 6px; }
+    .cqd-mq-card {
+      background: #fff;
+      border: 1px solid #dadce0;
+      border-radius: 4px;
+      padding: 6px;
+      font-size: 0.6875rem;
+      color: #5f6368;
+    }
+    .cqd-mq-label {
+      display: block;
+      text-align: center;
+      margin-top: 4px;
+      font-size: 0.625rem;
+      color: #e53935;
+      font-weight: 600;
+    }
+    .cqd-viewport-label {
+      text-align: center;
+      font-size: 0.6875rem;
+      color: #e53935;
+      font-weight: 700;
+      padding: 3px 0;
+      border: 2px dashed #e53935;
+      border-radius: 4px;
+      margin-top: 4px;
+    }
+
+    /* コンテナクエリ側: 各コンテナを個別に囲む枠 */
+    .cqd-cq-sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .cqd-cq-main {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .cqd-container-box {
+      border: 2px dashed #137333;
+      border-radius: 4px;
+      padding: 4px;
+    }
+    .cqd-cq-card {
+      background: #fff;
+      border: 1px solid #dadce0;
+      border-radius: 4px;
+      padding: 6px;
+      font-size: 0.6875rem;
+      color: #5f6368;
+    }
+    .cqd-cq-label {
+      font-size: 0.625rem;
+      color: #137333;
+      font-weight: 700;
+      text-align: center;
+    }
+  `}</style>
+
+  <div class="cqd-wrap">
+    <div class="cqd-panel">
+      <div class="cqd-panel-title cqd-panel-title--mq">Media Query（旧来）</div>
+      <div class="cqd-browser">
+        <div class="cqd-browser-bar">
+          <span class="cqd-browser-dot"></span>
+          <span class="cqd-browser-dot"></span>
+          <span class="cqd-browser-dot"></span>
+        </div>
+        <div class="cqd-viewport-label">← ビューポート幅が基準 →</div>
+        <div class="cqd-browser-body">
+          <div class="cqd-mq-sidebar">
+            <div class="cqd-mq-card">カード<br/>縦</div>
+          </div>
+          <div class="cqd-mq-main">
+            <div class="cqd-mq-card">カード（メディアクエリでビューポートが広い時だけ横に）</div>
+          </div>
+        </div>
+      </div>
+      <p style="font-size:0.75rem; color:#e53935; margin:0;">サイドバーのカードもビューポートが広ければ横になってしまう</p>
+    </div>
+
+    <div class="cqd-panel">
+      <div class="cqd-panel-title cqd-panel-title--cq">Container Query（新しい）</div>
+      <div class="cqd-browser">
+        <div class="cqd-browser-bar">
+          <span class="cqd-browser-dot"></span>
+          <span class="cqd-browser-dot"></span>
+          <span class="cqd-browser-dot"></span>
+        </div>
+        <div class="cqd-browser-body" style="padding:10px;">
+          <div class="cqd-cq-sidebar">
+            <div class="cqd-container-box">
+              <div class="cqd-cq-label">← 狭い →</div>
+              <div class="cqd-cq-card">カード<br/>縦</div>
+            </div>
+          </div>
+          <div class="cqd-cq-main">
+            <div class="cqd-container-box">
+              <div class="cqd-cq-label">←── 広い ──→</div>
+              <div class="cqd-cq-card">カード（コンテナが広いから横に）</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p style="font-size:0.75rem; color:#137333; margin:0;">各コンテナが自分の幅だけを見て独立して切り替わる</p>
+    </div>
+  </div>
+</Figure>
+
+## 基本の書き方
+
+まず `container-type` で「コンテナ」を宣言します。
+
+```css
+.card-wrapper {
+  container-type: inline-size;
+  container-name: card;
+}
+
+@container card (min-width: 400px) {
+  .card {
+    display: grid;
+    grid-template-columns: 120px 1fr;
+  }
+}
+```
+
+`container-type` の値:
+- `inline-size` ── インライン軸（横幅）を監視（最もよく使う）
+- `size` ── 縦横両方を監視
+- `normal` ── コンテナとして機能するが、サイズクエリは使えない
+
+<PointBox type="tip" title="container のショートハンド">
+`container: card / inline-size;` と書くと `container-name` と `container-type` をまとめて指定できます。
+</PointBox>
+
+## ライブデモ
+
+<Demo label="コンテナクエリ — 幅によるレイアウト切り替え">
+  <style>{`
+    .cq-demo-outer {
+      resize: horizontal;
+      overflow: auto;
+      border: 2px dashed #bdc1c6;
+      border-radius: 8px;
+      padding: 16px;
+      min-width: 200px;
+      max-width: 100%;
+    }
+    .cq-wrapper {
+      container-type: inline-size;
+    }
+    .cq-card {
+      background: #fff;
+      border: 1px solid #dadce0;
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .cq-card__img {
+      width: 100%;
+      height: 80px;
+      background: linear-gradient(135deg, #d3e3fd, #1a73e8);
+      border-radius: 8px;
+    }
+    .cq-card__title { font-weight: 700; font-size: 1rem; }
+    .cq-card__body { font-size: 0.875rem; color: #5f6368; }
+    @container (min-width: 360px) {
+      .cq-card {
+        flex-direction: row;
+        align-items: center;
+      }
+      .cq-card__img {
+        width: 100px;
+        height: 100px;
+        flex-shrink: 0;
+      }
+    }
+  `}</style>
+  <p style="margin-bottom: 12px; font-size: 0.875rem; color: #5f6368;">↔ 右端をドラッグして幅を変えてみてください</p>
+  <div class="cq-demo-outer">
+    <div class="cq-wrapper">
+      <div class="cq-card">
+        <div class="cq-card__img"></div>
+        <div>
+          <div class="cq-card__title">カードタイトル</div>
+          <p class="cq-card__body">コンテナの幅が 360px 以上になると横並びレイアウトに切り替わります。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</Demo>
+
+## コンテナクエリ単位
+
+コンテナのサイズを元にした単位も使えます。
+
+| 単位 | 意味 |
+|------|------|
+| `cqw` | コンテナの幅の 1% |
+| `cqh` | コンテナの高さの 1% |
+| `cqi` | コンテナのインライン軸の 1% |
+| `cqb` | コンテナのブロック軸の 1% |
+
+```css
+.card__title {
+  font-size: clamp(1rem, 4cqi, 1.5rem);
+}
+```
+
+<PointBox type="info" title="ブラウザ対応">
+Chrome 105+、Safari 16+、Firefox 110+ と、2023年以降のブラウザは全て対応済みです。
+</PointBox>
+
+## メディアクエリとの使い分け
+
+<Compare left="メディアクエリ" right="コンテナクエリ" caption="同じカードを「狭い場所」「広い場所」の両方で使いたいとき">
+  <div slot="left">
+
+```css
+/* 画面幅 600px 以下でカードを縦積み */
+@media (max-width: 600px) {
+  .card { flex-direction: column; }
+}
+/* ⚠ サイドバーに置いた場合、
+   画面幅が 600px 超でも
+   カードは狭いのに横並びのまま */
+```
+
+  </div>
+  <div slot="right">
+
+```css
+.card-wrapper {
+  container-type: inline-size;
+}
+/* カード自身の親が 300px 以下なら縦積み */
+@container (max-width: 300px) {
+  .card { flex-direction: column; }
+}
+/* ✅ サイドバーでも本文でも
+   置かれた場所の幅に応じて自動で切り替わる */
+```
+
+  </div>
+</Compare>
+
+- **ページ全体のレイアウト変更**（ナビを隠す、カラム数を変えるなど） → メディアクエリ
+- **コンポーネント単体のスタイル切り替え**（カードの向き、フォントサイズなど） → コンテナクエリ
+
+コンポーネント指向の開発と相性が抜群です。
+
+<RelatedTopics topics={[
+  { title: "Container Style Queries", href: "/css/container-style-queries", category: "css" },
+  { title: "CSS Subgrid", href: "/css/subgrid", category: "css" },
+]} />

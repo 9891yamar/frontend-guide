@@ -1,0 +1,262 @@
+---
+title: "Grid で作る Full-Bleed レイアウト"
+description: "最大幅で中央揃えのセクションと、画面いっぱいに広がるセクションを Grid 1つで切り替えるレイアウトテクニック。メディアクエリなし・HTML構造の変更なしで実現できる。"
+tags: ["grid", "layout", "full-bleed"]
+publishedAt: "2017-03-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+
+## Full-Bleed レイアウトとは
+
+「最大幅で中央揃え」のセクションと「画面幅いっぱい」のセクションが交互に並ぶ、LP やブログでよく使われるレイアウトです。
+
+かつては `max-width` + `margin: auto` のコンテナで囲む要素とそうでない要素を HTML 側で切り替えるしかありませんでした。Grid の **名前付きライン** を使うと、CSS だけでどのセクションが「中央揃え」でどれが「全幅」かを制御できます。
+
+## 基本の仕組み
+
+外側のコンテナに 3 列のグリッドを定義し、左右を余白列、中央を本文列にします。
+
+```css
+.page {
+  display: grid;
+  grid-template-columns:
+    [full-start] minmax(1rem, 1fr)
+    [content-start] min(calc(100% - 2rem), 80rem)
+    [content-end] minmax(1rem, 1fr)
+    [full-end];
+}
+```
+
+| 列 | 役割 |
+|----|------|
+| `full-start` ～ `full-end` | 画面の端から端（全幅） |
+| `content-start` ～ `content-end` | 最大幅 80rem、左右最低 1rem の余白 |
+
+子要素はデフォルトで `content` 列に収まり、全幅にしたい要素だけ `full` 列に広げます。
+
+```css
+/* 全子要素をデフォルトで中央列に */
+.page > * {
+  grid-column: content;
+}
+
+/* 全幅にしたいセクションだけ上書き */
+.full-bleed {
+  grid-column: full;
+}
+```
+
+<PointBox type="tip" title="min() で最大幅と余白を同時に制御">
+`min(calc(100% - 2rem), 80rem)` は「画面幅から左右 1rem ずつ引いた値」と「80rem」の小さい方を選びます。画面が狭いときは自動で余白を確保し、広いときは 80rem でキャップされます。
+</PointBox>
+
+## HTML の書き方
+
+グリッドの子要素をそのまま並べるだけです。コンテナで囲む必要はありません。
+
+```html
+<main class="page">
+  <section class="hero full-bleed">…</section>
+  <section class="intro">…</section>
+  <section class="banner full-bleed">…</section>
+  <section class="features">…</section>
+</main>
+```
+
+`full-bleed` クラスを付けるだけで全幅になります。外側のラッパーを追加・削除する必要がありません。
+
+## ライブデモ
+
+<Demo label="Full-Bleed レイアウト — 最大幅とフル幅の切り替え">
+  <style>{`
+    .gfb-page {
+      display: grid;
+      grid-template-columns:
+        [full-start] minmax(12px, 1fr)
+        [content-start] min(calc(100% - 24px), 480px)
+        [content-end] minmax(12px, 1fr)
+        [full-end];
+      row-gap: 0;
+    }
+    .gfb-page > * {
+      grid-column: content;
+    }
+    .gfb-full {
+      grid-column: full;
+    }
+
+    /* セクションのビジュアル */
+    .gfb-sec {
+      padding: 20px 16px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .gfb-sec-label {
+      font-size: 0.7rem;
+      font-weight: 400;
+      opacity: 0.7;
+      font-family: monospace;
+    }
+    .gfb-hero   { background: #1a73e8; color: #fff; min-height: 80px; justify-content: center; }
+    .gfb-intro  { background: #e8f0fe; color: #1a1a1a; border-left: 3px solid #1a73e8; }
+    .gfb-banner { background: #ea4335; color: #fff; min-height: 72px; justify-content: center; }
+    .gfb-feat   { background: #e6f4ea; color: #1a1a1a; border-left: 3px solid #34a853; }
+    .gfb-cta    { background: #fbbc04; color: #202124; min-height: 72px; justify-content: center; }
+    .gfb-foot   { background: #3c4043; color: #fff; }
+  `}</style>
+  <div class="gfb-page">
+    <div class="gfb-sec gfb-hero gfb-full">
+      ヒーローセクション
+      <span class="gfb-sec-label">grid-column: full（画面いっぱい）</span>
+    </div>
+    <div class="gfb-sec gfb-intro">
+      本文・イントロセクション
+      <span class="gfb-sec-label">grid-column: content（最大幅で中央揃え）</span>
+    </div>
+    <div class="gfb-sec gfb-banner gfb-full">
+      バナー・訴求セクション
+      <span class="gfb-sec-label">grid-column: full（画面いっぱい）</span>
+    </div>
+    <div class="gfb-sec gfb-feat">
+      フィーチャーセクション
+      <span class="gfb-sec-label">grid-column: content（最大幅で中央揃え）</span>
+    </div>
+    <div class="gfb-sec gfb-cta gfb-full">
+      CTA セクション
+      <span class="gfb-sec-label">grid-column: full（画面いっぱい）</span>
+    </div>
+    <div class="gfb-sec gfb-foot">
+      フッター
+      <span class="gfb-sec-label">grid-column: content（最大幅で中央揃え）</span>
+    </div>
+  </div>
+</Demo>
+
+<Demo label="全幅クラスを付け外しして確認">
+  <style>{`
+    .gfb2-controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .gfb2-toggle {
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 2px solid #dadce0;
+      background: #fff;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .gfb2-toggle.active {
+      background: #1a73e8;
+      border-color: #1a73e8;
+      color: #fff;
+    }
+
+    .gfb2-page {
+      display: grid;
+      grid-template-columns:
+        [full-start] minmax(12px, 1fr)
+        [content-start] min(calc(100% - 24px), 400px)
+        [content-end] minmax(12px, 1fr)
+        [full-end];
+    }
+    .gfb2-page > * {
+      grid-column: content;
+    }
+    .gfb2-page > .full {
+      grid-column: full;
+    }
+    .gfb2-sec {
+      padding: 16px;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      min-height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s;
+    }
+    .gfb2-sec:nth-child(1) { background: #d3e3fd; }
+    .gfb2-sec:nth-child(2) { background: #ceead6; }
+    .gfb2-sec:nth-child(3) { background: #fde8c8; }
+    .gfb2-sec:nth-child(4) { background: #fce8e6; }
+  `}</style>
+  <div class="gfb2-controls">
+    <button class="gfb2-toggle" data-target="0">セクション 1</button>
+    <button class="gfb2-toggle" data-target="1">セクション 2</button>
+    <button class="gfb2-toggle" data-target="2">セクション 3</button>
+    <button class="gfb2-toggle" data-target="3">セクション 4</button>
+  </div>
+  <div class="gfb2-page" id="gfb2-page">
+    <div class="gfb2-sec">セクション 1（content）</div>
+    <div class="gfb2-sec">セクション 2（content）</div>
+    <div class="gfb2-sec">セクション 3（content）</div>
+    <div class="gfb2-sec">セクション 4（content）</div>
+  </div>
+  <script>{`
+    const sections = document.querySelectorAll('#gfb2-page .gfb2-sec');
+    const buttons = document.querySelectorAll('.gfb2-toggle');
+
+    buttons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const i = parseInt(btn.dataset.target);
+        sections[i].classList.toggle('full');
+        const isFull = sections[i].classList.contains('full');
+        sections[i].textContent = 'セクション ' + (i + 1) + '（' + (isFull ? 'full' : 'content') + '）';
+        btn.classList.toggle('active', isFull);
+      });
+    });
+  `}</script>
+</Demo>
+
+## 3 列より細かく制御したい場合
+
+コンテンツ内の一部だけ「少し広めの全幅」にしたいケースでは、ラインを増やします。
+
+```css
+.page {
+  display: grid;
+  grid-template-columns:
+    [full-start] minmax(1rem, 1fr)
+    [wide-start] minmax(0, 4rem)
+    [content-start] min(calc(100% - 2rem), 60rem)
+    [content-end] minmax(0, 4rem)
+    [wide-end] minmax(1rem, 1fr)
+    [full-end];
+}
+
+.wide       { grid-column: wide; }
+.full-bleed { grid-column: full; }
+```
+
+| クラス | 幅 |
+|-------|----|
+| （なし） | 中央の本文幅（最大 60rem）|
+| `.wide` | 本文 + 左右 4rem のゆとり |
+| `.full-bleed` | 画面端から端 |
+
+<PointBox type="warn" title="子要素の grid-column 指定を忘れずに">
+`.page > *` でデフォルトを `content` に設定しておかないと、すべての要素が 3 列全体に広がって重なります。必ずデフォルトの `grid-column` を指定してください。
+</PointBox>
+
+## max-width + margin: auto との違い
+
+| | `max-width` + `margin: auto` | Grid Full-Bleed |
+|--|------------------------------|-----------------|
+| 全幅セクションの実装 | HTML でコンテナから外に出す必要がある | クラス 1 つで切り替え |
+| HTML の入れ子 | コンテナ要素が必要 | フラットな構造でよい |
+| 余白のコントロール | コンテナごとに `padding` を調整 | グリッド定義 1 か所で一括管理 |
+| ネスト内でも使えるか | 使える | 直接の子要素のみ（孫には効かない） |
+
+<PointBox type="info" title="ブラウザ対応">
+名前付きグリッドライン（`[name]` 構文）は Chrome 57+、Safari 10.1+、Firefox 52+ で対応済みです。現在の主要ブラウザすべてで安定して使えます。
+</PointBox>

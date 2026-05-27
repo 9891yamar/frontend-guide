@@ -1,0 +1,222 @@
+---
+title: "CSS アンカーポジショニング"
+description: "ツールチップやポップオーバーの位置を、特定の要素（アンカー）を基準にCSSだけで指定できる機能。JavaScriptのgetBoundingClientRect()や外部ライブラリが不要になる。"
+category: "css"
+tags: ["anchor-positioning", "ポップオーバー", "CSS"]
+publishedAt: "2024-05-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+import Figure from '../../components/Figure.astro';
+
+## CSS アンカーポジショニングとは
+
+`anchor-name` と `position-anchor` を組み合わせることで、ある要素（アンカー）を基準にして別の要素を配置できる CSS の機能です。
+
+ツールチップ・ドロップダウン・コンテキストメニューは、これまで JavaScript で `getBoundingClientRect()` を呼んで座標を計算してから絶対配置するのが一般的でした。CSS アンカーポジショニングを使うと、座標計算をブラウザに任せられます。
+
+<Figure caption="図1 — anchor-name でアンカーを宣言し、position-anchor + anchor() で別の要素を相対配置する">
+  <style>{`
+    .anp-fig-wrap {
+      display: flex; justify-content: center; padding: 12px 0;
+    }
+    .anp-fig-scene {
+      position: relative; width: 280px; height: 180px;
+    }
+    .anp-fig-btn {
+      position: absolute; top: 32px; left: 50%; transform: translateX(-50%);
+      padding: 9px 22px; background: #1a73e8; color: #fff;
+      border-radius: 8px; font-size: 0.875rem; font-weight: 700;
+      white-space: nowrap; text-align: center;
+    }
+    .anp-fig-anchor-label {
+      position: absolute; top: 4px; left: 50%; transform: translateX(-50%);
+      font-family: monospace; font-size: 0.65rem; color: #1a73e8;
+      background: #e8f0fe; padding: 2px 8px; border-radius: 4px;
+      white-space: nowrap; font-weight: 700;
+    }
+    .anp-fig-line {
+      position: absolute; left: 50%; top: 80px;
+      width: 2px; height: 30px; background: #bdc1c6;
+      transform: translateX(-50%);
+    }
+    .anp-fig-tip {
+      position: absolute; top: 112px; left: 50%; transform: translateX(-50%);
+      background: #202124; color: #fff; font-size: 0.78rem;
+      padding: 7px 14px; border-radius: 6px; white-space: nowrap;
+    }
+    .anp-fig-tip-label {
+      position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%);
+      font-family: monospace; font-size: 0.62rem; color: #ea4335;
+      background: #fce8e6; padding: 2px 8px; border-radius: 4px;
+      white-space: nowrap; font-weight: 700; text-align: center;
+      width: max-content;
+    }
+    .anp-fig-side-label {
+      position: absolute; right: 0; top: 50%; transform: translateY(-50%);
+      font-size: 0.68rem; color: #5f6368; line-height: 1.5;
+      text-align: right;
+    }
+    .anp-fig-note {
+      font-size: 0.74rem; color: #5f6368; text-align: center;
+      margin-top: 8px; background: #f8f9fa; padding: 7px 12px; border-radius: 6px;
+    }
+  `}</style>
+  <div>
+    <div class="anp-fig-wrap">
+      <div class="anp-fig-scene">
+        <div class="anp-fig-anchor-label">anchor-name: --my-anchor</div>
+        <div class="anp-fig-btn">ボタン（アンカー）</div>
+        <div class="anp-fig-line"></div>
+        <div class="anp-fig-tip">ツールチップ（配置対象）</div>
+        <div class="anp-fig-tip-label">position-anchor: --my-anchor<br/>top: anchor(bottom)</div>
+      </div>
+    </div>
+    <div class="anp-fig-note"><code>anchor(bottom)</code> はアンカー要素の下端の座標を返す — ブラウザがリアルタイムで計算するので JS 不要</div>
+  </div>
+</Figure>
+
+## 基本の書き方
+
+```css
+/* アンカー要素に名前を付ける */
+.trigger {
+  anchor-name: --my-anchor;
+}
+
+/* アンカーを基準に配置する要素 */
+.tooltip {
+  position: absolute;
+  position-anchor: --my-anchor;
+
+  /* アンカーの下端に合わせる */
+  top: anchor(bottom);
+  left: anchor(center);
+  translate: -50% 8px;
+}
+```
+
+`anchor(bottom)` はアンカー要素の下端の座標を返します。
+
+## anchor() 関数の値
+
+| 値 | 意味 |
+|----|------|
+| `anchor(top)` | アンカーの上端 |
+| `anchor(bottom)` | アンカーの下端 |
+| `anchor(left)` | アンカーの左端 |
+| `anchor(right)` | アンカーの右端 |
+| `anchor(center)` | アンカーの水平中央 |
+| `anchor(50%)` | `center` と同義 |
+
+## position-try-fallbacks — 画面端での自動切り替え
+
+ツールチップが画面の端に来たとき、自動的に別の位置に切り替えられます。
+
+```css
+.tooltip {
+  position: absolute;
+  position-anchor: --btn;
+  top: anchor(bottom);
+  left: anchor(center);
+  translate: -50% 8px;
+
+  /* 下に収まらなければ上に出す */
+  position-try-fallbacks: --above;
+}
+
+@position-try --above {
+  top: auto;
+  bottom: anchor(top);
+  translate: -50% -8px;
+}
+```
+
+## HTML との連携（`anchor` 属性）
+
+HTML の `anchor` 属性でアンカーを指定する方法もあります（`popover` と組み合わせる場合）。
+
+```html
+<button id="btn" popovertarget="tip">ホバー</button>
+<div id="tip" popover anchor="btn">ツールチップ</div>
+```
+
+```css
+#tip {
+  position: absolute;
+  position-anchor: --btn; /* または HTML の anchor 属性 */
+  top: anchor(bottom);
+  left: anchor(center);
+  translate: -50% 4px;
+}
+```
+
+## ライブデモ
+
+<Demo label="CSS アンカーポジショニングでツールチップ">
+  <style>{`
+    .anp-area {
+      display: flex;
+      justify-content: center;
+      padding: 40px 20px 80px;
+      position: relative;
+    }
+    .anp-btn {
+      anchor-name: --anp-trigger;
+      padding: 10px 20px;
+      border-radius: 8px;
+      border: none;
+      background: #1a73e8;
+      color: #fff;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .anp-tooltip {
+      position: absolute;
+      position-anchor: --anp-trigger;
+      top: anchor(bottom);
+      left: anchor(center);
+      translate: -50% 8px;
+
+      background: #202124;
+      color: #fff;
+      font-size: 0.8rem;
+      padding: 6px 12px;
+      border-radius: 6px;
+      white-space: nowrap;
+      pointer-events: none;
+
+      opacity: 0;
+      transition: opacity 0.2s;
+
+      &::before {
+        content: '';
+        position: absolute;
+        top: -5px;
+        left: 50%;
+        translate: -50% 0;
+        border: 5px solid transparent;
+        border-top: none;
+        border-bottom-color: #202124;
+      }
+    }
+    .anp-btn:hover + .anp-tooltip,
+    .anp-btn:focus + .anp-tooltip {
+      opacity: 1;
+    }
+  `}</style>
+  <div class="anp-area">
+    <button class="anp-btn">ボタンにホバー</button>
+    <div class="anp-tooltip">CSS だけで位置を決めたツールチップ</div>
+  </div>
+</Demo>
+
+<PointBox type="warn" title="アンカーは同一スタッキングコンテキストに注意">
+アンカー要素と配置要素が異なる `overflow: hidden` なコンテナに入っていると、はみ出した部分がクリップされます。ツールチップはできるだけ `<body>` 直下か、`position: fixed` で管理します。
+</PointBox>
+
+<PointBox type="info" title="ブラウザ対応">
+Chrome 125+、Safari 26 Beta（2025年時点）、Firefox は未対応です。プログレッシブエンハンスメントとして使い、非対応ブラウザでは JavaScript フォールバックを用意するのが現実的です。`@supports (anchor-name: --x)` でフィーチャー検出できます。
+</PointBox>

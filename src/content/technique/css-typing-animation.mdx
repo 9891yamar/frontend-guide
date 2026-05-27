@@ -1,0 +1,200 @@
+---
+title: "Pure CSS タイピングアニメーション"
+description: "JavaScriptなしでテキストが一文字ずつ打ち込まれるように見えるアニメーション。steps()関数とwidth・border-rightを組み合わせて実現する。"
+tags: ["CSS", "animation", "steps()", "タイピング効果"]
+publishedAt: "2018-01-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+
+## 完成デモ
+
+<Demo label="Pure CSS タイピングアニメーション">
+  <style>{`
+    .typing-demo {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      padding: 8px;
+    }
+
+    .typing-text {
+      font-family: 'Roboto Mono', monospace;
+      font-size: 1.25rem;
+      font-weight: 500;
+      color: #1c1c1e;
+      white-space: nowrap;
+      overflow: hidden;
+      border-right: 3px solid #6750a4;
+
+      /* テキストの文字数に合わせて幅を 0 → 全幅 へ */
+      width: 0;
+      animation:
+        typing-expand 2.4s steps(24, end) forwards,
+        cursor-blink 0.75s step-end infinite;
+    }
+
+    .typing-text--delay {
+      animation-delay: 2.6s, 0s;
+      opacity: 0;
+      animation:
+        typing-appear 0s 2.6s forwards,
+        typing-expand 2s steps(20, end) 2.6s forwards,
+        cursor-blink 0.75s step-end infinite;
+    }
+
+    .typing-text--no-cursor {
+      border-right: none;
+      animation: typing-expand 2.4s steps(24, end) forwards;
+    }
+
+    @keyframes typing-expand {
+      from { width: 0; }
+      to   { width: 100%; }
+    }
+
+    @keyframes cursor-blink {
+      0%, 100% { border-color: #6750a4; }
+      50%      { border-color: transparent; }
+    }
+
+    @keyframes typing-appear {
+      to { opacity: 1; }
+    }
+
+    .typing-restart-btn {
+      align-self: flex-start;
+      padding: 8px 16px;
+      background: #6750a4;
+      color: #fff;
+      border: none;
+      border-radius: 20px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .typing-restart-btn:hover { background: #4f3d87; }
+  `}</style>
+  <div class="typing-demo" id="typing-demo">
+    <span class="typing-text">Hello, Frontend World!</span>
+    <button class="typing-restart-btn" id="typing-restart">もう一度再生</button>
+  </div>
+  <script>{`
+    document.getElementById('typing-restart').addEventListener('click', () => {
+      const demo = document.getElementById('typing-demo');
+      const el = demo.querySelector('.typing-text');
+      el.style.animation = 'none';
+      void el.offsetWidth; // reflow
+      el.style.animation = '';
+    });
+  `}</script>
+</Demo>
+
+## 仕組み
+
+タイピングアニメーションは **2つの要素の組み合わせ** で成立しています。
+
+### ① width を 0 → 100% にアニメーションする
+
+テキストを `overflow: hidden` + `white-space: nowrap` にしておき、`width` を `0` から `100%` に変化させます。これだけで左からテキストが現れます。
+
+```css
+.typing-text {
+  white-space: nowrap;
+  overflow: hidden;
+  width: 0;
+  animation: typing-expand 2.4s forwards;
+}
+
+@keyframes typing-expand {
+  from { width: 0; }
+  to   { width: 100%; }
+}
+```
+
+### ② steps() でなめらかではなくコマ送りにする
+
+ここが核心です。通常の `animation` はなめらかに変化しますが、タイピングは **1文字ずつ飛び飛びで** 変化させる必要があります。
+
+`steps(n, end)` を使うと、アニメーションを **n 段階のコマ送り** にできます。`n` はテキストの文字数に合わせます。
+
+```css
+animation: typing-expand 2.4s steps(24, end) forwards;
+/*                                  ↑
+                           文字数に合わせる */
+```
+
+<PointBox type="tip" title="steps() の第2引数">
+- `end`（デフォルト）── ステップの終わりで変化。タイピングに自然
+- `start` ── ステップの始まりで変化
+</PointBox>
+
+### ③ カーソルを border-right で再現する
+
+`border-right` を点滅させることでカーソルを表現します。
+
+```css
+.typing-text {
+  border-right: 3px solid #6750a4;
+  animation:
+    typing-expand 2.4s steps(24, end) forwards,
+    cursor-blink 0.75s step-end infinite;
+}
+
+@keyframes cursor-blink {
+  0%, 100% { border-color: #6750a4; }
+  50%      { border-color: transparent; }
+}
+```
+
+カーソルの点滅も `step-end` でパキッと切り替わるようにするのがポイントです。
+
+## 完全なコード
+
+```css
+.typing-text {
+  font-family: monospace;
+  white-space: nowrap;
+  overflow: hidden;
+  border-right: 3px solid currentColor;
+  width: 0;
+  animation:
+    typing-expand 2.4s steps(24, end) forwards,
+    cursor-blink 0.75s step-end infinite;
+}
+
+@keyframes typing-expand {
+  from { width: 0; }
+  to   { width: 100%; }
+}
+
+@keyframes cursor-blink {
+  50% { border-color: transparent; }
+}
+```
+
+<PointBox type="warn" title="文字数が変わったら steps() も変える">
+`steps(24, end)` の `24` はテキストの文字数に対応しています。テキストを変えたら `steps()` の値も更新しないと、コマ送りのタイミングがずれます。
+</PointBox>
+
+## 応用：複数行を順番に表示
+
+複数のテキストを順番に表示したい場合は `animation-delay` を使います。
+
+```css
+.line-1 {
+  animation: typing-expand 2s steps(20, end) forwards;
+}
+.line-2 {
+  opacity: 0;
+  animation:
+    appear 0s 2.2s forwards,        /* 2.2s後に表示 */
+    typing-expand 1.8s steps(18, end) 2.2s forwards;
+}
+
+@keyframes appear {
+  to { opacity: 1; }
+}
+```

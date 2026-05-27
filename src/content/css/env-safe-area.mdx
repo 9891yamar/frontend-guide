@@ -1,0 +1,315 @@
+---
+title: "env() と safe-area-inset — ノッチ・ホームバー対応"
+description: "iPhoneのノッチやホームバー、Androidのパンチホールカメラなど端末固有の安全領域をCSSのenv()関数で取得し、コンテンツが隠れないよう余白を設定する手法。"
+category: "css"
+tags: ["env", "safe-area-inset", "モバイル", "PWA"]
+publishedAt: "2019-01-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+
+## 問題：コンテンツがノッチに隠れる
+
+iPhone や Android のノッチ、Dynamic Island、ホームバーなどが存在する端末では、画面端まで広がるコンテンツがこれらの UI に隠れてしまいます。`env()` 関数と `safe-area-inset-*` 変数を使うと、OS が計算した安全領域を CSS で利用できます。
+
+```
+┌──────────────────────┐
+│    [  ノッチ  ]      │
+│  ↑ ここはダメ         │
+│  safe-area-inset-top │
+├──────────────────────┤
+│                      │
+│    コンテンツ領域     │
+│                      │
+├──────────────────────┤
+│  safe-area-inset-    │
+│  bottom ↓           │
+│    [ ホームバー ]    │
+└──────────────────────┘
+```
+
+## viewport-fit=cover が前提
+
+`env()` で安全領域を使うには、まず `viewport-fit=cover` を `meta` タグに追加します。
+
+```html
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+```
+
+`viewport-fit=cover` がないと画面がノッチ領域に広がらず、`safe-area-inset-*` は常に 0 になります。
+
+## 基本の書き方
+
+```css
+/* 固定ナビゲーションバー（上部ノッチ対応） */
+.header {
+  padding-top: env(safe-area-inset-top);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+/* フローティングボタン（ホームバー対応） */
+.fab {
+  bottom: calc(16px + env(safe-area-inset-bottom));
+}
+```
+
+## 4 つの変数
+
+| 変数 | 適用場所 |
+|------|---------|
+| `safe-area-inset-top` | ステータスバー・ノッチ・Dynamic Island |
+| `safe-area-inset-right` | 横向き時の右側ノッチ |
+| `safe-area-inset-bottom` | ホームバー・ナビゲーションバー |
+| `safe-area-inset-left` | 横向き時の左側ノッチ |
+
+縦向きの iPhone では主に `top` と `bottom` が 0 以外の値を持ちます。
+
+## フォールバック付きの書き方
+
+```css
+/* フォールバック値を指定（古いブラウザや env() が 0 の端末向け） */
+.nav {
+  padding-bottom: 16px; /* フォールバック */
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+```
+
+`max()` と組み合わせると「最低 16px、ノッチがあればその分を追加」という意図を自然に表現できます。
+
+## ライブデモ
+
+<Demo label="safe-area-inset をシミュレート — 固定ナビの安全領域対応">
+  <style>{`
+    .sa-wrapper { font-family: system-ui, sans-serif; }
+    .sa-controls {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .sa-btn {
+      padding: 6px 14px;
+      border-radius: 6px;
+      border: 2px solid #dadce0;
+      background: #fff;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .sa-btn.active {
+      background: #202124;
+      border-color: #202124;
+      color: #fff;
+    }
+
+    .sa-phone {
+      width: 200px;
+      height: 360px;
+      border: 3px solid #202124;
+      border-radius: 28px;
+      overflow: hidden;
+      position: relative;
+      background: #f1f3f4;
+      margin: 0 auto;
+    }
+    .sa-notch {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 80px;
+      height: 28px;
+      background: #202124;
+      border-radius: 0 0 14px 14px;
+      z-index: 3;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .sa-notch.visible { display: flex; }
+    .sa-notch-camera {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #3c4043;
+      border: 1px solid #5f6368;
+    }
+
+    .sa-header {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      background: #1a73e8;
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 700;
+      z-index: 2;
+      display: flex;
+      align-items: flex-end;
+      padding: 8px 12px;
+    }
+    .sa-home-bar {
+      position: absolute;
+      bottom: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 60px;
+      height: 4px;
+      background: #202124;
+      border-radius: 2px;
+      z-index: 3;
+      display: none;
+    }
+    .sa-home-bar.visible { display: block; }
+
+    .sa-content {
+      position: absolute;
+      inset: 0;
+      padding: 60px 12px 30px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .sa-item {
+      background: #fff;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.7rem;
+      border: 1px solid #dadce0;
+    }
+
+    .sa-code {
+      font-family: monospace;
+      font-size: 0.75rem;
+      background: #f1f3f4;
+      padding: 8px 12px;
+      border-radius: 6px;
+      margin-top: 12px;
+      white-space: pre-line;
+    }
+    .sa-label {
+      text-align: center;
+      font-size: 0.75rem;
+      color: #5f6368;
+      margin-top: 8px;
+    }
+  `}</style>
+  <div class="sa-wrapper">
+    <div class="sa-controls">
+      <button class="sa-btn active" id="sa-normal">ノーマル</button>
+      <button class="sa-btn" id="sa-notch-btn">ノッチあり</button>
+      <button class="sa-btn" id="sa-full">フル対応</button>
+    </div>
+    <div class="sa-phone">
+      <div class="sa-notch" id="sa-notch"><div class="sa-notch-camera"></div></div>
+      <div class="sa-header" id="sa-header" style="height: 44px;">
+        <span>アプリ名</span>
+      </div>
+      <div class="sa-content">
+        <div class="sa-item">コンテンツ 1</div>
+        <div class="sa-item">コンテンツ 2</div>
+        <div class="sa-item">コンテンツ 3</div>
+        <div class="sa-item">コンテンツ 4</div>
+        <div class="sa-item">コンテンツ 5</div>
+      </div>
+      <div class="sa-home-bar" id="sa-home-bar"></div>
+    </div>
+    <div class="sa-label" id="sa-label">ノッチなし端末</div>
+    <div class="sa-code" id="sa-code">.header &#123; height: 44px; &#125;</div>
+  </div>
+  <script>{`
+    const notch = document.getElementById('sa-notch');
+    const header = document.getElementById('sa-header');
+    const homeBar = document.getElementById('sa-home-bar');
+    const label = document.getElementById('sa-label');
+    const code = document.getElementById('sa-code');
+    const btns = document.querySelectorAll('.sa-btn');
+
+    function setMode(mode) {
+      btns.forEach(b => b.classList.remove('active'));
+      if (mode === 'normal') {
+        document.getElementById('sa-normal').classList.add('active');
+        notch.classList.remove('visible');
+        homeBar.classList.remove('visible');
+        header.style.height = '44px';
+        header.style.paddingTop = '8px';
+        label.textContent = 'ノッチなし端末 — 通常通り';
+        code.textContent = '.header { height: 44px; padding-top: 8px; }';
+      } else if (mode === 'notch') {
+        document.getElementById('sa-notch-btn').classList.add('active');
+        notch.classList.add('visible');
+        homeBar.classList.add('visible');
+        header.style.height = '44px';
+        header.style.paddingTop = '8px';
+        label.textContent = 'ノッチあり — 対応なし（隠れる）';
+        code.textContent = '.header { height: 44px; padding-top: 8px; }\n/* ノッチに隠れる！ */';
+      } else {
+        document.getElementById('sa-full').classList.add('active');
+        notch.classList.add('visible');
+        homeBar.classList.add('visible');
+        header.style.height = '72px';
+        header.style.paddingTop = '34px';
+        label.textContent = 'ノッチあり — env() 対応済み';
+        code.textContent = '.header {\n  padding-top: env(safe-area-inset-top);\n  /* = 約 34px on iPhone */\n}';
+      }
+    }
+
+    document.getElementById('sa-normal').addEventListener('click', () => setMode('normal'));
+    document.getElementById('sa-notch-btn').addEventListener('click', () => setMode('notch'));
+    document.getElementById('sa-full').addEventListener('click', () => setMode('full'));
+  `}</script>
+</Demo>
+
+## よくある実装パターン
+
+```css
+/* 固定ヘッダー */
+.app-header {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  padding-top: env(safe-area-inset-top);
+  background: #1a73e8;
+}
+
+/* 固定フッター / タブバー */
+.app-footer {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+/* スクロールコンテナの内側余白 */
+.scroll-content {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+/* shorthand で書く場合 */
+.page {
+  padding: env(safe-area-inset-top, 0px)
+           env(safe-area-inset-right, 0px)
+           env(safe-area-inset-bottom, 0px)
+           env(safe-area-inset-left, 0px);
+}
+```
+
+## PWA フルスクリーンモードでの注意
+
+```json
+// manifest.json
+{
+  "display": "standalone",  // または "fullscreen"
+  "theme_color": "#1a73e8"
+}
+```
+
+PWA をスタンドアロンモードで動かすと status bar が消え `safe-area-inset-top` が必要になります。`display: browser` では不要です。
+
+<PointBox type="info" title="ブラウザ対応">
+`env()` 関数は Chrome 69+、Safari 11.1+、Firefox 65+ で対応済みです。`safe-area-inset-*` は Chrome 69+、Safari 11+、Firefox 65+ で利用できます。
+</PointBox>

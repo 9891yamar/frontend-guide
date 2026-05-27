@@ -1,0 +1,106 @@
+---
+interface RelatedTopic {
+  title: string;
+  href: string;
+  category: 'css' | 'html' | 'js';
+}
+interface Props {
+  topics: RelatedTopic[];
+}
+const { topics } = Astro.props;
+
+const categoryLabel: Record<string, string> = { css: 'CSS', html: 'HTML', js: 'JS / Web API' };
+---
+<aside class="related-topics">
+  <h2 class="related-topics__title">関連トピック</h2>
+  <ul class="related-topics__list">
+    {topics.map(topic => (
+      <li>
+        <a href={topic.href} class="related-topics__link" data-category={topic.category}>
+          <span class="related-topics__badge">{categoryLabel[topic.category]}</span>
+          <span class="related-topics__name">{topic.title}</span>
+          <span class="related-topics__arrow" aria-hidden="true">→</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</aside>
+
+<style>
+  .related-topics {
+    margin-top: 56px;
+    padding-top: 32px;
+    border-top: 1px solid var(--md-sys-color-outline-variant);
+  }
+
+  .related-topics__title {
+    font: var(--md-sys-typescale-title-medium);
+    color: var(--md-sys-color-on-surface-variant);
+    margin-bottom: 12px;
+  }
+
+  .related-topics__list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .related-topics__link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: var(--md-sys-shape-medium);
+    background: var(--md-sys-color-surface);
+    color: var(--md-sys-color-on-surface);
+    text-decoration: none;
+    transition: box-shadow var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+                background var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+  }
+
+  .related-topics__link:hover {
+    background: var(--md-sys-color-surface-container);
+    box-shadow: var(--md-sys-elevation-1);
+    text-decoration: none;
+  }
+
+  .related-topics__badge {
+    font: var(--md-sys-typescale-label-small);
+    padding: 2px 8px;
+    border-radius: var(--md-sys-shape-full);
+    flex-shrink: 0;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  [data-category="css"] .related-topics__badge {
+    background: var(--color-css-container);
+    color: var(--color-css);
+  }
+
+  [data-category="html"] .related-topics__badge {
+    background: var(--color-html-container);
+    color: var(--color-html);
+  }
+
+  [data-category="js"] .related-topics__badge {
+    background: var(--color-js-container);
+    color: color-mix(in srgb, var(--color-js) 70%, #000);
+  }
+
+  .related-topics__name {
+    font: var(--md-sys-typescale-body-large);
+    flex: 1;
+  }
+
+  .related-topics__arrow {
+    color: var(--md-sys-color-primary);
+    transition: transform var(--md-sys-motion-duration-short);
+  }
+
+  .related-topics__link:hover .related-topics__arrow {
+    transform: translateX(4px);
+  }
+</style>

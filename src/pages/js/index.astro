@@ -1,0 +1,36 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const topics = await getCollection('js');
+topics.sort((a, b) => b.data.publishedAt.localeCompare(a.data.publishedAt));
+---
+<BaseLayout title="JS / Web API">
+  <div class="main-content">
+    <div class="topics-section__header">
+      <h1 class="topics-section__title">JS / Web API</h1>
+      <span class="topics-count">{topics.length} 件</span>
+    </div>
+    <div class="topics-grid">
+      {topics.map(topic => (
+        <a href={`/js/${topic.id}`} class="topic-card" data-category="js">
+          <div class="topic-card__bar"></div>
+          <div class="topic-card__body">
+            <div class="topic-card__header">
+              <h2 class="topic-card__title">{topic.data.title}</h2>
+              <span class="topic-card__category-badge">JS / Web API</span>
+            </div>
+            <p class="topic-card__desc">{topic.data.description}</p>
+            <div class="topic-card__tags">
+              {topic.data.tags.map(tag => <span class="topic-card__tag">{tag}</span>)}
+            </div>
+          </div>
+          <div class="topic-card__footer">
+            <time class="topic-card__date">{topic.data.publishedAt}</time>
+            <span class="topic-card__arrow">→</span>
+          </div>
+        </a>
+      ))}
+    </div>
+  </div>
+</BaseLayout>

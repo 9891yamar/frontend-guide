@@ -1,0 +1,297 @@
+---
+title: "@property — 型付きカスタムプロパティ"
+description: "CSSカスタムプロパティに型・初期値・継承の有無を定義できるアットルール。型情報が加わることでグラデーションのtransitionなど、これまで不可能だったアニメーションが実現できる。"
+category: "css"
+tags: ["@property", "カスタムプロパティ", "アニメーション"]
+publishedAt: "2024-07-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+import Figure from '../../components/Figure.astro';
+
+## @property とは
+
+CSS カスタムプロパティ（`--my-var`）は通常、型を持たないただの文字列です。`@property` で登録すると**型・初期値・継承の有無**を宣言でき、ブラウザがその値を正しく補間できるようになります。
+
+最大のメリットは、これまで `transition` や `animation` が効かなかったカスタムプロパティを**アニメーション可能にできる**ことです。
+
+<Figure caption="図1 — @property なしだと CSS 変数は文字列として扱われ、transition できない">
+  <style>{`
+    .atp-fig-wrap {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+      max-width: 560px; margin: 0 auto;
+    }
+    @media (max-width: 500px) { .atp-fig-wrap { grid-template-columns: 1fr; } }
+    .atp-fig-panel {
+      border: 2px solid #dadce0; border-radius: 10px; overflow: hidden;
+    }
+    .atp-fig-head {
+      padding: 8px 12px; font-size: 0.75rem; font-weight: 700;
+      font-family: monospace;
+    }
+    .atp-fig-head--bad  { background: #fce8e6; color: #b3261e; }
+    .atp-fig-head--good { background: #e6f4ea; color: #137333; }
+    .atp-fig-body { padding: 12px; background: #fff; }
+    .atp-fig-code {
+      font-family: monospace; font-size: 0.7rem; line-height: 1.7;
+      background: #f8f9fa; padding: 8px 10px; border-radius: 6px;
+      margin-bottom: 10px; color: #3c4043;
+    }
+    .atp-fig-label { font-size: 0.72rem; color: #5f6368; margin-bottom: 6px; }
+    .atp-fig-bar-wrap {
+      display: flex; align-items: center; gap: 6px; margin-bottom: 4px;
+    }
+    .atp-fig-bar {
+      height: 20px; border-radius: 4px; flex: 1;
+    }
+    .atp-fig-arrow { font-size: 0.65rem; color: #80868b; }
+    .atp-fig-verdict {
+      font-size: 0.72rem; font-weight: 700; margin-top: 8px;
+      padding: 4px 8px; border-radius: 4px;
+    }
+    .atp-fig-verdict--bad  { background: #fce8e6; color: #b3261e; }
+    .atp-fig-verdict--good { background: #e6f4ea; color: #137333; }
+    /* bad: 2つの状態が離散的 */
+    .atp-fig-bar--bad-a { background: hsl(0 80% 50%); width: 40%; }
+    .atp-fig-bar--bad-b { background: hsl(200 80% 50%); }
+    /* good: グラデーションで補間を表現 */
+    .atp-fig-bar--good {
+      background: linear-gradient(90deg,
+        hsl(0 80% 50%), hsl(50 80% 50%), hsl(100 80% 50%),
+        hsl(150 80% 50%), hsl(200 80% 50%));
+    }
+  `}</style>
+  <div class="atp-fig-wrap">
+    <div class="atp-fig-panel">
+      <div class="atp-fig-head atp-fig-head--bad">❌ @property なし</div>
+      <div class="atp-fig-body">
+        <div class="atp-fig-code">:root &#123; --hue: 0; &#125;<br/>transition: --hue 1s;<br/>hover: &#123; --hue: 200; &#125;</div>
+        <div class="atp-fig-label">ブラウザの解釈: "0" → "200"（文字列の置き換え）</div>
+        <div class="atp-fig-bar-wrap">
+          <div class="atp-fig-bar atp-fig-bar--bad-a"></div>
+          <div class="atp-fig-arrow">→ 瞬時に →</div>
+          <div class="atp-fig-bar atp-fig-bar--bad-b"></div>
+        </div>
+        <div class="atp-fig-verdict atp-fig-verdict--bad">補間できない → 瞬時に切り替わる</div>
+      </div>
+    </div>
+    <div class="atp-fig-panel">
+      <div class="atp-fig-head atp-fig-head--good">✅ @property あり</div>
+      <div class="atp-fig-body">
+        <div class="atp-fig-code">@property --hue &#123;<br/>  syntax: "&lt;number&gt;";<br/>&#125;<br/>transition: --hue 1s;</div>
+        <div class="atp-fig-label">ブラウザの解釈: 0 → 50 → 100 → 150 → 200（数値として補間）</div>
+        <div class="atp-fig-bar atp-fig-bar--good"></div>
+        <div class="atp-fig-verdict atp-fig-verdict--good">型情報があるので滑らかに補間できる</div>
+      </div>
+    </div>
+  </div>
+</Figure>
+
+## 基本の書き方
+
+```css
+@property --hue {
+  syntax: "<number>";      /* 型: 数値 */
+  initial-value: 0;        /* 初期値 */
+  inherits: false;         /* 継承しない */
+}
+```
+
+`syntax` に指定できる主な型:
+
+| syntax | 用途 |
+|--------|------|
+| `"<number>"` | 数値 |
+| `"<length>"` | px・rem など |
+| `"<percentage>"` | % |
+| `"<color>"` | 色 |
+| `"<angle>"` | deg・rad |
+| `"<integer>"` | 整数 |
+| `"*"` | 型なし（通常の変数と同じ） |
+
+## グラデーションを transition させる
+
+`@property` なしでは、カスタムプロパティを使ったグラデーションは `transition` しません。ブラウザが変数の「どの部分が数値か」を知らないからです。
+
+```css
+/* ❌ これは transition しない */
+:root { --hue: 0; }
+.box { background: hsl(var(--hue) 80% 50%); transition: --hue 1s; }
+
+/* ✅ @property で型を宣言すると transition する */
+@property --hue {
+  syntax: "<number>";
+  initial-value: 0;
+  inherits: false;
+}
+.box { background: hsl(var(--hue) 80% 50%); transition: --hue 1s; }
+```
+
+## ライブデモ
+
+<Demo label="@property なし vs あり — グラデーションのアニメーション">
+  <style>{`
+    @property --atp-hue {
+      syntax: "<number>";
+      initial-value: 0;
+      inherits: false;
+    }
+    @property --atp-pos {
+      syntax: "<percentage>";
+      initial-value: 0%;
+      inherits: false;
+    }
+
+    .atp-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .atp-card {
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #dadce0;
+    }
+    .atp-card-label {
+      padding: 8px 12px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: #f1f3f4;
+      color: #5f6368;
+      font-family: monospace;
+    }
+
+    /* @property なし版 */
+    .atp-no-prop {
+      height: 80px;
+      background: linear-gradient(90deg, hsl(var(--atp-no-hue, 0) 80% 50%), hsl(calc(var(--atp-no-hue, 0) + 60) 80% 50%));
+      transition: background 0.6s ease;
+    }
+    .atp-no-prop:hover, .atp-no-prop.active {
+      --atp-no-hue: 200;
+      /* transition は効かない → 瞬時に切り替わる */
+    }
+
+    /* @property あり版 */
+    .atp-with-prop {
+      --atp-hue: 0;
+      height: 80px;
+      background: linear-gradient(90deg,
+        hsl(var(--atp-hue) 80% 50%),
+        hsl(calc(var(--atp-hue) + 60) 80% 50%)
+      );
+      transition: --atp-hue 0.6s ease;
+    }
+    .atp-with-prop:hover, .atp-with-prop.active {
+      --atp-hue: 200;
+      /* @property のおかげで滑らかに補間される */
+    }
+
+    .atp-btn-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .atp-btn {
+      padding: 7px 16px;
+      border-radius: 6px;
+      border: 1px solid #dadce0;
+      background: #fff;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .atp-note {
+      font-size: 0.75rem;
+      color: #5f6368;
+      padding: 6px 12px;
+      background: #f1f3f4;
+    }
+  `}</style>
+  <div class="atp-btn-row">
+    <button class="atp-btn" id="atp-toggle">切り替えてみる</button>
+    <span style="font-size:0.8rem;color:#5f6368;align-self:center">（またはホバー）</span>
+  </div>
+  <div class="atp-split">
+    <div class="atp-card">
+      <div class="atp-card-label">❌ @property なし</div>
+      <div class="atp-no-prop" id="atp-no"></div>
+      <div class="atp-note">瞬時に切り替わる</div>
+    </div>
+    <div class="atp-card">
+      <div class="atp-card-label">✅ @property あり</div>
+      <div class="atp-with-prop" id="atp-yes"></div>
+      <div class="atp-note">滑らかにアニメーション</div>
+    </div>
+  </div>
+  <script>{`
+    let active = false;
+    document.getElementById('atp-toggle').addEventListener('click', () => {
+      active = !active;
+      document.getElementById('atp-no').classList.toggle('active', active);
+      document.getElementById('atp-yes').classList.toggle('active', active);
+    });
+  `}</script>
+</Demo>
+
+<Demo label="@keyframes でカスタムプロパティをアニメーション">
+  <style>{`
+    @property --atp-angle {
+      syntax: "<angle>";
+      initial-value: 0deg;
+      inherits: false;
+    }
+
+    .atp-spin-card {
+      width: 120px;
+      height: 120px;
+      border-radius: 16px;
+      background: conic-gradient(
+        from var(--atp-angle),
+        oklch(0.6 0.28 0),
+        oklch(0.6 0.28 120),
+        oklch(0.6 0.28 240),
+        oklch(0.6 0.28 360)
+      );
+      animation: atp-spin 3s linear infinite;
+      margin: 16px auto;
+    }
+
+    @keyframes atp-spin {
+      to { --atp-angle: 360deg; }
+    }
+
+    .atp-spin-label {
+      text-align: center;
+      font-size: 0.75rem;
+      color: #5f6368;
+      font-family: monospace;
+    }
+  `}</style>
+  <div class="atp-spin-card"></div>
+  <div class="atp-spin-label">
+    @keyframes &#123; to &#123; --atp-angle: 360deg; &#125; &#125;<br/>
+    conic-gradient(from var(--atp-angle), …)
+  </div>
+</Demo>
+
+## JavaScript からも登録できる
+
+```javascript
+CSS.registerProperty({
+  name: '--my-color',
+  syntax: '<color>',
+  initialValue: '#1a73e8',
+  inherits: false,
+});
+```
+
+`@property` と同じことを JavaScript で行います。動的に登録したいケースに使います。
+
+<PointBox type="tip" title="inherits: false を使うべき場面">
+`inherits: true` にすると親から子へ変数が継承されます。コンポーネントごとに独立した値を持たせたい場合は `inherits: false` を選びます。カウンターやアニメーション用の変数は通常 `false` が適切です。
+</PointBox>
+
+<PointBox type="info" title="ブラウザ対応">
+Chrome 85+、Safari 16.4+、Firefox 128+ で対応済みです。
+</PointBox>

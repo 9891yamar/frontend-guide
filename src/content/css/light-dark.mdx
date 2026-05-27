@@ -1,0 +1,232 @@
+---
+title: "light-dark() — ダークモード対応のカラー関数"
+description: "color-scheme の値に応じてライト用・ダーク用の色を自動的に切り替えるCSS関数。メディアクエリなしで各プロパティに直接ダークモードの色を書ける。"
+category: "css"
+tags: ["light-dark", "ダークモード", "カラー"]
+publishedAt: "2024-05-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+import Figure from '../../components/Figure.astro';
+import Compare from '../../components/Compare.astro';
+
+## light-dark() とは
+
+`light-dark(ライト時の色, ダーク時の色)` は、現在の `color-scheme` 設定に応じて2つの色のうち一方を返す CSS 関数です。
+
+`prefers-color-scheme` メディアクエリを使わず、**各プロパティの値として直接ライト/ダーク両方の色を書ける**ようになります。
+
+<Figure caption="図1 — color-scheme の値に応じて light-dark() が返す値が変わる">
+  <style>{`
+    .ld-fig-wrap {
+      display: flex; gap: 20px; justify-content: center;
+      align-items: center; flex-wrap: wrap;
+    }
+    .ld-fig-box {
+      border: 2px solid #dadce0; border-radius: 10px;
+      overflow: hidden; width: 200px; flex-shrink: 0;
+    }
+    .ld-fig-header {
+      padding: 8px 12px; font-size: 0.75rem; font-weight: 700; text-align: center;
+    }
+    .ld-fig-header--light { background: #e8f0fe; color: #1a73e8; }
+    .ld-fig-header--dark  { background: #303134; color: #e8eaed; }
+    .ld-fig-code {
+      font-family: monospace; font-size: 0.7rem; padding: 10px 12px;
+      line-height: 1.7; background: #f8f9fa; border-bottom: 1px solid #dadce0;
+    }
+    .ld-fig-result {
+      padding: 12px; font-size: 0.8rem; font-weight: 700;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .ld-fig-swatch {
+      width: 20px; height: 20px; border-radius: 4px;
+      border: 1px solid #dadce0; flex-shrink: 0;
+    }
+    .ld-fig-arrow {
+      font-size: 1.4rem; color: #bdc1c6; flex-shrink: 0;
+    }
+    .ld-fig-note {
+      font-size: 0.72rem; color: #5f6368; text-align: center;
+      margin-top: 12px; padding: 7px 12px;
+      background: #f8f9fa; border-radius: 6px;
+    }
+  `}</style>
+  <div class="ld-fig-wrap">
+    <div class="ld-fig-box">
+      <div class="ld-fig-header ld-fig-header--light">☀️ color-scheme: light</div>
+      <div class="ld-fig-code">light-dark(<strong>#333</strong>, #eee)</div>
+      <div class="ld-fig-result">
+        <div class="ld-fig-swatch" style="background:#333"></div>
+        → #333 を返す（1番目）
+      </div>
+    </div>
+    <div class="ld-fig-arrow">→</div>
+    <div class="ld-fig-box">
+      <div class="ld-fig-header ld-fig-header--dark">🌙 color-scheme: dark</div>
+      <div class="ld-fig-code">light-dark(#333, <strong>#eee</strong>)</div>
+      <div class="ld-fig-result" style="background:#303134;color:#e8eaed;">
+        <div class="ld-fig-swatch" style="background:#eee; border-color:#555"></div>
+        → #eee を返す（2番目）
+      </div>
+    </div>
+  </div>
+  <div class="ld-fig-note"><code>:root &#123; color-scheme: light dark; &#125;</code> を宣言することで light-dark() が機能する</div>
+</Figure>
+
+## 基本の書き方
+
+```css
+/* まず :root で両方のスキームを有効化する */
+:root {
+  color-scheme: light dark;
+}
+
+.card {
+  background: light-dark(#ffffff, #1e1e2e);
+  color:       light-dark(#202124, #cdd6f4);
+  border:      1px solid light-dark(#dadce0, #45475a);
+}
+```
+
+## ライブデモ
+
+<Demo label="light-dark() でボタン1つでライト/ダーク切り替え">
+  <style>{`
+    .ld-demo-root {
+      color-scheme: light;
+      transition: background 0.3s, color 0.3s;
+    }
+    .ld-demo-root.dark { color-scheme: dark; }
+
+    .ld-demo-controls {
+      display: flex; gap: 8px; margin-bottom: 16px; align-items: center;
+    }
+    .ld-demo-btn {
+      padding: 7px 18px; border-radius: 20px; border: none; cursor: pointer;
+      font-size: 0.82rem; font-weight: 700;
+      background: light-dark(#1a73e8, #d3e3fd);
+      color: light-dark(#fff, #1a1a2e);
+      transition: background 0.3s, color 0.3s;
+    }
+    .ld-demo-mode-label {
+      font-size: 0.8rem;
+      color: light-dark(#5f6368, #9aa0a6);
+      transition: color 0.3s;
+    }
+
+    .ld-demo-card {
+      border-radius: 12px; padding: 20px;
+      background: light-dark(#ffffff, #1e1e2e);
+      border: 1px solid light-dark(#dadce0, #45475a);
+      transition: background 0.3s, border-color 0.3s;
+    }
+    .ld-demo-card-title {
+      font-size: 1rem; font-weight: 700; margin-bottom: 6px;
+      color: light-dark(#202124, #cdd6f4);
+      transition: color 0.3s;
+    }
+    .ld-demo-card-body {
+      font-size: 0.875rem;
+      color: light-dark(#5f6368, #9aa0a6);
+      transition: color 0.3s;
+      margin-bottom: 14px;
+    }
+    .ld-demo-badge {
+      display: inline-block;
+      padding: 3px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: 700;
+      background: light-dark(#e8f0fe, #1e3a5f);
+      color: light-dark(#1a73e8, #93c5fd);
+      transition: background 0.3s, color 0.3s;
+    }
+    .ld-demo-input {
+      width: 100%; box-sizing: border-box;
+      padding: 8px 12px; border-radius: 6px; margin-top: 10px;
+      border: 1px solid light-dark(#dadce0, #45475a);
+      background: light-dark(#f8f9fa, #2d2d3d);
+      color: light-dark(#202124, #cdd6f4);
+      font-size: 0.875rem;
+      transition: background 0.3s, border-color 0.3s, color 0.3s;
+    }
+    .ld-demo-code-note {
+      font-family: monospace; font-size: 0.72rem; margin-top: 12px;
+      color: light-dark(#5f6368, #9aa0a6);
+      transition: color 0.3s;
+    }
+  `}</style>
+  <div class="ld-demo-root" id="ld-demo-root">
+    <div class="ld-demo-controls">
+      <button class="ld-demo-btn" id="ld-toggle">🌙 ダークモードに切り替え</button>
+      <span class="ld-demo-mode-label" id="ld-mode-label">現在: ライトモード</span>
+    </div>
+    <div class="ld-demo-card">
+      <div class="ld-demo-card-title">カードタイトル</div>
+      <div class="ld-demo-card-body">すべての色が light-dark() で定義されているため、color-scheme を切り替えるだけでテーマ全体が変わります。</div>
+      <span class="ld-demo-badge">light-dark() 対応</span>
+      <input class="ld-demo-input" type="text" placeholder="テキスト入力もテーマに追従" />
+    </div>
+    <div class="ld-demo-code-note">background: light-dark(#ffffff, #1e1e2e) — メディアクエリなし</div>
+  </div>
+  <script>{`
+    const root  = document.getElementById('ld-demo-root');
+    const btn   = document.getElementById('ld-toggle');
+    const label = document.getElementById('ld-mode-label');
+    let dark = false;
+
+    btn.addEventListener('click', () => {
+      dark = !dark;
+      root.classList.toggle('dark', dark);
+      btn.textContent  = dark ? '☀️ ライトモードに切り替え' : '🌙 ダークモードに切り替え';
+      label.textContent = '現在: ' + (dark ? 'ダークモード' : 'ライトモード');
+    });
+  `}</script>
+</Demo>
+
+## prefers-color-scheme との比較
+
+<Compare left="prefers-color-scheme（メディアクエリ）" right="light-dark()（関数）" caption="同じカードのダークモード対応を書く">
+  <div slot="left">
+
+```css
+.card {
+  background: #fff;
+  color: #202124;
+  border: 1px solid #dadce0;
+}
+
+@media (prefers-color-scheme: dark) {
+  .card {
+    background: #1e1e2e;
+    color: #cdd6f4;
+    border-color: #45475a;
+  }
+}
+/* スタイルが2か所に分散する */
+```
+
+  </div>
+  <div slot="right">
+
+```css
+:root { color-scheme: light dark; }
+
+.card {
+  background: light-dark(#fff, #1e1e2e);
+  color:       light-dark(#202124, #cdd6f4);
+  border:      1px solid
+               light-dark(#dadce0, #45475a);
+}
+/* ライト/ダークが1行にまとまる */
+```
+
+  </div>
+</Compare>
+
+<PointBox type="tip" title="JS からも切り替えられる">
+`element.style.colorScheme = 'dark'` で特定要素の配下だけを強制的にダークモードにできます。ページ全体ではなく、プレビュー枠など一部だけ切り替えたいときに便利です。
+</PointBox>
+
+<PointBox type="info" title="ブラウザ対応">
+Chrome 123+、Safari 17.5+、Firefox 120+ で対応済みです。
+</PointBox>

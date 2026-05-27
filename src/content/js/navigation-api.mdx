@@ -1,0 +1,258 @@
+---
+title: "Navigation API"
+description: "SPA のルーティングをフレームワーク不要で一元管理できる API。History API では困難だった全ナビゲーションタイプの検知とインターセプトが、navigate イベント1本で実現できます。"
+category: "js"
+tags: ["Navigation API", "SPA", "ルーティング", "History"]
+publishedAt: "2026-01-01"
+reference: "https://developer.mozilla.org/en-US/docs/Web/API/Navigation_API"
+referenceLabel: "Navigation API - MDN"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+import Compare from '../../components/Compare.astro';
+import RelatedTopics from '../../components/RelatedTopics.astro';
+
+## Navigation API とは
+
+SPA（シングルページアプリケーション）では、ユーザーのリンククリックを JavaScript で横取りして URL を書き換えながらページを差し替えます。しかし従来の History API（`pushState` / `popstate`）にはいくつかの課題がありました。
+
+- `popstate` イベントはブラウザの戻る・進むにしか反応せず、`pushState()` 呼び出し時には発火しない
+- ユーザーのリンククリックやフォーム送信を検知するにはグローバルイベントリスナーを自前で組む必要があった
+- 同一オリジンの履歴エントリ一覧を取得できなかった
+
+Navigation API はこれらを解決します。`window.navigation` からアクセスし、`navigate` イベント1つですべてのナビゲーションタイプ（リンククリック・フォーム送信・`history.pushState()`・戻る/進む）を統一して検知・インターセプトできます。
+
+## 基本の使い方
+
+### `navigation.navigate()`
+
+```javascript
+// 基本的なナビゲーション
+navigation.navigate('/articles/123');
+
+// 状態を持たせてナビゲーション
+navigation.navigate('/articles/123', {
+  state: { visitCount: 1 },
+});
+
+// Promise でナビゲーション完了を待つ
+const { committed, finished } = navigation.navigate('/new-page');
+
+await committed;  // URL 確定（コンテンツ描画前）
+await finished;   // ハンドラ処理も含めて完了
+```
+
+### `navigation.currentEntry`
+
+```javascript
+// 現在ページのキーを保存 → 後で直接戻るボタンに使う
+const { key: homeKey } = navigation.currentEntry;
+homeButton.onclick = () => navigation.traverseTo(homeKey);
+
+// 状態の取得
+const state = navigation.currentEntry.getState();
+
+// ナビゲーションなしで状態だけ更新（スクロール位置の保存など）
+navigation.updateCurrentEntry({
+  state: { ...state, scrollY: window.scrollY },
+});
+```
+
+### 履歴エントリ一覧
+
+```javascript
+// 同一オリジンの履歴エントリをすべて取得（History API では不可能だった）
+const entries = navigation.entries();
+entries.forEach(entry => {
+  console.log(entry.url, entry.key);
+});
+
+// 特定エントリへジャンプ
+navigation.traverseTo(entries[0].key);
+```
+
+## navigate イベントのインターセプト
+
+`navigate` イベントの `event.intercept()` が Navigation API の中核です。ここで非同期ハンドラを登録すると、ブラウザのデフォルトのページ読み込みを止めて独自の処理に差し替えられます。
+
+```javascript
+navigation.addEventListener('navigate', (event) => {
+  // クロスオリジンや intercept 不可のナビゲーションはスキップ
+  if (!event.canIntercept) return;
+
+  // フラグメント変化（#anchor）とダウンロードはスキップ
+  if (event.hashChange || event.downloadRequest !== null) return;
+
+  const url = new URL(event.destination.url);
+
+  if (url.pathname.startsWith('/articles/')) {
+    event.intercept({
+      async handler() {
+        // この時点で URL バーはすでに新しい URL に変わっている
+        const content = await fetchArticle(url.pathname);
+        renderArticle(content);
+      },
+    });
+  }
+});
+```
+
+`intercept()` のオプション：
+
+| オプション | 説明 |
+|-----------|------|
+| `handler` | メインの非同期ハンドラ（必須） |
+| `focusReset` | 完了後のフォーカスリセット方法（`"after-transition"` / `"manual"`） |
+| `scroll` | スクロール動作（`"after-transition"` / `"manual"`） |
+
+## SPA ルーターの実装パターン
+
+<Demo label="Navigation API — navigate イベントで画面を差し替える">
+  <style>{`
+    .nav-demo {
+      font-family: sans-serif;
+      border: 1px solid #dadce0;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .nav-demo__header {
+      display: flex;
+      gap: 4px;
+      padding: 8px 12px;
+      background: #f1f3f4;
+      border-bottom: 1px solid #dadce0;
+    }
+    .nav-demo__link {
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      background: #fff;
+      border: 1px solid #dadce0;
+      cursor: pointer;
+      text-decoration: none;
+      color: #1a73e8;
+      transition: background 0.15s;
+    }
+    .nav-demo__link:hover { background: #d3e3fd; }
+    .nav-demo__link[data-active="true"] {
+      background: #1a73e8;
+      color: #fff;
+      border-color: #1a73e8;
+    }
+    .nav-demo__content {
+      padding: 24px;
+      min-height: 120px;
+      transition: opacity 0.2s;
+    }
+    .nav-demo__content.loading { opacity: 0.4; }
+    .nav-demo__url {
+      font-size: 0.75rem;
+      color: #5f6368;
+      font-family: monospace;
+      margin-top: 12px;
+    }
+  `}</style>
+  <div class="nav-demo">
+    <nav class="nav-demo__header">
+      <a href="#" class="nav-demo__link" data-route="home">ホーム</a>
+      <a href="#" class="nav-demo__link" data-route="about">About</a>
+      <a href="#" class="nav-demo__link" data-route="articles">記事一覧</a>
+    </nav>
+    <div class="nav-demo__content" id="napi-content">
+      <h3>ホーム</h3>
+      <p>Navigation API のデモです。上のリンクをクリックしてください。</p>
+    </div>
+  </div>
+  <script>{`
+    const pages = {
+      home: { title: 'ホーム', body: 'Navigation API のデモです。上のリンクをクリックしてください。' },
+      about: { title: 'About', body: 'このデモは Navigation API の navigate イベントを使って画面を切り替えています。実際のナビゲーションは発生しません。' },
+      articles: { title: '記事一覧', body: '記事1、記事2、記事3... Navigation API を使えばフレームワークなしで SPA ルーティングが組めます。' },
+    };
+
+    let currentRoute = 'home';
+
+    function render(route) {
+      const content = document.getElementById('napi-content');
+      const page = pages[route];
+      if (!page) return;
+      content.classList.add('loading');
+      // 擬似的な非同期処理
+      setTimeout(() => {
+        content.innerHTML = '<h3>' + page.title + '</h3><p>' + page.body + '</p>';
+        content.classList.remove('loading');
+        currentRoute = route;
+        document.querySelectorAll('.nav-demo__link').forEach(link => {
+          link.dataset.active = link.dataset.route === route ? 'true' : 'false';
+        });
+      }, 200);
+    }
+
+    document.querySelectorAll('.nav-demo__link').forEach(link => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        render(link.dataset.route);
+      });
+    });
+  `}</script>
+</Demo>
+
+実際の Navigation API を使ったルーターパターンは次のようになります。
+
+```javascript
+navigation.addEventListener('navigate', (event) => {
+  if (!event.canIntercept || event.hashChange) return;
+
+  const url = new URL(event.destination.url);
+  const route = matchRoute(url.pathname);
+  if (!route) return;
+
+  event.intercept({
+    async handler() {
+      document.body.dataset.loading = 'true';
+
+      const data = await route.fetchData(url);
+      route.render(data);
+
+      document.body.removeAttribute('data-loading');
+    },
+  });
+});
+
+// ナビゲーションのライフサイクルイベント
+navigation.addEventListener('navigatesuccess', () => {
+  console.log('ナビゲーション完了');
+});
+navigation.addEventListener('navigateerror', (event) => {
+  console.error('ナビゲーション失敗:', event.error);
+});
+```
+
+## History API との比較
+
+| 比較軸 | History API | Navigation API |
+|--------|-------------|----------------|
+| ナビゲーション検知 | `<a>` クリックを自前で捕捉 | `navigate` イベント1本で統一 |
+| 履歴エントリ一覧 | 取得不可 | `navigation.entries()` で全取得 |
+| 非同期ハンドラ | なし | `intercept({ handler: async () => {} })` |
+| Promise ベースの完了待ち | なし | `navigate()` が `{ committed, finished }` を返す |
+| 状態管理 | `history.state`（単一） | エントリごとに `getState()` |
+
+<PointBox type="warn" title="初回ページロードには発火しない">
+`navigate` イベントはクライアントサイドのナビゲーションにのみ発火します。初回のサーバーからのページ読み込みでは発火しないため、初期描画は別途処理が必要です。
+</PointBox>
+
+<PointBox type="warn" title="クロスオリジンはインターセプト不可">
+`event.canIntercept` が `false` のナビゲーション（クロスオリジン・`<iframe>` の特殊ケースなど）はインターセプトできません。必ず `if (!event.canIntercept) return` でガードしてから `intercept()` を呼んでください。
+</PointBox>
+
+<PointBox type="info" title="ブラウザ対応">
+Chrome 105+、Safari 18.2+、Firefox 131+ で対応済みです。Baseline 2026（Newly Available）。比較的新しい API のため、対応状況を確認してから使用してください。
+</PointBox>
+
+<RelatedTopics topics={[
+  { title: "View Transitions API", href: "/js/view-transitions", category: "js" },
+  { title: "AbortController", href: "/js/abort-controller", category: "js" },
+]} />

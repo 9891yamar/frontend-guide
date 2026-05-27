@@ -1,0 +1,220 @@
+---
+title: "<search> 要素 — 検索領域のセマンティクス"
+description: "検索・フィルタリングのUIをマークアップするHTML要素。role='search'のdivと同義だが、HTMLネイティブで意味を持ち、ランドマーク領域としてスクリーンリーダーに正確に伝わる。"
+category: "html"
+tags: ["search", "セマンティクス", "アクセシビリティ"]
+publishedAt: "2023-10-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+
+## `<search>` 要素とは
+
+HTML の `<search>` 要素は、検索・フィルタリング機能のあるコンテンツを囲むためのセマンティック要素です。`role="search"` を持つ `<div>` と機能的には同じですが、HTML ネイティブで意味を持つためマークアップがシンプルになります。
+
+スクリーンリーダーはこの領域を「検索」ランドマークとして案内し、ユーザーがページ内のナビゲーションで検索フォームにすばやくジャンプできるようになります。
+
+## Before / After
+
+```html
+<!-- Before: WAI-ARIA ロールで意味付け -->
+<div role="search">
+  <form>
+    <input type="search" placeholder="検索..." />
+    <button type="submit">検索</button>
+  </form>
+</div>
+
+<!-- After: <search> でネイティブに同等 -->
+<search>
+  <form>
+    <input type="search" placeholder="検索..." />
+    <button type="submit">検索</button>
+  </form>
+</search>
+```
+
+## 使える場面
+
+`<search>` はサイト全体の検索だけでなく、あらゆる検索・フィルタリング UI に使えます。
+
+```html
+<!-- グローバル検索 -->
+<header>
+  <search aria-label="サイト内検索">
+    <form action="/search">
+      <input type="search" name="q" placeholder="検索..." />
+      <button>検索</button>
+    </form>
+  </search>
+</header>
+
+<!-- フィルタリング -->
+<search aria-label="商品を絞り込む">
+  <form>
+    <label>カテゴリ <select name="cat">…</select></label>
+    <label>価格帯 <input type="range" /></label>
+    <button type="submit">絞り込む</button>
+  </form>
+</search>
+
+<!-- インライン / ライブ検索 -->
+<search aria-label="連絡先を検索">
+  <input type="search" id="contact-filter" aria-controls="contact-list" />
+</search>
+<ul id="contact-list">…</ul>
+```
+
+## ライブデモ
+
+<Demo label="&lt;search&gt; を使った検索 UI">
+  <style>{`
+    .srch-wrapper { font-family: system-ui, sans-serif; }
+    .srch-form-wrap {
+      margin-bottom: 14px;
+    }
+    .srch-form {
+      display: flex;
+      gap: 8px;
+    }
+    .srch-input {
+      flex: 1;
+      padding: 10px 14px;
+      border: 2px solid #dadce0;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .srch-input:focus { border-color: #1a73e8; }
+    .srch-btn {
+      padding: 10px 20px;
+      border-radius: 8px;
+      border: none;
+      background: #1a73e8;
+      color: #fff;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .srch-results {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .srch-item {
+      padding: 12px 14px;
+      border: 1px solid #dadce0;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      display: none;
+    }
+    .srch-item.visible { display: block; }
+    .srch-item-title { font-weight: 700; margin-bottom: 2px; }
+    .srch-item-desc { color: #5f6368; font-size: 0.8rem; }
+    .srch-highlight { background: #fef08a; border-radius: 2px; }
+    .srch-empty {
+      text-align: center;
+      color: #5f6368;
+      font-size: 0.875rem;
+      padding: 20px;
+      display: none;
+    }
+    .srch-empty.visible { display: block; }
+    .srch-tag {
+      display: inline-block;
+      font-family: monospace;
+      font-size: 0.72rem;
+      background: #e8f0fe;
+      color: #1a73e8;
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-bottom: 8px;
+    }
+  `}</style>
+  <div class="srch-wrapper">
+    <div class="srch-tag">&lt;search aria-label="記事を検索"&gt;</div>
+    <div class="srch-form-wrap">
+      <div class="srch-form">
+        <input class="srch-input" type="search" id="srch-q" placeholder="CSS、HTML、APIなど..." aria-label="記事を検索" />
+        <button class="srch-btn" id="srch-btn">検索</button>
+      </div>
+    </div>
+    <div class="srch-results" id="srch-results" role="list">
+      <div class="srch-item" data-title="CSS Grid Layout" data-desc="display: grid で2次元レイアウトを実現する方法" role="listitem">
+        <div class="srch-item-title">CSS Grid Layout</div>
+        <div class="srch-item-desc">display: grid で2次元レイアウトを実現する方法</div>
+      </div>
+      <div class="srch-item" data-title="CSS Subgrid" data-desc="親グリッドのトラックを子要素に継承させる" role="listitem">
+        <div class="srch-item-title">CSS Subgrid</div>
+        <div class="srch-item-desc">親グリッドのトラックを子要素に継承させる</div>
+      </div>
+      <div class="srch-item" data-title="Popover API" data-desc="HTMLネイティブのポップオーバーを実装" role="listitem">
+        <div class="srch-item-title">Popover API</div>
+        <div class="srch-item-desc">HTMLネイティブのポップオーバーを実装</div>
+      </div>
+      <div class="srch-item" data-title="CSS anchor-position" data-desc="要素を基準にした位置決めのCSSアンカー" role="listitem">
+        <div class="srch-item-title">CSS anchor-position</div>
+        <div class="srch-item-desc">要素を基準にした位置決めのCSSアンカー</div>
+      </div>
+      <div class="srch-item" data-title="prefers-color-scheme" data-desc="OSのダークモード設定を検知するメディアクエリ" role="listitem">
+        <div class="srch-item-title">prefers-color-scheme</div>
+        <div class="srch-item-desc">OSのダークモード設定を検知するメディアクエリ</div>
+      </div>
+    </div>
+    <div class="srch-empty" id="srch-empty">「<span id="srch-query-text"></span>」の検索結果が見つかりませんでした</div>
+  </div>
+  <script>{`
+    const input = document.getElementById('srch-q');
+    const btn = document.getElementById('srch-btn');
+    const items = document.querySelectorAll('.srch-item');
+    const empty = document.getElementById('srch-empty');
+    const queryText = document.getElementById('srch-query-text');
+
+    function doSearch() {
+      const q = input.value.trim().toLowerCase();
+      let found = 0;
+      items.forEach(item => {
+        const title = item.dataset.title.toLowerCase();
+        const desc = item.dataset.desc.toLowerCase();
+        if (!q || title.includes(q) || desc.includes(q)) {
+          item.classList.add('visible');
+          found++;
+        } else {
+          item.classList.remove('visible');
+        }
+      });
+      if (q && found === 0) {
+        empty.classList.add('visible');
+        queryText.textContent = input.value;
+      } else {
+        empty.classList.remove('visible');
+      }
+      if (!q) items.forEach(i => i.classList.remove('visible'));
+    }
+
+    btn.addEventListener('click', doSearch);
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+    input.addEventListener('input', doSearch);
+  `}</script>
+</Demo>
+
+## `<search>` vs `role="search"`
+
+| | `<search>` | `<div role="search">` |
+|--|------------|----------------------|
+| セマンティクス | ネイティブ HTML | ARIA ロール |
+| スクリーンリーダー対応 | 同等 | 同等 |
+| コード量 | 少ない | `role` 属性が必要 |
+| ブラウザスタイル | `display: block` のみ | なし |
+
+`<search>` は `<main>`・`<nav>`・`<aside>` と同様のランドマーク要素で、スクリーンリーダーのランドマークナビゲーションで検索領域に直接ジャンプできます。
+
+<PointBox type="tip" title="aria-label で検索の目的を明確に">
+1 ページに複数の `<search>` がある場合（グローバル検索 + フィルター検索など）は、`aria-label` で区別します。スクリーンリーダーが「検索、サイト内検索」「検索、商品を絞り込む」と読み上げ、目的がわかりやすくなります。
+</PointBox>
+
+<PointBox type="info" title="ブラウザ対応">
+Chrome 118+、Safari 17+、Firefox 118+ で対応済みです。未対応ブラウザでは `<div>` として扱われますが、視覚的な影響はなく、`role="search"` を追加することで ARIA セマンティクスを補完できます。
+</PointBox>

@@ -1,0 +1,183 @@
+---
+title: "field-sizing: content"
+description: "テキストエリアや入力欄がコンテンツ量に合わせて自動でサイズを変える新しいCSSプロパティ。JavaScriptで高さを動的に計算する実装が不要になる。"
+category: "css"
+tags: ["field-sizing", "フォーム", "CSS"]
+publishedAt: "2024-03-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+
+## field-sizing とは
+
+`field-sizing: content` を指定すると、`<textarea>` や `<input>` がコンテンツの量に合わせて自動でサイズを変えます。
+
+「テキストエリアに文字を入力すると高さが自動で伸びる」動作は、これまで JavaScript でスクロール高さを計算して `height` を更新する処理が必要でした。`field-sizing: content` を 1 行追加するだけで同じ動作を実現できます。
+
+## 基本の書き方
+
+```css
+textarea {
+  field-sizing: content;
+  min-height: 80px;  /* 最小の高さを確保 */
+  max-height: 300px; /* 上限を設けてスクロール可能に */
+  overflow-y: auto;
+  resize: none;      /* 手動リサイズが不要なら無効化 */
+}
+```
+
+`min-height` を設定しないと、空のときに要素が潰れることがあります。
+
+## input にも使える
+
+テキスト入力の幅もコンテンツに合わせて変えられます。
+
+```css
+input[type="text"] {
+  field-sizing: content;
+  min-width: 80px;
+  max-width: 100%;
+}
+```
+
+タグ入力やインライン編集 UI で、入力内容の長さに合わせて幅が変わる挙動を作るのに便利です。
+
+## Before — JavaScript での実装
+
+```javascript
+// これが不要になる
+textarea.addEventListener('input', () => {
+  textarea.style.height = 'auto';
+  textarea.style.height = textarea.scrollHeight + 'px';
+});
+```
+
+## ライブデモ
+
+<Demo label="field-sizing: content — テキストエリアが自動で伸縮">
+  <style>{`
+    .fsi-group {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      max-width: 400px;
+    }
+    .fsi-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #5f6368;
+      margin-bottom: 4px;
+      font-family: monospace;
+    }
+    .fsi-textarea {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px 12px;
+      border: 1px solid #dadce0;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-family: inherit;
+      line-height: 1.5;
+      transition: border-color 0.2s;
+      &:focus {
+        outline: none;
+        border-color: #1a73e8;
+        box-shadow: 0 0 0 2px #d3e3fd;
+      }
+    }
+    .fsi-auto {
+      field-sizing: content;
+      min-height: 72px;
+      max-height: 240px;
+      overflow-y: auto;
+      resize: none;
+    }
+    .fsi-fixed {
+      height: 72px;
+      resize: none;
+      overflow-y: auto;
+    }
+  `}</style>
+  <div class="fsi-group">
+    <div>
+      <div class="fsi-label">field-sizing: content（自動で高さが変わる）</div>
+      <textarea class="fsi-textarea fsi-auto" placeholder="ここに文章を入力してください。行が増えると自動で高さが広がります..."></textarea>
+    </div>
+    <div>
+      <div class="fsi-label">通常の textarea（固定高さ・スクロール）</div>
+      <textarea class="fsi-textarea fsi-fixed" placeholder="こちらは固定高さ。内容が増えるとスクロールが発生します..."></textarea>
+    </div>
+  </div>
+</Demo>
+
+<Demo label="input の幅がコンテンツに合わせて伸縮">
+  <style>{`
+    .fsi-tag-area {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 8px;
+      border: 1px solid #dadce0;
+      border-radius: 8px;
+      min-height: 44px;
+      align-items: center;
+      cursor: text;
+    }
+    .fsi-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 10px;
+      background: #e8f0fe;
+      color: #1a73e8;
+      border-radius: 9999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .fsi-input {
+      field-sizing: content;
+      min-width: 60px;
+      max-width: 200px;
+      border: none;
+      outline: none;
+      font-size: 0.875rem;
+      background: transparent;
+      font-family: inherit;
+    }
+    .fsi-hint {
+      font-size: 0.75rem;
+      color: #5f6368;
+      margin-top: 6px;
+    }
+  `}</style>
+  <div class="fsi-tag-area" id="fsi-tag-area">
+    <span class="fsi-tag">CSS</span>
+    <span class="fsi-tag">HTML</span>
+    <input class="fsi-input" id="fsi-tag-input" placeholder="タグを入力..." />
+  </div>
+  <p class="fsi-hint">入力すると幅が広がります。Enter でタグを追加</p>
+  <script>{`
+    const input = document.getElementById('fsi-tag-input');
+    const area = document.getElementById('fsi-tag-area');
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && input.value.trim()) {
+        const tag = document.createElement('span');
+        tag.className = 'fsi-tag';
+        tag.textContent = input.value.trim();
+        area.insertBefore(tag, input);
+        input.value = '';
+        e.preventDefault();
+      }
+    });
+    area.addEventListener('click', () => input.focus());
+  `}</script>
+</Demo>
+
+<PointBox type="warn" title="select には効果なし">
+`field-sizing` は `<textarea>` と `<input>` のみ対象です。`<select>` には効果がありません。
+</PointBox>
+
+<PointBox type="info" title="ブラウザ対応">
+Chrome 123+、Safari 18.2+、Firefox は未対応（2026年5月時点）です。`@supports (field-sizing: content)` でフィーチャー検出して、非対応環境では JavaScript のフォールバックを提供するのが安全です。
+</PointBox>

@@ -1,0 +1,242 @@
+---
+title: "fit-content"
+description: "コンテンツの幅に収まりつつ、親要素からはみ出さないサイズ指定。width を shrink-wrap させながら margin: auto でセンタリングする用途でよく使われる。"
+category: "css"
+tags: ["fit-content", "sizing", "intrinsic-sizing"]
+publishedAt: "2021-11-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+
+## fit-content とは
+
+`fit-content` は、要素の幅や高さを**コンテンツに合わせて縮める**ためのサイズキーワードです。
+
+通常 `width: auto` のブロック要素は親要素いっぱいに広がりますが、`width: fit-content` を指定するとコンテンツの幅にぴたっと収まります。ただし親要素より広くなることはないため、はみ出す心配がありません。
+
+## 基本の書き方
+
+```css
+.element {
+  width: fit-content;
+}
+```
+
+`height`・`min-width`・`max-width` など、サイズを受け取るプロパティならどこでも使えます。
+
+### intrinsic sizing キーワードの比較
+
+| キーワード | 意味 |
+|-----------|------|
+| `max-content` | コンテンツが折り返しなしで表示できる最大幅 |
+| `min-content` | コンテンツが折り返せる最小幅（最長単語の幅） |
+| `fit-content` | `min-content` 以上 `max-content` 以下で、利用可能スペースに収まる幅 |
+
+`fit-content` は「`max-content` と `available` の小さい方、ただし `min-content` 以上」と定義されています。
+
+## よくある使い方
+
+### センタリング
+
+`margin: auto` は幅が決まっていないと効きません。`fit-content` でコンテンツ幅に縮めてから `auto` でセンタリングできます。
+
+```css
+.tag {
+  width: fit-content;
+  margin: 0 auto;
+}
+```
+
+### ツールチップ・バッジ・ラベル
+
+横幅をコンテンツに合わせたい小さな UI パーツに向いています。
+
+```css
+.badge {
+  width: fit-content;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  background: #1a73e8;
+  color: #fff;
+}
+```
+
+## fit-content() 関数
+
+グリッドのトラック定義では**関数形式**も使えます。上限値を引数で指定できます。
+
+```css
+.grid {
+  display: grid;
+  grid-template-columns: fit-content(200px) 1fr;
+}
+```
+
+`fit-content(200px)` は「コンテンツ幅に合わせるが、最大 200px まで」という意味です。コンテンツが少ない列を必要以上に広げたくないときに便利です。
+
+<PointBox type="tip" title="キーワードと関数の違い">
+- `fit-content`（キーワード）— `width`・`height`・`min-*`・`max-*` で使う
+- `fit-content(value)`（関数）— グリッドの `grid-template-columns` / `grid-template-rows` で使う
+
+`width: fit-content(200px)` と書いても動作しないブラウザがあるため、キーワードと関数は使う場所を意識して区別します。
+</PointBox>
+
+## ライブデモ
+
+<Demo label="width: fit-content でコンテンツ幅に縮める">
+  <style>{`
+    .fc-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .fc-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .fc-sublabel {
+      font-size: 0.75rem;
+      color: #5f6368;
+      font-family: monospace;
+    }
+    .fc-box-auto {
+      width: auto;
+      background: #fce8e6;
+      border: 2px solid #ea4335;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 0.875rem;
+    }
+    .fc-box-fit {
+      width: fit-content;
+      background: #e6f4ea;
+      border: 2px solid #34a853;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 0.875rem;
+    }
+    .fc-box-max {
+      width: max-content;
+      background: #fef7e0;
+      border: 2px solid #fbbc04;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 0.875rem;
+      overflow: hidden;
+    }
+  `}</style>
+  <div class="fc-wrap">
+    <div class="fc-row">
+      <span class="fc-sublabel">width: auto（ブロック要素のデフォルト）</span>
+      <div class="fc-box-auto">コンテンツ</div>
+    </div>
+    <div class="fc-row">
+      <span class="fc-sublabel">width: fit-content</span>
+      <div class="fc-box-fit">コンテンツ</div>
+    </div>
+    <div class="fc-row">
+      <span class="fc-sublabel">width: max-content（折り返しなし・はみ出す可能性あり）</span>
+      <div class="fc-box-max">折り返しを無視してコンテンツの最大幅をとります。長いテキストが入ると親からはみ出ることがあります。</div>
+    </div>
+  </div>
+</Demo>
+
+<Demo label="fit-content + margin: auto でセンタリング">
+  <style>{`
+    .fc-center-demo {
+      background: #f1f3f4;
+      border-radius: 8px;
+      padding: 24px;
+    }
+    .fc-center-box {
+      width: fit-content;
+      margin: 0 auto;
+      background: #1a73e8;
+      color: #fff;
+      border-radius: 8px;
+      padding: 12px 24px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      text-align: center;
+    }
+    .fc-center-input {
+      display: block;
+      margin: 0 auto 12px;
+      font-size: 0.8rem;
+      padding: 4px 8px;
+      border: 1px solid #dadce0;
+      border-radius: 4px;
+      width: 240px;
+    }
+  `}</style>
+  <input class="fc-center-input" id="fc-text-input" type="text" value="テキストを変えてみてください" />
+  <div class="fc-center-demo">
+    <div class="fc-center-box" id="fc-center-box">テキストを変えてみてください</div>
+  </div>
+  <script>{`
+    const input = document.getElementById('fc-text-input');
+    const box = document.getElementById('fc-center-box');
+    input.addEventListener('input', () => {
+      box.textContent = input.value || '　';
+    });
+  `}</script>
+</Demo>
+
+<Demo label="fit-content() 関数 — グリッドの列幅を内容に合わせて上限付きで制限">
+  <style>{`
+    .fc-grid {
+      display: grid;
+      grid-template-columns: fit-content(160px) 1fr;
+      gap: 8px;
+    }
+    .fc-grid-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: #e8f0fe;
+      border-radius: 6px;
+      padding: 8px 10px;
+      align-self: center;
+    }
+    .fc-grid-value {
+      font-size: 0.8rem;
+      background: #f1f3f4;
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+    .fc-grid-note {
+      font-size: 0.75rem;
+      color: #5f6368;
+      margin-top: 8px;
+      grid-column: span 2;
+    }
+  `}</style>
+  <div class="fc-grid">
+    <div class="fc-grid-label">名前</div>
+    <div class="fc-grid-value">山田 太郎</div>
+    <div class="fc-grid-label">メール</div>
+    <div class="fc-grid-value">yamada@example.com</div>
+    <div class="fc-grid-label">所属チーム</div>
+    <div class="fc-grid-value">フロントエンドエンジニアリング</div>
+    <div class="fc-grid-label">ひとこと（長め）</div>
+    <div class="fc-grid-value">左列は最大160pxまでに収まりつつ、短いラベルはその分だけ幅をとります。</div>
+    <p class="fc-grid-note">左列: <code>fit-content(160px)</code> — ラベルの文字数に応じて縮むが最大 160px</p>
+  </div>
+</Demo>
+
+## width: fit-content vs display: inline-block
+
+コンテンツ幅に縮める手段として `display: inline-block` もありますが、使い方が変わります。
+
+| | `width: fit-content` | `display: inline-block` |
+|--|----------------------|------------------------|
+| `margin: auto` でセンタリング | できる | できない（inline なので） |
+| 他のブロックと同行に並ぶか | 並ばない（ブロックのまま） | 並ぶ |
+| グリッド・フレックスの子として使う | 自然に使える | display が上書きされるので不要 |
+
+センタリングしたい場合は `fit-content` が直感的です。
+
+<PointBox type="info" title="ブラウザ対応">
+`width: fit-content` は Chrome 46+（`-webkit-` プレフィックス不要）、Safari 11+、Firefox 94+ で対応済みです。グリッドの `fit-content()` 関数も同等の範囲で使えます。
+</PointBox>

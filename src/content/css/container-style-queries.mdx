@@ -1,0 +1,273 @@
+---
+title: "Container Style Queries"
+description: "コンテナのカスタムプロパティ値に基づいてスタイルを切り替えられる機能。サイズではなく「状態」でコンポーネントの見た目を制御できます。"
+category: "css"
+tags: ["CSS", "コンテナクエリ", "カスタムプロパティ", "スタイルクエリ"]
+publishedAt: "2024-08-01"
+reference: "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_containment/Container_style_queries"
+referenceLabel: "Container style queries - MDN"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+import Compare from '../../components/Compare.astro';
+import RelatedTopics from '../../components/RelatedTopics.astro';
+
+## Container Style Queries とは
+
+[CSS コンテナクエリ](/css/container-queries)にはサイズクエリ（`min-width`・`max-width`）の他に、**スタイルクエリ**という機能があります。スタイルクエリは `@container style(...)` という構文で、コンテナ要素の**カスタムプロパティの値**に基づいてスタイルを切り替えます。
+
+サイズクエリが「どのくらいの幅か」を見るのに対し、スタイルクエリは「どのような状態（バリアント・テーマ）か」を見ます。カスタムプロパティ1つでコンポーネントの複数バリアントを管理でき、JavaScript を使わずに CSS だけで状態に応じた見た目の切り替えが実現できます。
+
+## 基本の書き方
+
+スタイルクエリ単体を使う場合、`container-type` の宣言は**不要**です。すべての要素がデフォルトでスタイルコンテナとして機能します。
+
+```css
+/* カスタムプロパティの値が一致するか */
+@container style(--variant: outlined) {
+  .btn {
+    background: transparent;
+    border: 2px solid currentColor;
+  }
+}
+
+/* カスタムプロパティが存在するか（値不問） */
+@container style(--accent-color) {
+  .icon { color: var(--accent-color); }
+}
+
+/* 複合条件（AND） */
+@container style(--theme: dark) and style(--size: large) {
+  .card { padding: 32px; background: #1e1e1e; }
+}
+
+/* OR 条件 */
+@container style(--theme: dark) or style(--theme: dim) {
+  .text { color: #e0e0e0; }
+}
+```
+
+コンテナに名前を付けて特定のコンテナだけを対象にすることもできます。
+
+```css
+.btn-wrapper {
+  container-name: button;
+}
+
+@container button style(--variant: outlined) {
+  .btn { border: 2px solid currentColor; }
+}
+```
+
+## コンポーネントバリアントへの応用
+
+<Demo label="スタイルクエリ — ボタンバリアント">
+  <style>{`
+    .csq-wrapper {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 8px;
+      font-family: sans-serif;
+    }
+    .csq-btn-wrap {
+      --variant: filled;
+      container-type: style;
+      display: inline-block;
+    }
+    .csq-btn {
+      padding: 10px 24px;
+      border-radius: 20px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: opacity 0.15s;
+    }
+    .csq-btn:hover { opacity: 0.85; }
+
+    @container style(--variant: filled) {
+      .csq-btn {
+        background: #1a73e8;
+        color: #fff;
+        border: none;
+      }
+    }
+    @container style(--variant: outlined) {
+      .csq-btn {
+        background: transparent;
+        color: #1a73e8;
+        border: 2px solid #1a73e8;
+      }
+    }
+    @container style(--variant: tonal) {
+      .csq-btn {
+        background: #d3e3fd;
+        color: #1a1c1e;
+        border: none;
+      }
+    }
+    @container style(--variant: danger) {
+      .csq-btn {
+        background: #b3261e;
+        color: #fff;
+        border: none;
+      }
+    }
+  `}</style>
+  <div class="csq-wrapper">
+    <div class="csq-btn-wrap" style="--variant: filled">
+      <button class="csq-btn" type="button">Filled</button>
+    </div>
+    <div class="csq-btn-wrap" style="--variant: outlined">
+      <button class="csq-btn" type="button">Outlined</button>
+    </div>
+    <div class="csq-btn-wrap" style="--variant: tonal">
+      <button class="csq-btn" type="button">Tonal</button>
+    </div>
+    <div class="csq-btn-wrap" style="--variant: danger">
+      <button class="csq-btn" type="button">Danger</button>
+    </div>
+  </div>
+</Demo>
+
+`--variant` を変えるだけで4種類のボタンスタイルが切り替わります。各バリアントのスタイルは CSS 側に集約されているため、HTML は `style` 属性で変数を渡すだけです。
+
+## テーマの切り替えへの応用
+
+<Demo label="スタイルクエリ — カードのライト / ダークテーマ">
+  <style>{`
+    .csq-theme-demo {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      padding: 8px;
+      font-family: sans-serif;
+    }
+    .csq-card-wrap {
+      --theme: light;
+      container-type: style;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .csq-card {
+      padding: 20px;
+    }
+    .csq-card__title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .csq-card__text {
+      font-size: 0.875rem;
+      line-height: 1.5;
+    }
+    .csq-card__badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      margin-top: 12px;
+    }
+
+    @container style(--theme: light) {
+      .csq-card { background: #fff; color: #1c1c1e; }
+      .csq-card__badge { background: #d3e3fd; color: #1a73e8; }
+    }
+    @container style(--theme: dark) {
+      .csq-card { background: #1e1e2e; color: #cdd6f4; }
+      .csq-card__badge { background: #313244; color: #89b4fa; }
+    }
+  `}</style>
+  <div class="csq-theme-demo">
+    <div class="csq-card-wrap" style="--theme: light">
+      <div class="csq-card">
+        <div class="csq-card__title">ライトテーマ</div>
+        <p class="csq-card__text">--theme: light で適用されます。</p>
+        <span class="csq-card__badge">CSS</span>
+      </div>
+    </div>
+    <div class="csq-card-wrap" style="--theme: dark">
+      <div class="csq-card">
+        <div class="csq-card__title">ダークテーマ</div>
+        <p class="csq-card__text">--theme: dark で適用されます。</p>
+        <span class="csq-card__badge">CSS</span>
+      </div>
+    </div>
+  </div>
+</Demo>
+
+## 従来の方法との比較
+
+<Compare left="クラスベースのバリアント" right="スタイルクエリ" leftBad={true} caption="バリアント管理の比較">
+  <div slot="left">
+
+```html
+<!-- HTML にバリアントクラスを追加 -->
+<div class="btn-wrap btn-wrap--outlined">
+  <button class="btn">Button</button>
+</div>
+```
+
+```css
+/* クラス別にスタイルを定義 */
+.btn-wrap--filled .btn { background: blue; }
+.btn-wrap--outlined .btn { border: 2px solid blue; }
+.btn-wrap--tonal .btn { background: lightblue; }
+```
+
+</div>
+  <div slot="right">
+
+```html
+<!-- HTML はカスタムプロパティだけ変える -->
+<div class="btn-wrap" style="--variant: outlined">
+  <button class="btn">Button</button>
+</div>
+```
+
+```css
+/* スタイルクエリでバリアントを管理 */
+@container style(--variant: filled) {
+  .btn { background: blue; }
+}
+@container style(--variant: outlined) {
+  .btn { border: 2px solid blue; }
+}
+```
+
+</div>
+</Compare>
+
+## 現在の制約
+
+現時点でブラウザが実際に処理できるのは**カスタムプロパティのみ**です。仕様上は通常プロパティ（`color`・`font-weight` など）へのクエリも定義されていますが、まだブラウザに実装されていません。
+
+```css
+/* ✅ 動作する */
+@container style(--theme: dark) { … }
+@container style(--accent-color) { … }   /* 値の存在確認 */
+
+/* ❌ 現時点ではブラウザ未対応 */
+@container style(font-weight: bold) { … }
+@container style(color: red) { … }
+```
+
+<PointBox type="tip" title="サイズクエリとの共存">
+`container-type: inline-size` を宣言すればサイズクエリとスタイルクエリを同じコンテナで混在させられます。スタイルクエリ単体なら `container-type` は不要です。
+</PointBox>
+
+<PointBox type="warn" title="@property 登録済みプロパティの初期値">
+`@property` で登録されたカスタムプロパティは、値が初期値と同じ場合に `style(--var)` にマッチしません。未登録のカスタムプロパティは値があれば常にマッチします。
+</PointBox>
+
+<PointBox type="info" title="ブラウザ対応">
+Chrome 111+、Safari 17.2+、Firefox 129+ で対応済みです。Baseline 2024（Newly Available）。
+</PointBox>
+
+<RelatedTopics topics={[
+  { title: "CSS コンテナクエリ", href: "/css/container-queries", category: "css" },
+  { title: "@property", href: "/css/at-property", category: "css" },
+]} />

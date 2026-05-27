@@ -1,0 +1,52 @@
+---
+import BaseLayout from './BaseLayout.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  category: string;
+  tags: string[];
+  publishedAt: string;
+  reference?: string;
+  referenceLabel?: string;
+}
+
+const { title, description, category, tags, publishedAt, reference, referenceLabel } = Astro.props;
+
+const categoryLabel: Record<string, string> = {
+  css: 'CSS',
+  html: 'HTML',
+  js: 'JS / Web API',
+  technique: 'テクニック',
+};
+---
+<BaseLayout title={title} description={description} publishedAt={publishedAt} tags={tags}>
+  <div class="topic-page" data-category={category}>
+    <nav class="topic-page__breadcrumb" aria-label="パンくず">
+      <a href="/">ホーム</a>
+      <span aria-hidden="true">›</span>
+      <a href={`/${category}`}>{categoryLabel[category]}</a>
+      <span aria-hidden="true">›</span>
+      <span>{title}</span>
+    </nav>
+
+    <header class="topic-page__header">
+      <div class="topic-page__category">{categoryLabel[category]}</div>
+      <h1 class="topic-page__title">{title}</h1>
+      <div class="topic-page__meta">
+        <time class="topic-page__date" datetime={publishedAt}>{publishedAt}</time>
+        {tags.map(tag => <span class="topic-page__tag">{tag}</span>)}
+      </div>
+    </header>
+
+    {reference && (
+      <a href={reference} class="reference-link" target="_blank" rel="noopener noreferrer">
+        🔗 参考: {referenceLabel ?? reference}
+      </a>
+    )}
+
+    <article class="article-body">
+      <slot />
+    </article>
+  </div>
+</BaseLayout>

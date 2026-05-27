@@ -1,0 +1,188 @@
+---
+title: ":is() と :where() — セレクターグループ化"
+description: "複数のセレクターをまとめて書けるCSS擬似クラス。:is()は引数の中で最も高い詳細度を引き継ぎ、:where()は常に詳細度ゼロ。長いセレクターリストを簡潔にしながら、詳細度の管理にも使える。"
+category: "css"
+tags: [":is()", ":where()", "セレクター"]
+publishedAt: "2021-01-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+import Figure from '../../components/Figure.astro';
+import Compare from '../../components/Compare.astro';
+
+## :is() と :where() とは
+
+`:is()` と `:where()` は、複数のセレクターをまとめて指定できる擬似クラスです。
+
+長い「`h1 a, h2 a, h3 a`」のようなセレクターリストを `:is(h1, h2, h3) a` と短く書けます。2つの違いは**詳細度**の扱いだけです。
+
+<Figure caption="図1 — :is() は引数の最高詳細度を引き継ぐ。:where() は常に詳細度ゼロ">
+  <style>{`
+    .isw-fig-wrap {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+      max-width: 540px; margin: 0 auto;
+    }
+    @media (max-width: 480px) { .isw-fig-wrap { grid-template-columns: 1fr; } }
+    .isw-fig-panel {
+      border: 2px solid #dadce0; border-radius: 10px; overflow: hidden;
+    }
+    .isw-fig-head {
+      padding: 7px 12px; font-family: monospace; font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .isw-fig-head--is    { background: #e8f0fe; color: #1a73e8; }
+    .isw-fig-head--where { background: #e6f4ea; color: #137333; }
+    .isw-fig-body { padding: 12px; background: #fff; }
+    .isw-fig-code {
+      font-family: monospace; font-size: 0.72rem; line-height: 1.7;
+      background: #f8f9fa; padding: 8px 10px; border-radius: 6px;
+      margin-bottom: 10px; color: #3c4043;
+    }
+    .isw-fig-spec {
+      display: flex; align-items: center; gap: 8px; font-size: 0.75rem;
+    }
+    .isw-fig-spec-label { color: #5f6368; }
+    .isw-fig-spec-val {
+      font-family: monospace; font-weight: 700; padding: 3px 8px;
+      border-radius: 4px;
+    }
+    .isw-fig-spec-val--high { background: #e8f0fe; color: #1a73e8; }
+    .isw-fig-spec-val--zero { background: #e6f4ea; color: #137333; }
+    .isw-fig-spec-note { font-size: 0.7rem; color: #5f6368; margin-top: 4px; line-height: 1.4; }
+  `}</style>
+  <div class="isw-fig-wrap">
+    <div class="isw-fig-panel">
+      <div class="isw-fig-head isw-fig-head--is">:is()</div>
+      <div class="isw-fig-body">
+        <div class="isw-fig-code">:is(#id, .cls, p) a<br/>↓<br/>引数の最高詳細度を使用</div>
+        <div class="isw-fig-spec">
+          <span class="isw-fig-spec-label">詳細度:</span>
+          <span class="isw-fig-spec-val isw-fig-spec-val--high">#id の (1,0,0)</span>
+        </div>
+        <div class="isw-fig-spec-note">リストに #id が含まれるので<br/>全体の詳細度が (1,0,0) になる</div>
+      </div>
+    </div>
+    <div class="isw-fig-panel">
+      <div class="isw-fig-head isw-fig-head--where">:where()</div>
+      <div class="isw-fig-body">
+        <div class="isw-fig-code">:where(#id, .cls, p) a<br/>↓<br/>常に詳細度ゼロ</div>
+        <div class="isw-fig-spec">
+          <span class="isw-fig-spec-label">詳細度:</span>
+          <span class="isw-fig-spec-val isw-fig-spec-val--zero">(0,0,0)</span>
+        </div>
+        <div class="isw-fig-spec-note">#id が含まれていても<br/>詳細度には影響しない</div>
+      </div>
+    </div>
+  </div>
+</Figure>
+
+## 基本の書き方
+
+```css
+/* 従来: h1〜h3 内のリンクに同じスタイルを当てる */
+h1 a, h2 a, h3 a { color: #1a73e8; }
+
+/* :is() で短縮 */
+:is(h1, h2, h3) a { color: #1a73e8; }
+```
+
+`:is()` の中に入れた引数のうち**最も高い詳細度**がそのセレクター全体の詳細度になります。
+
+## :is() vs :where() の使い分け
+
+<Compare left=":is() — 詳細度を引き継ぐ" right=":where() — 詳細度ゼロ" caption="リセットCSSや上書きしやすいベーススタイルを書くとき">
+  <div slot="left">
+
+```css
+/* :is() は詳細度が (0,1,0) */
+:is(h1, h2, h3) {
+  margin-block: 1em;
+}
+
+/* 上書きするには同等以上の詳細度が必要 */
+.article h2 { margin-block: 0.5em; } /* (0,2,0) なので上書き可 */
+h2 { margin-block: 0; }              /* (0,0,1) なので上書き不可 ❌ */
+```
+
+  </div>
+  <div slot="right">
+
+```css
+/* :where() は詳細度が (0,0,0) */
+:where(h1, h2, h3) {
+  margin-block: 1em;
+}
+
+/* どんなセレクターでも上書きできる */
+h2 { margin-block: 0; }    /* (0,0,1) でも上書き可 ✅ */
+.title { margin-block: 0; } /* (0,1,0) でも上書き可 ✅ */
+```
+
+  </div>
+</Compare>
+
+- **`:is()`** → セレクターを短縮したいとき。詳細度はそのまま保ちたい
+- **`:where()`** → リセット CSS・ベーススタイルなど、上書きしやすくしたいとき
+
+## ライブデモ
+
+<Demo label=":is() と :where() の詳細度の違い">
+  <style>{`
+    .isw-demo-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+    }
+    @media (max-width: 480px) { .isw-demo-grid { grid-template-columns: 1fr; } }
+    .isw-demo-cell {
+      border: 2px solid #dadce0; border-radius: 10px; padding: 14px;
+    }
+    .isw-demo-heading { font-size: 0.75rem; font-weight: 700; margin-bottom: 10px; }
+    .isw-demo-note { font-size: 0.72rem; color: #5f6368; margin-top: 8px; line-height: 1.5; }
+
+    /* :is() — 詳細度 (0,1,1) = h1 タグ(0,0,1) + .isw-target クラス(0,1,0) */
+    :is(.isw-is-scope) .isw-target-text { color: #1a73e8; font-weight: 700; }
+    /* 低い詳細度(0,0,1)での上書き試み → 失敗 */
+    p.isw-override { color: #ea4335; }
+
+    /* :where() — 詳細度 (0,0,1) = タグ selector だけ */
+    :where(.isw-where-scope) .isw-target-text { color: #1a73e8; font-weight: 700; }
+    /* 同じ詳細度(0,0,1)での上書き → 成功（後から書いた方が勝つ）*/
+    p.isw-override { color: #ea4335; }
+  `}</style>
+  <div class="isw-demo-grid">
+    <div class="isw-demo-cell isw-is-scope">
+      <div class="isw-demo-heading">:is() — 詳細度を引き継ぐ</div>
+      <p class="isw-target-text isw-override">このテキスト</p>
+      <div class="isw-demo-note">
+        <code>:is(.scope) .target</code> の詳細度は (0,2,0)<br/>
+        <code>p.override</code> の (0,1,1) では負けるため<br/>→ <strong>青のまま（上書きできない）</strong>
+      </div>
+    </div>
+    <div class="isw-demo-cell isw-where-scope">
+      <div class="isw-demo-heading">:where() — 詳細度ゼロ</div>
+      <p class="isw-target-text isw-override">このテキスト</p>
+      <div class="isw-demo-note">
+        <code>:where(.scope) .target</code> の詳細度は (0,1,0)<br/>
+        <code>p.override</code> の (0,1,1) が勝つため<br/>→ <strong>赤になる（上書き成功）</strong>
+      </div>
+    </div>
+  </div>
+</Demo>
+
+## 「寛容なセレクター」という特性
+
+`:is()` と `:where()` の中に**無効なセレクター**が含まれていても、そのセレクターだけが無視されます。他のセレクターは引き続き機能します。
+
+```css
+/* 従来: :unsupported が無効だとルール全体が無視される */
+h1:unsupported, h2, h3 { color: red; } /* → 全滅 */
+
+/* :is() / :where(): 無効なものだけ無視される */
+:is(h1:unsupported, h2, h3) { color: red; } /* → h2, h3 は適用される */
+```
+
+ベンダー固有の擬似クラスや将来の機能を使うときに安全に書けます。
+
+<PointBox type="info" title="ブラウザ対応">
+Chrome 88+、Safari 14+、Firefox 78+ で対応済みです。
+</PointBox>

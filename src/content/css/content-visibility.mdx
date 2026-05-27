@@ -1,0 +1,287 @@
+---
+title: "content-visibility"
+description: "画面外の要素のレンダリングをブラウザにスキップさせるCSSプロパティ。長大なページでも初期レンダリングを高速化でき、JavaScriptのみの仮想スクロールを使わずにパフォーマンスを改善できる。"
+category: "css"
+tags: ["content-visibility", "パフォーマンス", "レンダリング"]
+publishedAt: "2024-09-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+import Figure from '../../components/Figure.astro';
+
+## content-visibility とは
+
+`content-visibility: auto` を指定すると、ブラウザは**画面の外にある要素のレイアウト・ペイント・コンポジットをスキップ**します。要素がビューポートに近づいたときに初めてレンダリングを行います。
+
+100 件や 1000 件のカードが並ぶページでは、初期レンダリング時にすべてを計算するコストが問題になります。`content-visibility: auto` だけで初期レンダリング時間を大幅に短縮できる場合があります。
+
+<Figure caption="図1 — content-visibility: auto の動作：ビューポート外の要素はレイアウト・ペイントをスキップし、contain-intrinsic-size で高さだけ確保する">
+  <style>{`
+    .cv-fig-wrap {
+      display: flex; gap: 24px; align-items: flex-start;
+      justify-content: center; flex-wrap: wrap;
+    }
+    .cv-fig-browser {
+      border: 2px solid #bdc1c6; border-radius: 10px;
+      overflow: hidden; width: 200px; flex-shrink: 0;
+    }
+    .cv-fig-bar {
+      background: #e8eaed; padding: 5px 10px;
+      display: flex; gap: 5px; align-items: center;
+    }
+    .cv-fig-dot { width: 7px; height: 7px; border-radius: 50%; background: #bdc1c6; }
+    .cv-fig-vp {
+      border: 3px solid #1a73e8; background: #fff; position: relative;
+    }
+    .cv-fig-vp-label {
+      position: absolute; top: 3px; right: 3px;
+      font-size: 0.52rem; background: #1a73e8; color: #fff;
+      padding: 1px 5px; border-radius: 3px; font-weight: 700;
+    }
+    .cv-fig-item {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 10px; border-bottom: 1px solid #f1f3f4;
+    }
+    .cv-fig-thumb { width: 28px; height: 28px; border-radius: 6px; flex-shrink: 0; }
+    .cv-fig-lines { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+    .cv-fig-line  { height: 7px; border-radius: 3px; }
+    .cv-fig-badge { font-size: 0.52rem; font-weight: 700; padding: 2px 5px; border-radius: 3px; }
+    .cv-fig-item--ok .cv-fig-thumb       { background: #d3e3fd; }
+    .cv-fig-item--ok .cv-fig-line:first-child { background: #202124; width: 75%; }
+    .cv-fig-item--ok .cv-fig-line:last-child  { background: #dadce0; width: 55%; }
+    .cv-fig-item--ok .cv-fig-badge { background: #e6f4ea; color: #137333; }
+    .cv-fig-below { background: #f8f9fa; }
+    .cv-fig-item--skip .cv-fig-thumb      { background: #e8eaed; }
+    .cv-fig-item--skip .cv-fig-line:first-child { background: #e8eaed; width: 70%; }
+    .cv-fig-item--skip .cv-fig-line:last-child  { background: #e8eaed; width: 50%; }
+    .cv-fig-item--skip .cv-fig-badge { background: #fef7e0; color: #e37400; }
+    .cv-fig-legend {
+      display: flex; flex-direction: column; gap: 12px;
+      justify-content: center; font-size: 0.75rem;
+    }
+    .cv-fig-legend-row { display: flex; align-items: flex-start; gap: 8px; }
+    .cv-fig-legend-dot { width: 11px; height: 11px; border-radius: 3px; margin-top: 2px; flex-shrink: 0; }
+    .cv-fig-legend-dot--vp   { background: #1a73e8; }
+    .cv-fig-legend-dot--ok   { background: #34a853; }
+    .cv-fig-legend-dot--skip { background: #e37400; }
+    .cv-fig-legend-text { color: #3c4043; line-height: 1.5; }
+  `}</style>
+  <div class="cv-fig-wrap">
+    <div class="cv-fig-browser">
+      <div class="cv-fig-bar">
+        <span class="cv-fig-dot"></span>
+        <span class="cv-fig-dot"></span>
+        <span class="cv-fig-dot"></span>
+      </div>
+      <div class="cv-fig-vp">
+        <div class="cv-fig-vp-label">ビューポート</div>
+        <div class="cv-fig-item cv-fig-item--ok">
+          <div class="cv-fig-thumb"></div>
+          <div class="cv-fig-lines"><div class="cv-fig-line"></div><div class="cv-fig-line"></div></div>
+          <span class="cv-fig-badge">描画済</span>
+        </div>
+        <div class="cv-fig-item cv-fig-item--ok">
+          <div class="cv-fig-thumb"></div>
+          <div class="cv-fig-lines"><div class="cv-fig-line"></div><div class="cv-fig-line"></div></div>
+          <span class="cv-fig-badge">描画済</span>
+        </div>
+        <div class="cv-fig-item cv-fig-item--ok">
+          <div class="cv-fig-thumb"></div>
+          <div class="cv-fig-lines"><div class="cv-fig-line"></div><div class="cv-fig-line"></div></div>
+          <span class="cv-fig-badge">描画済</span>
+        </div>
+      </div>
+      <div class="cv-fig-below">
+        <div class="cv-fig-item cv-fig-item--skip">
+          <div class="cv-fig-thumb"></div>
+          <div class="cv-fig-lines"><div class="cv-fig-line"></div><div class="cv-fig-line"></div></div>
+          <span class="cv-fig-badge">スキップ</span>
+        </div>
+        <div class="cv-fig-item cv-fig-item--skip">
+          <div class="cv-fig-thumb"></div>
+          <div class="cv-fig-lines"><div class="cv-fig-line"></div><div class="cv-fig-line"></div></div>
+          <span class="cv-fig-badge">スキップ</span>
+        </div>
+        <div class="cv-fig-item cv-fig-item--skip">
+          <div class="cv-fig-thumb"></div>
+          <div class="cv-fig-lines"><div class="cv-fig-line"></div><div class="cv-fig-line"></div></div>
+          <span class="cv-fig-badge">スキップ</span>
+        </div>
+      </div>
+    </div>
+    <div class="cv-fig-legend">
+      <div class="cv-fig-legend-row">
+        <div class="cv-fig-legend-dot cv-fig-legend-dot--vp"></div>
+        <div class="cv-fig-legend-text"><strong>ビューポート（青枠内）</strong><br/>レイアウト・ペイントを実行</div>
+      </div>
+      <div class="cv-fig-legend-row">
+        <div class="cv-fig-legend-dot cv-fig-legend-dot--ok"></div>
+        <div class="cv-fig-legend-text"><strong>描画済み</strong><br/>通常どおりレンダリング</div>
+      </div>
+      <div class="cv-fig-legend-row">
+        <div class="cv-fig-legend-dot cv-fig-legend-dot--skip"></div>
+        <div class="cv-fig-legend-text"><strong>スキップ中</strong><br/><code>contain-intrinsic-size</code> で<br/>高さだけ確保、描画はしない</div>
+      </div>
+    </div>
+  </div>
+</Figure>
+
+## 基本の書き方
+
+```css
+.article {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 300px; /* 仮の高さを指定 */
+}
+```
+
+`contain-intrinsic-size` はレンダリング前の仮のサイズです。指定しないと、スキップ中の要素の高さがゼロになってスクロールバーが不正確になります。実際のコンテンツに近い値を設定してください。
+
+## contain-intrinsic-size
+
+```css
+/* 幅は auto（実際の幅に従う）、高さは 400px と仮定 */
+contain-intrinsic-size: auto 400px;
+
+/* 縦横を個別に指定 */
+contain-intrinsic-size: 800px 400px;
+```
+
+`auto` キーワードを付けると、一度レンダリングされた要素は実際のサイズを記憶し、次回スクロールアウトしたときもそのサイズを使います。初回だけ仮の値で、それ以降は正確なサイズでスクロールが動作します。
+
+## 値の一覧
+
+| 値 | 動作 |
+|----|------|
+| `visible`（デフォルト）| 通常のレンダリング |
+| `hidden` | 常にレンダリングをスキップ（`visibility: hidden` に近い） |
+| `auto` | 画面外ではスキップ、画面内では通常レンダリング |
+
+## ライブデモ
+
+<Demo label="スクロールで画面内外に入った要素のレンダリング状態を可視化">
+  <style>{`
+    .cv-outer {
+      border: 2px solid #dadce0; border-radius: 12px; overflow: hidden;
+    }
+    .cv-info {
+      padding: 10px 16px; background: #f8f9fa;
+      font-size: 0.78rem; color: #5f6368;
+      border-bottom: 1px solid #dadce0;
+    }
+    .cv-scroll { height: 260px; overflow-y: auto; }
+    .cv-item {
+      content-visibility: auto;
+      contain-intrinsic-size: auto 62px;
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 16px; border-bottom: 1px solid #f1f3f4;
+      background: #fff; transition: background 0.15s;
+    }
+    .cv-item.is-visible { background: #f0faf3; }
+    .cv-item__icon {
+      width: 36px; height: 36px; border-radius: 8px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 1rem;
+      background: #e8eaed; transition: background 0.15s;
+    }
+    .cv-item.is-visible .cv-item__icon { background: #d3e3fd; }
+    .cv-item__body { flex: 1; }
+    .cv-item__title { font-size: 0.875rem; font-weight: 600; color: #202124; }
+    .cv-item__sub { font-size: 0.72rem; color: #5f6368; margin-top: 2px; }
+    .cv-item__badge {
+      font-size: 0.68rem; font-weight: 700; padding: 2px 8px;
+      border-radius: 12px; background: #e8eaed; color: #80868b;
+      transition: background 0.15s, color 0.15s;
+    }
+    .cv-item.is-visible .cv-item__badge { background: #e6f4ea; color: #137333; }
+    .cv-status {
+      padding: 8px 16px; background: #f8f9fa;
+      font-size: 0.75rem; color: #5f6368;
+      border-top: 1px solid #dadce0;
+    }
+  `}</style>
+  <div class="cv-outer">
+    <div class="cv-info">↓ スクロールすると、画面内に入った要素が「レンダリング中」に変わります</div>
+    <div class="cv-scroll" id="cv-scroll-list"></div>
+    <div class="cv-status" id="cv-status-bar">読み込み中...</div>
+  </div>
+  <script>{`
+    const emojis = ['🎨','⚡','🌿','🔥','🎯','💎','🚀','🌊','🍃','✨'];
+    const listEl = document.getElementById('cv-scroll-list');
+    const statusEl = document.getElementById('cv-status-bar');
+    const total = 20;
+    const items = [];
+
+    for (let i = 1; i <= total; i++) {
+      const el = document.createElement('div');
+      el.className = 'cv-item';
+      el.innerHTML =
+        '<div class="cv-item__icon">' + emojis[(i - 1) % emojis.length] + '</div>' +
+        '<div class="cv-item__body">' +
+          '<div class="cv-item__title">アイテム ' + i + '</div>' +
+          '<div class="cv-item__sub">content-visibility: auto + contain-intrinsic-size: auto 62px</div>' +
+        '</div>' +
+        '<span class="cv-item__badge">スキップ中</span>';
+      listEl.appendChild(el);
+      items.push(el);
+    }
+
+    function updateStatus() {
+      const n = items.filter(el => el.classList.contains('is-visible')).length;
+      statusEl.textContent = 'レンダリング中: ' + n + ' / ' + total + ' （残り ' + (total - n) + ' 件はスキップ）';
+    }
+
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        const badge = e.target.querySelector('.cv-item__badge');
+        if (e.isIntersecting) {
+          e.target.classList.add('is-visible');
+          if (badge) badge.textContent = 'レンダリング中';
+        } else {
+          e.target.classList.remove('is-visible');
+          if (badge) badge.textContent = 'スキップ中';
+        }
+      });
+      updateStatus();
+    }, { root: listEl, rootMargin: '40px' });
+
+    items.forEach(el => io.observe(el));
+    updateStatus();
+  `}</script>
+</Demo>
+
+## 効果が出やすいケース
+
+- 記事一覧・商品一覧など、縦に長いリスト
+- 無限スクロール・ページネーションなしのページ
+- レポートや管理画面のテーブル
+
+## 効果が出にくいケース
+
+- 各アイテムが軽量（テキストのみ）で要素数が少ない
+- CSS アニメーションが多い（ペイントのスキップと相性が悪い）
+- すでに仮想スクロール（windowing）を実装済み
+
+## JavaScript の仮想スクロールとの違い
+
+| | `content-visibility: auto` | 仮想スクロール（JS） |
+|--|---------------------------|----------------------|
+| 実装コスト | CSS 2 行 | ライブラリ導入 + 実装 |
+| DOM の要素数 | 全件存在する | 画面内だけ |
+| 検索・Ctrl+F | 機能する | 機能しないことがある |
+| アニメーション | 問題なし | 要考慮 |
+| 対象規模 | 〜数千件 | 数万件以上 |
+
+数万件を超えるような大量データには仮想スクロールが有効ですが、数百〜数千件なら `content-visibility` で十分なことが多いです。
+
+<PointBox type="warn" title="position: sticky との相性">
+`content-visibility` は containment を適用するため、子要素の `position: sticky` がコンテナ内にしか効きません。sticky ヘッダーを使う場合は、`content-visibility` を付けるセクションの構造を確認してください。
+</PointBox>
+
+<PointBox type="tip" title="Lighthouse で効果を確認">
+`content-visibility: auto` の効果は Chrome DevTools の Performance タブや Lighthouse の「Avoid large layout shifts」「Total blocking time」などで確認できます。
+</PointBox>
+
+<PointBox type="info" title="ブラウザ対応">
+Chrome 85+、Safari 18+、Firefox 125+ で対応済みです。
+</PointBox>

@@ -1,0 +1,200 @@
+---
+title: "Popover API"
+description: "ツールチップ・ドロップダウン・トースト通知などをHTMLの属性だけで実装できるブラウザネイティブの仕組み。フォーカス管理・Escキー・最上位レイヤーへの配置を自動で処理してくれる。"
+category: "html"
+tags: ["popover", "UI", "アクセシビリティ"]
+publishedAt: "2024-04-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+
+## Popover API とは
+
+`popover` 属性を付けた要素は、ブラウザが管理する**最上位レイヤー（top layer）**に表示されます。`z-index` の管理が不要で、他のどの要素よりも前面に表示されます。
+
+従来はモーダルやドロップダウンの実装に、JavaScript でフォーカストラップ・Escape キーのハンドリング・スクロールロック・z-index 管理を自前で組む必要がありました。Popover API はこれらをブラウザが担います。
+
+## 基本の書き方
+
+`popovertarget` 属性でボタンとポップオーバーを紐付けます。
+
+```html
+<button popovertarget="my-popup">開く</button>
+
+<div id="my-popup" popover>
+  ポップオーバーのコンテンツ
+</div>
+```
+
+JavaScript なしで開閉できます。
+
+## popover の種類
+
+```html
+<!-- auto（デフォルト）: 外側クリックで閉じる -->
+<div id="popup" popover>…</div>
+
+<!-- manual: 外側クリックでは閉じない -->
+<div id="popup" popover="manual">…</div>
+```
+
+| 種類 | 外側クリックで閉じるか | Esc キーで閉じるか |
+|------|----------------------|--------------------|
+| `auto` | 閉じる | 閉じる |
+| `manual` | 閉じない | 閉じない |
+
+通知トースト（一定時間後に閉じる）には `manual` を使い、JavaScript でタイマーを管理します。
+
+## JavaScript での制御
+
+```javascript
+const popup = document.getElementById('my-popup');
+
+popup.showPopover();  // 開く
+popup.hidePopover();  // 閉じる
+popup.togglePopover(); // 切り替え
+```
+
+## スタイリング
+
+```css
+/* 表示状態 */
+[popover]:popover-open {
+  opacity: 1;
+  translate: 0 0;
+}
+
+/* 非表示状態・出現アニメーション */
+[popover] {
+  opacity: 0;
+  translate: 0 8px;
+  transition: opacity 0.2s, translate 0.2s,
+              display 0.2s allow-discrete,
+              overlay 0.2s allow-discrete;
+
+  @starting-style {
+    &:popover-open {
+      opacity: 0;
+      translate: 0 8px;
+    }
+  }
+}
+
+/* デフォルトのスタイルをリセット */
+[popover] {
+  border: none;
+  padding: 0;
+  background: transparent;
+}
+```
+
+`::backdrop` 疑似要素で背景を暗くすることもできます。
+
+```css
+[popover]::backdrop {
+  background: rgb(0 0 0 / .4);
+}
+```
+
+## ライブデモ
+
+<Demo label="popover 属性だけで作るドロップダウン">
+  <style>{`
+    .pv-trigger {
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 1px solid #dadce0;
+      background: #fff;
+      font-size: 0.875rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    #pv-menu {
+      border: 1px solid #dadce0;
+      border-radius: 10px;
+      padding: 6px;
+      box-shadow: 0 4px 20px rgb(0 0 0 / .12);
+      background: #fff;
+      min-width: 160px;
+      margin: 0;
+      inset: auto;
+    }
+    #pv-menu:popover-open {
+      display: block;
+    }
+    .pv-menu-item {
+      display: block;
+      width: 100%;
+      padding: 8px 12px;
+      border: none;
+      background: none;
+      border-radius: 6px;
+      text-align: left;
+      font-size: 0.875rem;
+      cursor: pointer;
+      &:hover {
+        background: #f1f3f4;
+      }
+    }
+  `}</style>
+  <button class="pv-trigger" popovertarget="pv-menu">
+    メニューを開く ▾
+  </button>
+  <div id="pv-menu" popover>
+    <button class="pv-menu-item" popovertarget="pv-menu" popovertargetaction="hide">プロフィール</button>
+    <button class="pv-menu-item" popovertarget="pv-menu" popovertargetaction="hide">設定</button>
+    <button class="pv-menu-item" popovertarget="pv-menu" popovertargetaction="hide">ログアウト</button>
+  </div>
+</Demo>
+
+<Demo label="manual popover でトースト通知">
+  <style>{`
+    .pv-toast-btn {
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: none;
+      background: #34a853;
+      color: #fff;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    #pv-toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      inset: auto 24px 24px auto;
+      margin: 0;
+      background: #202124;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 20px;
+      font-size: 0.875rem;
+      box-shadow: 0 4px 16px rgb(0 0 0 / .3);
+    }
+  `}</style>
+  <button class="pv-toast-btn" id="pv-toast-trigger">通知を表示</button>
+  <div id="pv-toast" popover="manual">✅ 保存しました</div>
+  <script>{`
+    document.getElementById('pv-toast-trigger').addEventListener('click', () => {
+      const toast = document.getElementById('pv-toast');
+      toast.showPopover();
+      setTimeout(() => toast.hidePopover(), 2500);
+    });
+  `}</script>
+</Demo>
+
+<PointBox type="tip" title="dialog との使い分け">
+- **`<dialog>`** — フォーカストラップが必要な重要な操作（確認ダイアログ、フォーム）
+- **`popover`** — 補助的な情報・一時的な UI（ドロップダウン、ツールチップ、トースト）
+
+アクセシビリティ的には、ユーザーの操作を中断させる必要がある場合は `<dialog>` を選びます。
+</PointBox>
+
+<PointBox type="info" title="ブラウザ対応">
+Chrome 114+、Safari 17+、Firefox 125+ で対応済みです。
+</PointBox>

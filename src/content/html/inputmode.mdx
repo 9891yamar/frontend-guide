@@ -1,0 +1,181 @@
+---
+title: "inputmode — モバイルキーボードの最適化"
+description: "スマートフォンのソフトウェアキーボードの種類をHTMLで指定するinputmode属性。type属性と独立して設定でき、電話番号・数値・メールアドレスなど入力に最適なキーボードを表示させる。"
+category: "html"
+tags: ["inputmode", "モバイル", "UX", "フォーム"]
+publishedAt: "2021-11-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+
+## inputmode とは
+
+`inputmode` は `<input>` や `<textarea>`、`contenteditable` 要素でモバイルデバイスのソフトウェアキーボードの種類を指定する属性です。`type` 属性とは独立して設定でき、バリデーションや UI の変化なしにキーボードだけを変えることができます。
+
+## 値の一覧
+
+| `inputmode` | 表示されるキーボード | 主な用途 |
+|-------------|---------------------|---------|
+| `text` | 通常のテキスト（デフォルト） | 汎用テキスト |
+| `numeric` | 数字キーのみ（`0-9`） | PINコード、数量 |
+| `decimal` | 数字＋小数点 | 金額、重量 |
+| `tel` | 電話番号キーパッド（`0-9`, `*`, `#`) | 電話番号 |
+| `email` | `@` と `.` が目立つキーボード | メールアドレス |
+| `url` | `/` と `.` が目立つキーボード | URL入力 |
+| `search` | 「検索」ボタンが表示 | 検索フィールド |
+| `none` | キーボードを表示しない | カスタムキーパッド |
+
+## `type` との違い
+
+```html
+<!-- type="number" はスピナーUIが付き、バリデーションもある -->
+<input type="number" />
+
+<!-- type="text" + inputmode="numeric" はテキスト扱いで見た目はそのまま、モバイルで数字キーボード -->
+<input type="text" inputmode="numeric" />
+```
+
+`type="number"` はスピナー（上下矢印ボタン）が付き、数値バリデーションも働きます。電話番号・クレジットカード番号・郵便番号など「数字の文字列」を入力させたい場合は `type="text" inputmode="numeric"` が適切です。
+
+## ライブデモ
+
+<Demo label="inputmode 別のフォームフィールド">
+  <style>{`
+    .ipm-wrapper { font-family: system-ui, sans-serif; }
+    .ipm-form {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .ipm-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .ipm-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #202124;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .ipm-badge {
+      font-family: monospace;
+      font-size: 0.7rem;
+      background: #e8f0fe;
+      color: #1a73e8;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: normal;
+    }
+    .ipm-input {
+      padding: 10px 14px;
+      border: 2px solid #dadce0;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      width: 100%;
+      box-sizing: border-box;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .ipm-input:focus { border-color: #1a73e8; }
+    .ipm-hint {
+      font-size: 0.75rem;
+      color: #5f6368;
+    }
+  `}</style>
+  <div class="ipm-wrapper">
+    <div class="ipm-form">
+      <div class="ipm-field">
+        <label class="ipm-label">
+          電話番号
+          <span class="ipm-badge">inputmode="tel"</span>
+        </label>
+        <input class="ipm-input" type="text" inputmode="tel" autocomplete="tel" placeholder="090-1234-5678" />
+        <div class="ipm-hint">モバイルで電話番号キーパッドが開く</div>
+      </div>
+      <div class="ipm-field">
+        <label class="ipm-label">
+          PIN コード
+          <span class="ipm-badge">inputmode="numeric"</span>
+        </label>
+        <input class="ipm-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="6桁のPIN" />
+        <div class="ipm-hint">数字専用キーボード。type="text" なのでスピナーなし</div>
+      </div>
+      <div class="ipm-field">
+        <label class="ipm-label">
+          金額
+          <span class="ipm-badge">inputmode="decimal"</span>
+        </label>
+        <input class="ipm-input" type="text" inputmode="decimal" placeholder="1234.56" />
+        <div class="ipm-hint">小数点付き数字キーボード</div>
+      </div>
+      <div class="ipm-field">
+        <label class="ipm-label">
+          メールアドレス
+          <span class="ipm-badge">inputmode="email"</span>
+        </label>
+        <input class="ipm-input" type="email" inputmode="email" autocomplete="email" placeholder="user@example.com" />
+        <div class="ipm-hint">@ と . が強調されたキーボード</div>
+      </div>
+      <div class="ipm-field">
+        <label class="ipm-label">
+          URL
+          <span class="ipm-badge">inputmode="url"</span>
+        </label>
+        <input class="ipm-input" type="url" inputmode="url" placeholder="https://example.com" />
+        <div class="ipm-hint">/ と . が強調されたキーボード</div>
+      </div>
+    </div>
+  </div>
+</Demo>
+
+## contenteditable での使用
+
+`inputmode` は `<input>` だけでなく `contenteditable` な要素にも使えます。
+
+```html
+<div contenteditable="true" inputmode="numeric">
+  ここに数字を入力
+</div>
+```
+
+カスタムエディターやリッチテキスト実装で特定の領域に数字だけ入力させたい場合に使います。
+
+## 実践パターン
+
+```html
+<!-- クレジットカード番号（数字の文字列） -->
+<input type="text"
+       inputmode="numeric"
+       pattern="[0-9\s]*"
+       autocomplete="cc-number"
+       placeholder="1234 5678 9012 3456" />
+
+<!-- 郵便番号 -->
+<input type="text"
+       inputmode="numeric"
+       pattern="[0-9]{3}-?[0-9]{4}"
+       autocomplete="postal-code"
+       placeholder="123-4567" />
+
+<!-- 検索ボックス -->
+<input type="search"
+       inputmode="search"
+       placeholder="キーワードで検索" />
+
+<!-- カスタム数値スライダー（キーボード不要） -->
+<div contenteditable="true" inputmode="none" id="custom-input">
+  <!-- JavaScript でキーボードを独自実装 -->
+</div>
+```
+
+<PointBox type="tip" title="autocomplete と組み合わせる">
+`inputmode` とあわせて `autocomplete` 属性も設定すると、パスワードマネージャーや OS の自動入力が正確に機能します。電話番号なら `autocomplete="tel"`、郵便番号なら `autocomplete="postal-code"` を指定します。
+</PointBox>
+
+<PointBox type="info" title="ブラウザ対応">
+Chrome 66+（Android）、Safari 12.2+（iOS）、Firefox 79+ で対応済みです。デスクトップブラウザでは物理キーボードがあるため視覚的な変化はありませんが、属性を設定しても害はありません。
+</PointBox>

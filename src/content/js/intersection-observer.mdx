@@ -1,0 +1,284 @@
+---
+title: "Intersection Observer API"
+description: "要素がビューポートに入ったかどうかを効率よく検知できるAPI。スクロールイベントと違いメインスレッドをブロックしないため、遅延読み込みやスクロールアニメーションのトリガーに最適。"
+category: "js"
+tags: ["Intersection Observer", "lazy-load", "パフォーマンス"]
+publishedAt: "2019-03-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+import Figure from '../../components/Figure.astro';
+import Compare from '../../components/Compare.astro';
+import RelatedTopics from '../../components/RelatedTopics.astro';
+
+## Intersection Observer とは
+
+`IntersectionObserver` は、**要素が画面（ビューポート）に入ったかどうか**を監視する API です。「この要素が見えたらアニメーションを開始する」「画像が見える直前に読み込む」といった処理を、スクロールイベントなしで効率よく実装できます。
+
+従来は `scroll` イベントのたびに `getBoundingClientRect()` を呼んで位置を計算していましたが、スクロールのたびに計算が走るためパフォーマンスへの影響がありました。IntersectionObserver はブラウザが内部で交差判定を行うため、メインスレッドをブロックしません。
+
+<Figure caption="図1 — 要素がビューポートに交差すると callback が発火する">
+  <style>{`
+    .iod-wrap {
+      display: flex;
+      gap: 32px;
+      align-items: flex-start;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .iod-phone {
+      width: 120px;
+      flex-shrink: 0;
+    }
+    .iod-phone-frame {
+      border: 3px solid #3c4043;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #fff;
+    }
+    .iod-screen {
+      height: 160px;
+      position: relative;
+      overflow: hidden;
+      background: #f8f9fa;
+    }
+    .iod-vp-label {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      font-size: 0.6rem;
+      font-weight: 700;
+      color: #1a73e8;
+      background: #e8f0fe;
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+    .iod-el {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      height: 40px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.65rem;
+      font-weight: 700;
+    }
+    .iod-el--out {
+      top: 170px;
+      background: #f1f3f4;
+      border: 2px dashed #bdc1c6;
+      color: #80868b;
+    }
+    .iod-el--in {
+      top: 90px;
+      background: #e6f4ea;
+      border: 2px solid #34a853;
+      color: #137333;
+    }
+    .iod-phone-label {
+      font-size: 0.72rem;
+      text-align: center;
+      margin-top: 8px;
+      color: #5f6368;
+      font-weight: 600;
+    }
+    .iod-arrow {
+      font-size: 1.5rem;
+      color: #1a73e8;
+      align-self: center;
+    }
+    .iod-callback {
+      background: #e8f0fe;
+      border: 2px solid #1a73e8;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 0.75rem;
+      align-self: center;
+    }
+    .iod-callback-title {
+      font-weight: 700;
+      color: #1a73e8;
+      margin-bottom: 6px;
+    }
+    .iod-cb-line { margin-bottom: 2px; color: #3c4043; }
+    .iod-cb-prop { color: #34a853; font-weight: 600; }
+  `}</style>
+  <div class="iod-wrap">
+    <div class="iod-phone">
+      <div class="iod-phone-frame">
+        <div class="iod-screen">
+          <div class="iod-vp-label">ビューポート</div>
+          <div class="iod-el iod-el--out">要素（画面外）</div>
+        </div>
+      </div>
+      <div class="iod-phone-label">交差なし<br/>callback 発火しない</div>
+    </div>
+    <div class="iod-arrow">→</div>
+    <div class="iod-phone">
+      <div class="iod-phone-frame">
+        <div class="iod-screen">
+          <div class="iod-vp-label">ビューポート</div>
+          <div class="iod-el iod-el--in">要素（画面内）✓</div>
+        </div>
+      </div>
+      <div class="iod-phone-label">交差あり<br/>callback 発火！</div>
+    </div>
+    <div class="iod-arrow">→</div>
+    <div class="iod-callback">
+      <div class="iod-callback-title">callback が受け取る情報</div>
+      <div class="iod-cb-line"><span class="iod-cb-prop">isIntersecting</span>: true</div>
+      <div class="iod-cb-line"><span class="iod-cb-prop">intersectionRatio</span>: 0.3</div>
+      <div class="iod-cb-line"><span class="iod-cb-prop">target</span>: &lt;div&gt;</div>
+    </div>
+  </div>
+</Figure>
+
+## scroll イベントとの比較
+
+<Compare left="scroll イベント（旧来の方法）" right="IntersectionObserver" leftBad={true} caption="要素の可視状態を検知する">
+  <div slot="left">
+
+```javascript
+window.addEventListener('scroll', () => {
+  // スクロールのたびに毎回計算
+  const rect = el.getBoundingClientRect();
+  if (rect.top < window.innerHeight) {
+    el.classList.add('visible');
+  }
+});
+// スクロールのたびに実行されパフォーマンスに影響
+```
+
+  </div>
+  <div slot="right">
+
+```javascript
+const io = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+    }
+  });
+});
+io.observe(el);
+// 交差したときだけ発火。ブラウザが効率よく管理
+```
+
+  </div>
+</Compare>
+
+## 基本の使い方
+
+```javascript
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+      observer.unobserve(entry.target); // 一度だけ実行
+    }
+  });
+}, {
+  threshold: 0.1, // 10%見えたら発火
+});
+
+document.querySelectorAll('.section').forEach(el => {
+  observer.observe(el);
+});
+```
+
+## オプション
+
+| オプション | 説明 |
+|----------|------|
+| `root` | 基準となる親要素（省略時はビューポート） |
+| `rootMargin` | 判定領域のマージン（`"0px 0px -100px 0px"` など） |
+| `threshold` | 交差率の閾値（0〜1 または配列） |
+
+```javascript
+const observer = new IntersectionObserver(callback, {
+  root: document.querySelector('.scroll-container'),
+  rootMargin: '0px 0px -80px 0px', // 下80pxを手前で発火
+  threshold: [0, 0.25, 0.5, 0.75, 1],
+});
+```
+
+## ライブデモ — スクロールで表示
+
+<Demo label="Intersection Observer でフェードイン">
+  <style>{`
+    .io-scroll-area {
+      height: 280px;
+      overflow-y: scroll;
+      border: 1px solid #dadce0;
+      border-radius: 8px;
+      padding: 16px;
+    }
+    .io-spacer { height: 80px; display: flex; align-items: center; justify-content: center; color: #5f6368; font-size: 0.875rem; }
+    .io-box {
+      margin-bottom: 12px;
+      padding: 16px;
+      border: 1px solid #dadce0;
+      border-radius: 8px;
+      background: #fff;
+      opacity: 0;
+      translate: 0 16px;
+      transition: opacity 0.4s ease, translate 0.4s ease;
+    }
+    .io-box.io-visible {
+      opacity: 1;
+      translate: 0 0;
+    }
+  `}</style>
+  <div class="io-scroll-area" id="io-root">
+    <div class="io-spacer">↓ 下にスクロールしてください</div>
+    <div class="io-box">📦 ボックス 1</div>
+    <div class="io-box">📦 ボックス 2</div>
+    <div class="io-box">📦 ボックス 3</div>
+    <div class="io-box">📦 ボックス 4</div>
+    <div class="io-box">📦 ボックス 5</div>
+  </div>
+  <script>{`
+    const root = document.getElementById('io-root');
+    const boxes = root.querySelectorAll('.io-box');
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('io-visible');
+        }
+      });
+    }, { root, threshold: 0.3 });
+    boxes.forEach(box => io.observe(box));
+  `}</script>
+</Demo>
+
+<PointBox type="tip" title="Scroll-driven Animations との使い分け">
+単純な「ビューポートに入ったらクラスを付ける」程度なら、CSS の Scroll-driven Animations + `view()` の方がシンプルです。ただし JavaScript でのロジック（APIコール、条件分岐）が必要な場合は IntersectionObserver が適しています。
+</PointBox>
+
+## 遅延読み込みへの応用
+
+```javascript
+const lazyImages = document.querySelectorAll('img[data-src]');
+const imgObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const img = entry.target;
+      img.src = img.dataset.src;
+      imgObserver.unobserve(img);
+    }
+  });
+}, { rootMargin: '200px' }); // 200px手前から読み込み開始
+
+lazyImages.forEach(img => imgObserver.observe(img));
+```
+
+## ブラウザ対応
+
+全ての主要ブラウザで対応済みです（IE 以外）。
+
+<RelatedTopics topics={[
+  { title: "Scroll-driven Animations", href: "/css/scroll-driven-animations", category: "css" }
+]} />

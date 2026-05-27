@@ -1,0 +1,94 @@
+---
+interface Props {
+  left: string;
+  right: string;
+  caption?: string;
+  leftBad?: boolean;
+}
+const { left, right, caption, leftBad = false } = Astro.props;
+---
+<figure class="compare">
+  <div class="compare__grid">
+    <div class="compare__side">
+      <div class={`compare__label ${leftBad ? 'compare__label--bad' : 'compare__label--neutral'}`}>
+        {leftBad ? '❌ ' : ''}{left}
+      </div>
+      <div class="compare__body">
+        <slot name="left" />
+      </div>
+    </div>
+    <div class="compare__side">
+      <div class="compare__label compare__label--good">✅ {right}</div>
+      <div class="compare__body">
+        <slot name="right" />
+      </div>
+    </div>
+  </div>
+  {caption && <figcaption class="compare__caption">{caption}</figcaption>}
+</figure>
+
+<style>
+  .compare {
+    margin: 32px 0;
+  }
+
+  .compare__grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  @media (max-width: 640px) {
+    .compare__grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .compare__side {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    border-radius: var(--md-sys-shape-large);
+    overflow: hidden;
+    border: 1px solid var(--md-sys-color-outline-variant);
+  }
+
+  .compare__label {
+    padding: 8px 16px;
+    font: var(--md-sys-typescale-label-large);
+    font-weight: 600;
+  }
+
+  .compare__label--neutral {
+    background: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .compare__label--bad {
+    background: #fce8e6;
+    color: #b3261e;
+  }
+
+  .compare__label--good {
+    background: #e6f4ea;
+    color: #137333;
+  }
+
+  .compare__body {
+    padding: 16px;
+    background: var(--md-sys-color-surface);
+    flex: 1;
+  }
+
+  .compare__body pre {
+    margin: 0;
+    font-size: 0.8125rem;
+  }
+
+  .compare__caption {
+    font: var(--md-sys-typescale-body-medium);
+    color: var(--md-sys-color-on-surface-variant);
+    text-align: center;
+    margin-top: 10px;
+  }
+</style>

@@ -1,0 +1,494 @@
+---
+title: "Anchor Positioning × Popover — 要素を基準にポップオーバーを表示"
+description: "CSS Anchor Positioning と Popover API を組み合わせて、ボタンの真下にドロップダウンを表示するテクニック。z-index管理・Escキー・画面端での自動反転をすべてブラウザに任せられる。"
+tags: ["anchor-positioning", "popover", "ドロップダウン"]
+publishedAt: "2024-05-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+
+## なぜ2つを組み合わせるのか
+
+**Popover だけ**では、「どのボタンの真下に出すか」を CSS で表現できません。  
+**Anchor Positioning だけ**では、`z-index` の管理・Esc キーで閉じる・外側クリックで閉じる、といった挙動を自前で実装しなければなりません。
+
+組み合わせると、それぞれの弱点を補えます。
+
+| 役割 | 担当 |
+|------|------|
+| 位置決め（どこに出すか） | Anchor Positioning |
+| レイヤー管理・開閉・Esc | Popover API |
+| 画面端での自動反転 | `position-try-fallbacks` |
+| 出現アニメーション | `@starting-style` |
+
+## HTML の書き方
+
+`anchor` 属性で「このポップオーバーは誰の近くに出るか」を宣言します。
+
+```html
+<button id="menu-btn" popovertarget="menu">
+  メニューを開く
+</button>
+
+<ul id="menu" popover anchor="menu-btn">
+  <li>プロフィール</li>
+  <li>設定</li>
+  <li>ログアウト</li>
+</ul>
+```
+
+`anchor="menu-btn"` は `position-anchor: --xxx` の HTML 版です。`id` を直接参照できるため CSS 側で `anchor-name` を定義せずに済みます。
+
+## CSS の書き方
+
+```css
+#menu {
+  /* ① ブラウザ管理の top layer に出るので position: absolute でよい */
+  position: absolute;
+  margin: 0;
+
+  /* ② アンカー（ボタン）の下端・左端に揃える */
+  top: anchor(bottom);
+  left: anchor(left);
+  margin-top: 6px;
+}
+```
+
+<PointBox type="tip" title="top layer の中では position: absolute がビューポート基準">
+`popover` 要素は top layer に昇格するため、通常の `position: absolute` はビューポートを基準にします。`anchor()` 関数がボタンの座標を解決してくれるので、スクロール量の加算は不要です。
+</PointBox>
+
+## CSS アプローチ（anchor-name を使う場合）
+
+HTML の `anchor` 属性を使わず、CSS だけで紐付けることもできます。複数ボタンから1つのポップオーバーを再利用するケースでは JavaScript と組み合わせてこちらを選びます。
+
+```css
+.trigger {
+  anchor-name: --my-trigger;
+}
+
+#popup {
+  position: absolute;
+  position-anchor: --my-trigger;
+  top: anchor(bottom);
+  left: anchor(left);
+}
+```
+
+## position-try-fallbacks — 画面端で自動反転
+
+ボタンが画面の下部にある場合、ポップオーバーが画面外にはみ出します。`position-try-fallbacks` でフォールバック配置を定義すると、収まらないとき自動で切り替わります。
+
+```css
+#menu {
+  position: absolute;
+  top: anchor(bottom);       /* 通常: ボタンの下 */
+  left: anchor(left);
+  margin-top: 6px;
+
+  position-try-fallbacks: --above, --right, --left;
+}
+
+/* ボタンの上に出す */
+@position-try --above {
+  top: auto;
+  bottom: anchor(top);
+  margin-top: 0;
+  margin-bottom: 6px;
+}
+
+/* ボタンの右に出す */
+@position-try --right {
+  top: anchor(top);
+  left: anchor(right);
+  margin-top: 0;
+  margin-left: 6px;
+}
+
+/* ボタンの左に出す */
+@position-try --left {
+  top: anchor(top);
+  right: anchor(left);
+  left: auto;
+  margin-top: 0;
+  margin-right: 6px;
+}
+```
+
+## @starting-style でアニメーションを付ける
+
+```css
+#menu {
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity    0.2s ease,
+    translate  0.2s ease,
+    display    0.2s allow-discrete,
+    overlay    0.2s allow-discrete;
+
+  /* 閉じるとき */
+  &:not(:popover-open) {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+
+  /* 開くとき（出現直前の初期状態） */
+  @starting-style {
+    &:popover-open {
+      opacity: 0;
+      translate: 0 -6px;
+    }
+  }
+}
+```
+
+## ライブデモ
+
+<Demo label="基本 — ボタンの真下にドロップダウンメニュー">
+  <style>{`
+    .apv-area {
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+      min-height: 200px;
+      align-items: flex-start;
+    }
+    .apv-trigger {
+      anchor-name: --apv-menu-anchor;
+      padding: 9px 18px;
+      border-radius: 8px;
+      border: 1px solid #dadce0;
+      background: #fff;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    #apv-menu {
+      position: absolute;
+      position-anchor: --apv-menu-anchor;
+      top: anchor(bottom);
+      left: anchor(left);
+      margin: 6px 0 0;
+
+      border: 1px solid #dadce0;
+      border-radius: 10px;
+      padding: 6px;
+      background: #fff;
+      box-shadow: 0 4px 20px rgb(0 0 0 / .12);
+      min-width: 160px;
+      list-style: none;
+
+      opacity: 1;
+      translate: 0 0;
+      transition:
+        opacity   0.18s ease,
+        translate 0.18s ease,
+        display   0.18s allow-discrete,
+        overlay   0.18s allow-discrete;
+
+      &:not(:popover-open) {
+        opacity: 0;
+        translate: 0 -6px;
+      }
+
+      @starting-style {
+        &:popover-open {
+          opacity: 0;
+          translate: 0 -6px;
+        }
+      }
+    }
+    .apv-menu-item {
+      display: block;
+      width: 100%;
+      padding: 8px 12px;
+      border: none;
+      background: none;
+      border-radius: 6px;
+      text-align: left;
+      font-size: 0.875rem;
+      cursor: pointer;
+      &:hover { background: #f1f3f4; }
+    }
+  `}</style>
+  <div class="apv-area">
+    <button class="apv-trigger" popovertarget="apv-menu">
+      アカウント ▾
+    </button>
+    <ul id="apv-menu" popover>
+      <li><button class="apv-menu-item" popovertarget="apv-menu" popovertargetaction="hide">👤 プロフィール</button></li>
+      <li><button class="apv-menu-item" popovertarget="apv-menu" popovertargetaction="hide">⚙️ 設定</button></li>
+      <li><button class="apv-menu-item" popovertarget="apv-menu" popovertargetaction="hide">🚪 ログアウト</button></li>
+    </ul>
+  </div>
+</Demo>
+
+<Demo label="position-try-fallbacks — 画面端で自動反転">
+  <style>{`
+    .apv2-stage {
+      border: 2px dashed #bdc1c6;
+      border-radius: 12px;
+      padding: 12px;
+      min-height: 260px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto 1fr auto;
+      gap: 8px;
+      align-items: start;
+      position: relative;
+    }
+    .apv2-stage-label {
+      grid-column: span 2;
+      font-size: 0.75rem;
+      color: #5f6368;
+      text-align: center;
+    }
+    .apv2-btn {
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid #dadce0;
+      background: #fff;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      justify-self: start;
+    }
+    .apv2-btn-br {
+      justify-self: end;
+      align-self: end;
+      grid-column: 2;
+    }
+
+    .apv2-btn-tl { anchor-name: --apv2-tl; }
+    .apv2-btn-tr { anchor-name: --apv2-tr; }
+    .apv2-btn-bl { anchor-name: --apv2-bl; }
+    .apv2-btn-br { anchor-name: --apv2-br; }
+
+    .apv2-popup {
+      position: absolute;
+      margin: 0;
+      border: 1px solid #dadce0;
+      border-radius: 8px;
+      padding: 8px 12px;
+      background: #1a73e8;
+      color: #fff;
+      font-size: 0.8rem;
+      font-weight: 600;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgb(0 0 0 / .15);
+
+      opacity: 1;
+      translate: 0 0;
+      transition:
+        opacity   0.15s,
+        translate 0.15s,
+        display   0.15s allow-discrete,
+        overlay   0.15s allow-discrete;
+      &:not(:popover-open) { opacity: 0; }
+      @starting-style { &:popover-open { opacity: 0; } }
+    }
+
+    /* 左上ボタン → 下優先, 右, 下 */
+    #apv2-p-tl {
+      position-anchor: --apv2-tl;
+      top: anchor(bottom); left: anchor(left);
+      margin-top: 6px;
+      position-try-fallbacks: --apv2-right;
+    }
+    /* 右上ボタン → 下優先, 左 */
+    #apv2-p-tr {
+      position-anchor: --apv2-tr;
+      top: anchor(bottom); left: anchor(left);
+      margin-top: 6px;
+      position-try-fallbacks: --apv2-left;
+    }
+    /* 左下ボタン → 上優先 */
+    #apv2-p-bl {
+      position-anchor: --apv2-bl;
+      top: anchor(bottom); left: anchor(left);
+      margin-top: 6px;
+      position-try-fallbacks: --apv2-above;
+    }
+    /* 右下ボタン → 上優先, 左 */
+    #apv2-p-br {
+      position-anchor: --apv2-br;
+      top: anchor(bottom); left: anchor(left);
+      margin-top: 6px;
+      position-try-fallbacks: --apv2-above-left;
+    }
+
+    @position-try --apv2-above {
+      top: auto; bottom: anchor(top);
+      left: anchor(left);
+      margin-top: 0; margin-bottom: 6px;
+    }
+    @position-try --apv2-above-left {
+      top: auto; bottom: anchor(top);
+      left: auto; right: anchor(right);
+      margin-top: 0; margin-bottom: 6px;
+    }
+    @position-try --apv2-right {
+      top: anchor(top); left: anchor(right);
+      margin-top: 0; margin-left: 6px;
+    }
+    @position-try --apv2-left {
+      top: anchor(top); right: anchor(left);
+      left: auto;
+      margin-top: 0; margin-right: 6px;
+    }
+  `}</style>
+  <p style="font-size:0.8rem;color:#5f6368;margin-bottom:8px">4隅のボタンを押すと、ポップオーバーが画面内に収まる方向に自動反転します</p>
+  <div class="apv2-stage">
+    <div class="apv2-stage-label">↖ 左上 / 右上 ↗</div>
+    <button class="apv2-btn apv2-btn-tl" popovertarget="apv2-p-tl">左上のボタン</button>
+    <button class="apv2-btn apv2-btn-tr" style="justify-self:end" popovertarget="apv2-p-tr">右上のボタン</button>
+    <button class="apv2-btn apv2-btn-bl" popovertarget="apv2-p-bl">左下のボタン</button>
+    <button class="apv2-btn apv2-btn-br" popovertarget="apv2-p-br">右下のボタン</button>
+    <div class="apv2-stage-label">↙ 左下 / 右下 ↘</div>
+  </div>
+
+  <div id="apv2-p-tl" popover class="apv2-popup">左上 → 下に表示</div>
+  <div id="apv2-p-tr" popover class="apv2-popup">右上 → 左寄せで表示</div>
+  <div id="apv2-p-bl" popover class="apv2-popup">左下 → 上に反転</div>
+  <div id="apv2-p-br" popover class="apv2-popup">右下 → 上・左に反転</div>
+</Demo>
+
+<Demo label="ツールバー — 各ボタンに個別のツールチップ">
+  <style>{`
+    .apv3-bar {
+      display: inline-flex;
+      gap: 2px;
+      padding: 6px;
+      background: #f1f3f4;
+      border-radius: 10px;
+    }
+    .apv3-icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      font-size: 1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      &:hover { background: #e8eaed; }
+    }
+    .apv3-icon-btn:nth-child(1) { anchor-name: --apv3-b; }
+    .apv3-icon-btn:nth-child(2) { anchor-name: --apv3-i; }
+    .apv3-icon-btn:nth-child(3) { anchor-name: --apv3-u; }
+    .apv3-icon-btn:nth-child(4) { anchor-name: --apv3-link; }
+    .apv3-icon-btn:nth-child(5) { anchor-name: --apv3-img; }
+
+    .apv3-tip {
+      position: absolute;
+      background: #202124;
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 6px;
+      white-space: nowrap;
+      pointer-events: none;
+      margin-top: 6px;
+      border: none;
+
+      opacity: 1;
+      transition:
+        opacity 0.12s,
+        display 0.12s allow-discrete,
+        overlay 0.12s allow-discrete;
+      &:not(:popover-open) { opacity: 0; }
+      @starting-style { &:popover-open { opacity: 0; } }
+    }
+
+    #apv3-t-b    { position-anchor: --apv3-b;    top: anchor(bottom); left: anchor(center); translate: -50% 0; }
+    #apv3-t-i    { position-anchor: --apv3-i;    top: anchor(bottom); left: anchor(center); translate: -50% 0; }
+    #apv3-t-u    { position-anchor: --apv3-u;    top: anchor(bottom); left: anchor(center); translate: -50% 0; }
+    #apv3-t-link { position-anchor: --apv3-link; top: anchor(bottom); left: anchor(center); translate: -50% 0; }
+    #apv3-t-img  { position-anchor: --apv3-img;  top: anchor(bottom); left: anchor(center); translate: -50% 0; }
+
+    .apv3-wrap {
+      padding: 20px;
+      min-height: 80px;
+    }
+  `}</style>
+  <div class="apv3-wrap">
+    <div class="apv3-bar">
+      <button class="apv3-icon-btn" popovertarget="apv3-t-b" popovertargetaction="toggle">𝐁</button>
+      <button class="apv3-icon-btn" popovertarget="apv3-t-i" popovertargetaction="toggle">𝘐</button>
+      <button class="apv3-icon-btn" popovertarget="apv3-t-u" popovertargetaction="toggle">U̲</button>
+      <button class="apv3-icon-btn" popovertarget="apv3-t-link" popovertargetaction="toggle">🔗</button>
+      <button class="apv3-icon-btn" popovertarget="apv3-t-img" popovertargetaction="toggle">🖼</button>
+    </div>
+  </div>
+  <div id="apv3-t-b"    popover="manual" class="apv3-tip">太字（Bold）</div>
+  <div id="apv3-t-i"    popover="manual" class="apv3-tip">斜体（Italic）</div>
+  <div id="apv3-t-u"    popover="manual" class="apv3-tip">下線（Underline）</div>
+  <div id="apv3-t-link" popover="manual" class="apv3-tip">リンクを挿入</div>
+  <div id="apv3-t-img"  popover="manual" class="apv3-tip">画像を挿入</div>
+  <script>{`
+    /* hover でツールチップを表示 */
+    document.querySelectorAll('.apv3-icon-btn').forEach(btn => {
+      const tipId = btn.getAttribute('popovertarget');
+      const tip = document.getElementById(tipId);
+      let timer;
+      btn.addEventListener('mouseenter', () => {
+        timer = setTimeout(() => tip.showPopover(), 300);
+      });
+      btn.addEventListener('mouseleave', () => {
+        clearTimeout(timer);
+        tip.hidePopover();
+      });
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        tip.hidePopover();
+      });
+    });
+  `}</script>
+</Demo>
+
+## @starting-style なしで書くと
+
+`@starting-style` が未対応のブラウザでは、開くときアニメーションが付きません。その場合は JavaScript で開いた直後にクラスを付ける従来の方法にフォールバックします。
+
+```javascript
+popup.addEventListener('toggle', ({ newState }) => {
+  if (newState === 'open') {
+    // @starting-style 非対応のフォールバック
+    popup.classList.add('is-entering');
+    requestAnimationFrame(() => popup.classList.remove('is-entering'));
+  }
+});
+```
+
+## JavaScript での動的アンカー切り替え
+
+複数のトリガーから同じポップオーバーを再利用する場合は、CSS の `anchor-name` を JavaScript で切り替えます。
+
+```javascript
+const popup = document.getElementById('popup');
+
+buttons.forEach(btn => {
+  btn.addEventListener('click', () => {
+    // クリックしたボタンのアンカー名をポップオーバーに適用
+    popup.style.positionAnchor = btn.dataset.anchor;
+    popup.showPopover();
+  });
+});
+```
+
+```css
+[data-anchor="--btn-a"] { anchor-name: --btn-a; }
+[data-anchor="--btn-b"] { anchor-name: --btn-b; }
+```
+
+<PointBox type="info" title="ブラウザ対応">
+CSS Anchor Positioning は Chrome 125+、Safari 26 Beta（2025年時点）、Firefox は未対応です。Popover API は Chrome 114+、Safari 17+、Firefox 125+ で対応済みです。`@supports (anchor-name: --x)` でアンカーポジショニングの対応を検出し、非対応環境では JavaScript の座標計算にフォールバックします。
+</PointBox>

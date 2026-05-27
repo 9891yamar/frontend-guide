@@ -1,0 +1,298 @@
+---
+title: "ダークモード — prefers-color-scheme と light-dark()"
+description: "OSのカラースキーム設定に応じてスタイルを切り替えるprefers-color-schemeメディアクエリと、1行で明暗を切り替えられるlight-dark()関数の使い方。"
+category: "css"
+tags: ["dark-mode", "prefers-color-scheme", "light-dark", "カラースキーム"]
+publishedAt: "2019-07-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+
+## ダークモード対応の手段
+
+CSS でダークモードに対応する方法は主に 3 つあります。
+
+| 手段 | 用途 |
+|------|------|
+| `prefers-color-scheme` | OS の設定を検知するメディアクエリ |
+| `color-scheme` プロパティ | ブラウザ組み込み UI（スクロールバー・フォームなど）のスキーム指定 |
+| `light-dark()` 関数 | CSS 変数と組み合わせてライト/ダーク値を 1 行で切り替え |
+
+## prefers-color-scheme
+
+```css
+/* ライトモード（デフォルト） */
+body {
+  background: #fff;
+  color: #202124;
+}
+
+/* ダークモード — OS がダークを要求したとき */
+@media (prefers-color-scheme: dark) {
+  body {
+    background: #202124;
+    color: #e8eaed;
+  }
+}
+```
+
+`prefers-color-scheme: light` は明示的に書く必要はほとんどなく、デフォルトスタイルがライトになります。
+
+## color-scheme プロパティ
+
+```css
+:root {
+  color-scheme: light dark; /* 両方に対応していると宣言 */
+}
+```
+
+これを指定するとブラウザが組み込み UI（スクロールバー・チェックボックス・select など）をダークスキームに合わせて描画します。`meta` タグでも設定できます。
+
+```html
+<meta name="color-scheme" content="light dark" />
+```
+
+## light-dark() 関数
+
+`color-scheme` が設定されているとき、`light-dark(ライト値, ダーク値)` で条件分岐なしにカラーを記述できます。
+
+```css
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #1e1e2e);
+  --text: light-dark(#202124, #cdd6f4);
+  --surface: light-dark(#f1f3f4, #313244);
+  --accent: light-dark(#1a73e8, #89b4fa);
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+```
+
+`@media (prefers-color-scheme: dark)` ブロックが不要になり、カラーパレットの定義が 1 箇所にまとまります。
+
+## ライブデモ
+
+<Demo label="light-dark() を使ったカラーパレット切り替え">
+  <style>{`
+    .dm-root {
+      color-scheme: light dark;
+    }
+
+    .dm-wrapper {
+      font-family: system-ui, sans-serif;
+    }
+
+    .dm-controls {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .dm-btn {
+      padding: 7px 16px;
+      border-radius: 20px;
+      border: 2px solid #dadce0;
+      background: #fff;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .dm-btn.active {
+      background: #202124;
+      border-color: #202124;
+      color: #fff;
+    }
+    .dm-btn.active.light-active {
+      background: #1a73e8;
+      border-color: #1a73e8;
+      color: #fff;
+    }
+
+    /* ライトテーマ */
+    .dm-card[data-theme="light"] {
+      --dm-bg: #ffffff;
+      --dm-surface: #f1f3f4;
+      --dm-text: #202124;
+      --dm-sub: #5f6368;
+      --dm-accent: #1a73e8;
+      --dm-border: #dadce0;
+    }
+    /* ダークテーマ */
+    .dm-card[data-theme="dark"] {
+      --dm-bg: #1e1e2e;
+      --dm-surface: #313244;
+      --dm-text: #cdd6f4;
+      --dm-sub: #a6adc8;
+      --dm-accent: #89b4fa;
+      --dm-border: #45475a;
+    }
+
+    .dm-card {
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--dm-border);
+      background: var(--dm-bg);
+      transition: background 0.3s, color 0.3s, border-color 0.3s;
+    }
+    .dm-card-header {
+      background: var(--dm-surface);
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--dm-border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dm-card-title {
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--dm-text);
+      transition: color 0.3s;
+    }
+    .dm-dot { width: 10px; height: 10px; border-radius: 50%; }
+    .dm-body { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .dm-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--dm-surface);
+      border: 1px solid var(--dm-border);
+      transition: background 0.3s, border-color 0.3s;
+    }
+    .dm-row-label { font-size: 0.8rem; font-weight: 600; color: var(--dm-text); transition: color 0.3s; }
+    .dm-row-sub { font-size: 0.75rem; color: var(--dm-sub); transition: color 0.3s; }
+    .dm-pill {
+      padding: 3px 12px;
+      border-radius: 9999px;
+      background: var(--dm-accent);
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 700;
+      transition: background 0.3s;
+    }
+    .dm-code {
+      font-family: monospace;
+      font-size: 0.72rem;
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: 6px;
+      background: #f1f3f4;
+      color: #3c4043;
+    }
+  `}</style>
+  <div class="dm-wrapper">
+    <div class="dm-controls">
+      <button class="dm-btn light-active active" id="dm-light-btn">☀️ ライト</button>
+      <button class="dm-btn" id="dm-dark-btn">🌙 ダーク</button>
+    </div>
+    <div class="dm-card" id="dm-card" data-theme="light">
+      <div class="dm-card-header">
+        <div class="dm-dot" style="background:#ef4444"></div>
+        <div class="dm-dot" style="background:#f59e0b"></div>
+        <div class="dm-dot" style="background:#22c55e"></div>
+        <span class="dm-card-title">アプリケーション</span>
+      </div>
+      <div class="dm-body">
+        <div class="dm-row">
+          <div>
+            <div class="dm-row-label">受信トレイ</div>
+            <div class="dm-row-sub">--dm-text / --dm-surface</div>
+          </div>
+          <span class="dm-pill">12</span>
+        </div>
+        <div class="dm-row">
+          <div>
+            <div class="dm-row-label">送信済み</div>
+            <div class="dm-row-sub">--dm-accent で強調</div>
+          </div>
+          <span class="dm-pill">3</span>
+        </div>
+        <div class="dm-row">
+          <div>
+            <div class="dm-row-label">下書き</div>
+            <div class="dm-row-sub">transition: 0.3s で滑らか</div>
+          </div>
+          <span class="dm-pill">1</span>
+        </div>
+      </div>
+    </div>
+    <div class="dm-code" id="dm-code">data-theme="light" → --dm-bg: #ffffff, --dm-accent: #1a73e8</div>
+  </div>
+  <script>{`
+    const card = document.getElementById('dm-card');
+    const lightBtn = document.getElementById('dm-light-btn');
+    const darkBtn = document.getElementById('dm-dark-btn');
+    const codeEl = document.getElementById('dm-code');
+
+    lightBtn.addEventListener('click', () => {
+      card.dataset.theme = 'light';
+      lightBtn.classList.add('active', 'light-active');
+      darkBtn.classList.remove('active', 'light-active');
+      codeEl.textContent = 'data-theme="light" → --dm-bg: #ffffff, --dm-accent: #1a73e8';
+    });
+    darkBtn.addEventListener('click', () => {
+      card.dataset.theme = 'dark';
+      darkBtn.classList.add('active');
+      lightBtn.classList.remove('active', 'light-active');
+      codeEl.textContent = 'data-theme="dark" → --dm-bg: #1e1e2e, --dm-accent: #89b4fa';
+    });
+  `}</script>
+</Demo>
+
+## CSS 変数で一元管理する設計
+
+```css
+:root {
+  color-scheme: light dark;
+
+  /* light-dark() でライト/ダーク値を 1 変数に収める */
+  --color-bg:      light-dark(#ffffff, #1e1e2e);
+  --color-surface: light-dark(#f1f3f4, #313244);
+  --color-text:    light-dark(#202124, #cdd6f4);
+  --color-muted:   light-dark(#5f6368, #a6adc8);
+  --color-accent:  light-dark(#1a73e8, #89b4fa);
+  --color-border:  light-dark(#dadce0, #45475a);
+}
+
+/* コンポーネントは変数を参照するだけ */
+.card {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+}
+```
+
+## JS でテーマを切り替える
+
+ユーザーが手動でテーマを切り替えられるトグルボタンを実装する場合は、`data-theme` 属性と CSS カスタムプロパティを組み合わせます。
+
+```javascript
+const root = document.documentElement;
+
+function setTheme(theme) {
+  root.setAttribute('data-theme', theme);
+  localStorage.setItem('theme', theme);
+}
+
+// OS の設定をデフォルトに、ローカルストレージが優先
+const saved = localStorage.getItem('theme');
+const preferred = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+setTheme(saved ?? preferred);
+```
+
+```css
+:root[data-theme="light"] { --color-bg: #fff; --color-text: #202124; }
+:root[data-theme="dark"]  { --color-bg: #1e1e2e; --color-text: #cdd6f4; }
+```
+
+<PointBox type="tip" title="light-dark() のブラウザ対応">
+`light-dark()` は Chrome 123+、Safari 17.5+、Firefox 120+ で対応済みです。対応外ブラウザを考慮する場合は `@media (prefers-color-scheme: dark)` ブロックをフォールバックとして併用します。
+</PointBox>
+
+<PointBox type="info" title="color-scheme を忘れずに">
+`light-dark()` を使うには `:root { color-scheme: light dark; }` の宣言が必要です。これがないとブラウザはどちらのスキームを使うか判断できず、`light-dark()` が機能しません。
+</PointBox>

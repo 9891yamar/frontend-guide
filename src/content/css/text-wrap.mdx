@@ -1,0 +1,155 @@
+---
+title: "text-wrap: balance / pretty"
+description: "見出しや本文の行末のばらつきをブラウザが自動で調整するCSSプロパティ。「1文字だけ次の行に残る」ようなテキストの折り返しをJavaScriptなしで改善できる。"
+category: "css"
+tags: ["text-wrap", "タイポグラフィ", "CSS"]
+publishedAt: "2024-03-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+
+## text-wrap とは
+
+`text-wrap` は、テキストの折り返し方をブラウザに最適化させるプロパティです。
+
+見出しの末尾に 1〜2 文字だけが取り残される「孤立語」や、行ごとに長さがばらつく見出しは、これまで `<br>` タグや JavaScript で手動調整するしかありませんでした。`text-wrap: balance` を指定するだけで、ブラウザが行の長さを均等に整えてくれます。
+
+## 2つの値
+
+### balance — 各行の長さを均等に
+
+```css
+h1, h2, h3 {
+  text-wrap: balance;
+}
+```
+
+各行の幅ができるだけ均等になるよう、ブラウザが折り返し位置を調整します。見出しに使うと見栄えが整います。
+
+**制限:** テキストが長すぎると計算コストが高くなるため、ブラウザは通常 6 行以内のテキストにのみ適用します。本文ブロックには向いていません。
+
+### pretty — 孤立語（ぶら下がり）を防ぐ
+
+```css
+p {
+  text-wrap: pretty;
+}
+```
+
+最終行に 1 語だけが残る「orphan」を防ぐよう、折り返し位置を調整します。`balance` より軽量で、長い本文ブロックに使えます。
+
+### その他の値
+
+| 値 | 動作 |
+|----|------|
+| `wrap`（デフォルト）| 従来の折り返し挙動 |
+| `nowrap` | 折り返さない |
+| `balance` | 各行の長さを均等化（6行以内推奨） |
+| `pretty` | 孤立語を防ぐ最適化 |
+| `stable` | 編集中も折り返しが変わらない |
+
+## ライブデモ
+
+<Demo label="text-wrap: balance の効果">
+  <style>{`
+    .tw-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .tw-col {
+      background: #f1f3f4;
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .tw-col-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      font-family: monospace;
+      color: #5f6368;
+      margin-bottom: 8px;
+    }
+    .tw-heading-normal {
+      font-size: 1.1rem;
+      font-weight: 700;
+      line-height: 1.3;
+      text-wrap: wrap;
+    }
+    .tw-heading-balanced {
+      font-size: 1.1rem;
+      font-weight: 700;
+      line-height: 1.3;
+      text-wrap: balance;
+    }
+    .tw-highlight {
+      display: inline;
+      background: #fef7e0;
+      border-radius: 3px;
+    }
+  `}</style>
+  <div class="tw-split">
+    <div class="tw-col">
+      <div class="tw-col-label">text-wrap: wrap（デフォルト）</div>
+      <div class="tw-heading-normal">モダン CSS で実現する新しいレスポンシブデザインの考え方</div>
+    </div>
+    <div class="tw-col">
+      <div class="tw-col-label">text-wrap: balance</div>
+      <div class="tw-heading-balanced">モダン CSS で実現する新しいレスポンシブデザインの考え方</div>
+    </div>
+  </div>
+</Demo>
+
+<Demo label="コンテナ幅を変えて balance の効果を確認">
+  <style>{`
+    .tw-resize {
+      resize: horizontal;
+      overflow: auto;
+      border: 2px dashed #bdc1c6;
+      border-radius: 8px;
+      padding: 20px;
+      min-width: 180px;
+      max-width: 100%;
+    }
+    .tw-card-heading {
+      font-size: 1rem;
+      font-weight: 700;
+      line-height: 1.35;
+      text-wrap: balance;
+      margin-bottom: 6px;
+      color: #202124;
+    }
+    .tw-card-body {
+      font-size: 0.8rem;
+      color: #5f6368;
+      text-wrap: pretty;
+    }
+  `}</style>
+  <p style="font-size:0.875rem;color:#5f6368;margin-bottom:8px">↔ 右端をドラッグしてコンテナ幅を変えてみてください</p>
+  <div class="tw-resize">
+    <div class="tw-card-heading">コンテナに合わせて折り返しが自動で最適化されます</div>
+    <p class="tw-card-body">本文には text-wrap: pretty を指定しています。最終行に孤立した単語が残らないよう、ブラウザが折り返し位置を調整します。</p>
+  </div>
+</Demo>
+
+## 使い分けの指針
+
+```css
+/* 見出し・キャッチコピーに balance */
+h1, h2, h3, .hero-title {
+  text-wrap: balance;
+}
+
+/* 本文・説明文に pretty */
+p, li, blockquote {
+  text-wrap: pretty;
+}
+```
+
+<PointBox type="warn" title="balance はパフォーマンスに注意">
+`text-wrap: balance` は行数が多いと計算コストがかかります。`h1`〜`h3` やカードのタイトルなど、短いテキストに限定して使うのが安全です。ページ全体の `p` に適用するのは避けます。
+</PointBox>
+
+<PointBox type="info" title="ブラウザ対応">
+`text-wrap: balance` は Chrome 114+、Safari 17.4+、Firefox 121+ で対応済みです。`text-wrap: pretty` は Chrome 117+、Safari 18+、Firefox 130+ が必要です。
+</PointBox>

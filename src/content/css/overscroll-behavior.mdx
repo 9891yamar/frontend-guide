@@ -1,0 +1,188 @@
+---
+title: "overscroll-behavior"
+description: "スクロールが端に達したときに親要素へ伝播（スクロールチェーン）するかどうかをCSSで制御するプロパティ。モーダルやドロワー内のスクロールで背景が動く問題を1行で解決できる。"
+category: "css"
+tags: ["overscroll-behavior", "スクロール", "UX"]
+publishedAt: "2022-09-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+
+## overscroll-behavior とは
+
+`overscroll-behavior` は、スクロール可能な要素の端まで到達したときに、スクロールが親要素へ伝わる（スクロールチェーン）かどうかを制御するプロパティです。
+
+モーダルやドロワーの内側でスクロールすると、端に達した瞬間にページ全体がスクロールしてしまう問題はよく知られています。従来は JavaScript でタッチイベントを `preventDefault()` するなどして対応していましたが、`overscroll-behavior: contain` を 1 行追加するだけで解決できます。
+
+## 値の一覧
+
+| 値 | 動作 |
+|----|------|
+| `auto`（デフォルト）| スクロールチェーンが発生する |
+| `contain` | チェーンを防ぐ。ゴムバンド効果（バウンス）は維持 |
+| `none` | チェーンを防ぐ。ゴムバンド効果も無効化 |
+
+`contain` と `none` の違いはバウンスアニメーション（iOS Safari のゴムバンドスクロール）を残すかどうかです。モーダル内では `contain` が自然な挙動になります。
+
+## 基本の書き方
+
+```css
+.modal-body {
+  overflow-y: auto;
+  overscroll-behavior: contain; /* これだけでOK */
+}
+```
+
+## 縦横を個別に指定
+
+`overscroll-behavior-x` と `overscroll-behavior-y` で軸ごとに設定できます。
+
+```css
+/* 横カルーセル — 横は独立、縦は通常通り */
+.carousel {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+```
+
+## pull-to-refresh を無効化
+
+モバイルの「引っ張って更新（Pull to Refresh）」も `overscroll-behavior-y: none` で無効化できます。ネイティブアプリのような体験を実装する場合に使います。
+
+```css
+body {
+  overscroll-behavior-y: none;
+}
+```
+
+## ライブデモ
+
+<Demo label="モーダル内スクロールでページが動かない">
+  <style>{`
+    .osb-page {
+      height: 200px;
+      overflow-y: auto;
+      background: #f1f3f4;
+      border-radius: 8px;
+      padding: 12px;
+      position: relative;
+      border: 2px solid #dadce0;
+    }
+    .osb-page-content {
+      height: 600px;
+      background: repeating-linear-gradient(
+        180deg,
+        transparent 0px,
+        transparent 38px,
+        #dadce0 38px,
+        #dadce0 40px
+      );
+      border-radius: 4px;
+      padding: 8px;
+      font-size: 0.75rem;
+      color: #5f6368;
+    }
+    .osb-modal-trigger {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      padding: 6px 14px;
+      border-radius: 6px;
+      border: none;
+      background: #1a73e8;
+      color: #fff;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      z-index: 10;
+    }
+    .osb-modal {
+      display: none;
+      position: absolute;
+      inset: 20px;
+      background: #fff;
+      border-radius: 12px;
+      border: 1px solid #dadce0;
+      box-shadow: 0 8px 32px rgb(0 0 0 / .16);
+      z-index: 20;
+      flex-direction: column;
+    }
+    .osb-modal.open {
+      display: flex;
+    }
+    .osb-modal__header {
+      padding: 12px 16px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      border-bottom: 1px solid #dadce0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .osb-modal__close {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 1rem;
+      color: #5f6368;
+      padding: 0;
+    }
+    .osb-modal__body {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 12px 16px;
+      flex: 1;
+    }
+    .osb-modal__body p {
+      font-size: 0.8rem;
+      color: #5f6368;
+      line-height: 1.6;
+      margin-bottom: 8px;
+    }
+    .osb-info {
+      font-size: 0.75rem;
+      color: #34a853;
+      font-weight: 600;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+  `}</style>
+  <p style="font-size:0.8rem;color:#5f6368;margin-bottom:8px">グレーの領域がスクロール可能なページです。「モーダルを開く」でモーダル内をスクロールしても、背景が動きません。</p>
+  <div class="osb-page" id="osb-page">
+    <button class="osb-modal-trigger" id="osb-open">モーダルを開く</button>
+    <div class="osb-page-content">ページコンテンツ（スクロール可能）</div>
+    <div class="osb-modal" id="osb-modal">
+      <div class="osb-modal__header">
+        モーダル
+        <button class="osb-modal__close" id="osb-close">✕</button>
+      </div>
+      <div class="osb-modal__body">
+        <div class="osb-info">✅ overscroll-behavior: contain</div>
+        <p>このモーダル内でスクロールしても、背景（ページ）は動きません。</p>
+        <p>CSS 1 行で実現しています。JavaScript のタッチイベント制御は不要です。</p>
+        <p>長いコンテンツ ... 続く</p>
+        <p>長いコンテンツ ... 続く</p>
+        <p>長いコンテンツ ... 続く</p>
+        <p>長いコンテンツ ... 続く</p>
+        <p>長いコンテンツ ... 続く</p>
+        <p>長いコンテンツ ... 続く</p>
+        <p>ここが末尾です。</p>
+      </div>
+    </div>
+  </div>
+  <script>{`
+    document.getElementById('osb-open').addEventListener('click', () => {
+      document.getElementById('osb-modal').classList.add('open');
+    });
+    document.getElementById('osb-close').addEventListener('click', () => {
+      document.getElementById('osb-modal').classList.remove('open');
+    });
+  `}</script>
+</Demo>
+
+<PointBox type="info" title="ブラウザ対応">
+Chrome 63+、Safari 16+、Firefox 59+ で対応済みです。
+</PointBox>

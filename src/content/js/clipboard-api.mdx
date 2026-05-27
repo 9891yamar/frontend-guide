@@ -1,0 +1,286 @@
+---
+title: "Clipboard API — クリップボードの読み書き"
+description: "navigator.clipboard.writeText()/readText()でクリップボードにテキストをコピー・読み込みする非同期API。「コピー」ボタンの実装から画像のコピペまで対応できる。"
+category: "js"
+tags: ["Clipboard API", "Web API", "UX"]
+publishedAt: "2021-03-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+
+## Clipboard API とは
+
+`navigator.clipboard` は非同期でクリップボードにアクセスできる API です。古い `document.execCommand('copy')` の後継として、より安全で Promise ベースの操作を提供します。
+
+HTTPS（またはローカルホスト）環境でのみ動作し、読み取りにはユーザーのパーミッション許可が必要です。
+
+## テキストのコピー
+
+```javascript
+async function copyToClipboard(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    console.log('コピーしました');
+  } catch (err) {
+    console.error('コピーに失敗しました:', err);
+  }
+}
+
+// ボタンのクリックでコピー
+button.addEventListener('click', () => {
+  copyToClipboard(document.getElementById('code').textContent);
+});
+```
+
+## テキストの読み取り
+
+```javascript
+async function readFromClipboard() {
+  try {
+    const text = await navigator.clipboard.readText();
+    // パーミッションダイアログが表示される場合がある
+    console.log('クリップボードの内容:', text);
+  } catch (err) {
+    if (err.name === 'NotAllowedError') {
+      console.log('パーミッションが拒否されました');
+    }
+  }
+}
+```
+
+`readText()` はユーザーが「許可」するまでパーミッションダイアログを表示します。ユーザーのジェスチャー（クリックなど）の中で呼ぶ必要があります。
+
+## ライブデモ
+
+<Demo label="「コードをコピー」ボタンの実装">
+  <style>{`
+    .clip-wrapper { font-family: system-ui, sans-serif; }
+    .clip-code-block {
+      position: relative;
+      background: #202124;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .clip-code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      background: #3c4043;
+      font-size: 0.75rem;
+      color: #9aa0a6;
+      font-family: monospace;
+    }
+    .clip-copy-btn {
+      padding: 4px 12px;
+      border-radius: 6px;
+      border: 1px solid #5f6368;
+      background: transparent;
+      color: #9aa0a6;
+      font-size: 0.72rem;
+      font-family: monospace;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .clip-copy-btn:hover { background: #5f6368; color: #fff; }
+    .clip-copy-btn.copied {
+      border-color: #81c995;
+      color: #81c995;
+    }
+    .clip-pre {
+      padding: 14px 16px;
+      font-family: monospace;
+      font-size: 0.8rem;
+      color: #e8eaed;
+      overflow-x: auto;
+      line-height: 1.6;
+      margin: 0;
+    }
+    .clip-token-keyword { color: #ff8bcb; }
+    .clip-token-func { color: #8ab4f8; }
+    .clip-token-str { color: #81c995; }
+    .clip-token-comment { color: #5f6368; }
+
+    .clip-multi {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .clip-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border: 1px solid #dadce0;
+      border-radius: 8px;
+      background: #fff;
+    }
+    .clip-item-value {
+      flex: 1;
+      font-family: monospace;
+      font-size: 0.8rem;
+      color: #3c4043;
+    }
+    .clip-item-btn {
+      padding: 5px 12px;
+      border-radius: 6px;
+      border: 1px solid #dadce0;
+      background: #f1f3f4;
+      font-size: 0.75rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .clip-item-btn:hover { background: #e8eaed; }
+    .clip-item-btn.copied { color: #34a853; border-color: #34a853; }
+
+    .clip-toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #202124;
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      pointer-events: none;
+      z-index: 9999;
+    }
+    .clip-toast.show { transform: translateX(-50%) translateY(0); }
+  `}</style>
+  <div class="clip-wrapper">
+    <div class="clip-code-block">
+      <div class="clip-code-header">
+        <span>JavaScript</span>
+        <button class="clip-copy-btn" id="clip-btn-code">
+          <span id="clip-btn-icon">📋</span>
+          <span id="clip-btn-text">コピー</span>
+        </button>
+      </div>
+      <pre class="clip-pre" id="clip-code-text">const res = await fetch('/api/data');
+const data = await res.json();
+console.log(data);</pre>
+    </div>
+
+    <div class="clip-multi">
+      <div class="clip-item">
+        <div class="clip-item-value" id="clip-v1">npm install @tanstack/react-query</div>
+        <button class="clip-item-btn" data-target="clip-v1">コピー</button>
+      </div>
+      <div class="clip-item">
+        <div class="clip-item-value" id="clip-v2">https://api.example.com/v1/users</div>
+        <button class="clip-item-btn" data-target="clip-v2">コピー</button>
+      </div>
+      <div class="clip-item">
+        <div class="clip-item-value" id="clip-v3">sk-proj-xxxxxxxx</div>
+        <button class="clip-item-btn" data-target="clip-v3">コピー</button>
+      </div>
+    </div>
+  </div>
+  <div class="clip-toast" id="clip-toast">コピーしました ✓</div>
+  <script>{`
+    const toast = document.getElementById('clip-toast');
+    let toastTimer;
+
+    function showToast() {
+      clearTimeout(toastTimer);
+      toast.classList.add('show');
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    async function copy(text, btn, labelEl, iconEl) {
+      try {
+        await navigator.clipboard.writeText(text);
+        if (labelEl) { const orig = labelEl.textContent; labelEl.textContent = 'コピー済み'; setTimeout(() => labelEl.textContent = orig, 2000); }
+        if (iconEl) { const orig = iconEl.textContent; iconEl.textContent = '✓'; setTimeout(() => iconEl.textContent = orig, 2000); }
+        if (btn) { btn.classList.add('copied'); setTimeout(() => btn.classList.remove('copied'), 2000); }
+        showToast();
+      } catch (e) {
+        alert('コピーに失敗しました（HTTPS環境でお試しください）');
+      }
+    }
+
+    // コードブロックのコピー
+    document.getElementById('clip-btn-code').addEventListener('click', () => {
+      const text = document.getElementById('clip-code-text').textContent;
+      copy(text,
+        document.getElementById('clip-btn-code'),
+        document.getElementById('clip-btn-text'),
+        document.getElementById('clip-btn-icon')
+      );
+    });
+
+    // インラインコピーボタン
+    document.querySelectorAll('.clip-item-btn[data-target]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const text = document.getElementById(btn.dataset.target).textContent;
+        copy(text, btn);
+        const orig = btn.textContent;
+        btn.textContent = '✓ コピー済み';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 2000);
+      });
+    });
+  `}</script>
+</Demo>
+
+## 画像のコピー（ClipboardItem）
+
+```javascript
+async function copyImageToClipboard(blob) {
+  const item = new ClipboardItem({ [blob.type]: blob });
+  await navigator.clipboard.write([item]);
+}
+
+// Canvas の内容をクリップボードにコピー
+canvas.toBlob(async (blob) => {
+  await copyImageToClipboard(blob);
+});
+
+// fetch した画像をコピー
+const res = await fetch('/image.png');
+const blob = await res.blob();
+await copyImageToClipboard(blob);
+```
+
+## パーミッションの事前確認
+
+```javascript
+// Permissions API でパーミッション状態を確認
+const permission = await navigator.permissions.query({ name: 'clipboard-read' });
+
+if (permission.state === 'granted') {
+  const text = await navigator.clipboard.readText();
+} else if (permission.state === 'prompt') {
+  // 読み取り時にダイアログが出る
+} else {
+  // 'denied' — パーミッションが拒否済み
+}
+```
+
+## execCommand との比較
+
+| | `Clipboard API` | `document.execCommand('copy')` |
+|--|-----------------|-------------------------------|
+| 非同期 | Promise | 同期 |
+| HTTPS 必須 | あり | なし |
+| 画像コピー | 可能 | 不可 |
+| 読み取り | 可能（要パーミッション） | 一部のみ |
+| 将来性 | 標準（推奨） | 非推奨 |
+
+`execCommand` は非推奨になっており、新規実装では `Clipboard API` を使います。
+
+<PointBox type="tip" title="コピー成功のフィードバック">
+コピーボタンは押した瞬間にアイコンやテキストを「✓ コピー済み」に変え、1〜2秒後に元に戻すパターンが UX 的に推奨されます。トーストメッセージと組み合わせると、ユーザーが確実にフィードバックを受け取れます。
+</PointBox>
+
+<PointBox type="info" title="ブラウザ対応">
+`writeText()` は Chrome 66+、Safari 13.1+、Firefox 63+ で対応済みです。`ClipboardItem`（画像など）は Chrome 76+、Safari 13.1+、Firefox 127+ が必要です。`readText()` は Safari では限定的なサポートです。
+</PointBox>

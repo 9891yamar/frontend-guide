@@ -1,0 +1,235 @@
+---
+title: "color-mix()"
+description: "2色を指定した比率で混ぜた色をCSSで生成できる関数。JavaScriptやSassを使わずに、テーマカラーのホバー色・薄い背景色・透明度違いをCSSだけで作れる。"
+category: "css"
+tags: ["color-mix", "カラー", "CSS関数"]
+publishedAt: "2023-05-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+
+## color-mix() とは
+
+`color-mix(in 色空間, 色1 割合, 色2 割合)` は、2つの色を指定した比率で混ぜた色を返す CSS 関数です。
+
+ホバー時に少し暗くしたい、背景に薄く色を乗せたい、といった場面でこれまでは Sass の `darken()` や JavaScript で計算していました。`color-mix()` を使えば CSS カスタムプロパティとの組み合わせでテーマカラーのバリエーションを宣言的に作れます。
+
+## 基本の書き方
+
+```css
+/* 青と白を 80:20 で混ぜる（薄い青） */
+color: color-mix(in srgb, #1a73e8 80%, white);
+
+/* 赤と透明を混ぜる（透明度を下げた赤） */
+background: color-mix(in srgb, red 30%, transparent);
+```
+
+割合を省略した場合は 50% ずつになります。2つの割合の合計が 100% でない場合はブラウザが正規化します。
+
+## 色空間の選択
+
+最初の引数で色空間を指定します。
+
+| 色空間 | 特徴 |
+|--------|------|
+| `in srgb` | 一般的な RGB。馴染み深いが補間が不自然になることがある |
+| `in oklch` | 知覚的に均一。色相環を回っても明るさが変わらない（推奨） |
+| `in hsl` | 色相・彩度・明度で補間 |
+| `in display-p3` | 広色域ディスプレイ向け |
+
+`oklch` を使うと、青と黄色を混ぜても「灰色を経由する」ことなく自然に補間されます。
+
+## カスタムプロパティとの組み合わせ
+
+テーマカラーからバリエーションを自動生成できます。
+
+```css
+:root {
+  --color-brand: #1a73e8;
+  --color-brand-light: color-mix(in oklch, var(--color-brand) 20%, white);
+  --color-brand-dark:  color-mix(in oklch, var(--color-brand) 80%, black);
+  --color-brand-muted: color-mix(in srgb, var(--color-brand) 15%, transparent);
+}
+
+.btn {
+  background: var(--color-brand);
+  &:hover { background: var(--color-brand-dark); }
+}
+
+.badge {
+  background: var(--color-brand-light);
+  color: var(--color-brand-dark);
+}
+```
+
+`--color-brand` を変えるだけで、派生した色もすべて自動で変わります。
+
+## ライブデモ
+
+<Demo label="color-mix() でカラーバリエーションを生成">
+  <style>{`
+    .cm-root {
+      --cm-brand: #1a73e8;
+    }
+    .cm-swatches {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .cm-swatch {
+      width: 48px;
+      height: 48px;
+      border-radius: 8px;
+      border: 1px solid rgb(0 0 0 / .1);
+    }
+    .cm-swatch-label {
+      font-size: 0.7rem;
+      color: #5f6368;
+      text-align: center;
+      margin-top: 4px;
+      font-family: monospace;
+    }
+    .cm-swatch-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .cm-demo-btn {
+      padding: 10px 20px;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: #1a73e8;
+      color: #fff;
+      transition: background 0.2s;
+    }
+    .cm-demo-btn:hover {
+      background: color-mix(in oklch, #1a73e8 80%, black);
+    }
+
+    .cm-demo-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 9999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: color-mix(in srgb, #1a73e8 15%, transparent);
+      color: color-mix(in oklch, #1a73e8 80%, black);
+    }
+
+    .cm-demo-alert {
+      padding: 12px 16px;
+      border-radius: 8px;
+      background: color-mix(in srgb, #ea4335 10%, white);
+      border-left: 4px solid #ea4335;
+      font-size: 0.875rem;
+      color: color-mix(in oklch, #ea4335 80%, black);
+    }
+
+    .cm-picker-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+      font-size: 0.875rem;
+    }
+  `}</style>
+  <div class="cm-root">
+    <div class="cm-swatches">
+      <div class="cm-swatch-group">
+        <div class="cm-swatch" style="background: color-mix(in oklch, #1a73e8 20%, white)"></div>
+        <span class="cm-swatch-label">20%</span>
+      </div>
+      <div class="cm-swatch-group">
+        <div class="cm-swatch" style="background: color-mix(in oklch, #1a73e8 40%, white)"></div>
+        <span class="cm-swatch-label">40%</span>
+      </div>
+      <div class="cm-swatch-group">
+        <div class="cm-swatch" style="background: color-mix(in oklch, #1a73e8 60%, white)"></div>
+        <span class="cm-swatch-label">60%</span>
+      </div>
+      <div class="cm-swatch-group">
+        <div class="cm-swatch" style="background: color-mix(in oklch, #1a73e8 80%, white)"></div>
+        <span class="cm-swatch-label">80%</span>
+      </div>
+      <div class="cm-swatch-group">
+        <div class="cm-swatch" style="background: #1a73e8"></div>
+        <span class="cm-swatch-label">100%</span>
+      </div>
+      <div class="cm-swatch-group">
+        <div class="cm-swatch" style="background: color-mix(in oklch, #1a73e8 80%, black)"></div>
+        <span class="cm-swatch-label">+black</span>
+      </div>
+    </div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+      <button class="cm-demo-btn">ホバーで暗くなるボタン</button>
+      <span class="cm-demo-badge">バッジ</span>
+    </div>
+    <div class="cm-demo-alert" style="margin-top:12px">
+      color-mix(in srgb, #ea4335 10%, white) で薄い背景のアラート
+    </div>
+  </div>
+</Demo>
+
+<Demo label="色空間による補間の違い（青 → 黄の中間色）">
+  <style>{`
+    .cm-interp {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .cm-interp-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .cm-interp-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #5f6368;
+      font-family: monospace;
+    }
+    .cm-interp-swatches {
+      display: flex;
+      gap: 2px;
+    }
+    .cm-interp-swatch {
+      height: 32px;
+      flex: 1;
+      border-radius: 4px;
+    }
+  `}</style>
+  <div class="cm-interp">
+    <div class="cm-interp-row">
+      <span class="cm-interp-label">in srgb（灰色を経由する）</span>
+      <div class="cm-interp-swatches">
+        <div class="cm-interp-swatch" style="background:color-mix(in srgb,blue 100%,yellow 0%)"></div>
+        <div class="cm-interp-swatch" style="background:color-mix(in srgb,blue 75%,yellow 25%)"></div>
+        <div class="cm-interp-swatch" style="background:color-mix(in srgb,blue 50%,yellow 50%)"></div>
+        <div class="cm-interp-swatch" style="background:color-mix(in srgb,blue 25%,yellow 75%)"></div>
+        <div class="cm-interp-swatch" style="background:color-mix(in srgb,blue 0%,yellow 100%)"></div>
+      </div>
+    </div>
+    <div class="cm-interp-row">
+      <span class="cm-interp-label">in oklch（自然な補間）</span>
+      <div class="cm-interp-swatches">
+        <div class="cm-interp-swatch" style="background:color-mix(in oklch,blue 100%,yellow 0%)"></div>
+        <div class="cm-interp-swatch" style="background:color-mix(in oklch,blue 75%,yellow 25%)"></div>
+        <div class="cm-interp-swatch" style="background:color-mix(in oklch,blue 50%,yellow 50%)"></div>
+        <div class="cm-interp-swatch" style="background:color-mix(in oklch,blue 25%,yellow 75%)"></div>
+        <div class="cm-interp-swatch" style="background:color-mix(in oklch,blue 0%,yellow 100%)"></div>
+      </div>
+    </div>
+  </div>
+</Demo>
+
+<PointBox type="info" title="ブラウザ対応">
+Chrome 111+、Safari 16.2+、Firefox 113+ で対応済みです。
+</PointBox>

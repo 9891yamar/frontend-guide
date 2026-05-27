@@ -1,0 +1,259 @@
+---
+title: "Google Fonts の導入方法"
+description: "Google FontsをWebサイトに追加する方法を3パターン比較。preconnectやfont-display: swapを使ったパフォーマンス最適化、日本語フォント・可変フォントの扱い方まで解説。"
+tags: ["Google Fonts", "フォント", "パフォーマンス", "CSS"]
+publishedAt: "2018-01-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+
+## 完成デモ
+
+<Demo label="Google Fonts — 各フォントのプレビュー">
+  <style>{`
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Inter:wght@400;700&family=Playfair+Display:ital,wght@0,700;1,700&family=JetBrains+Mono:wght@400;700&display=swap');
+
+    .gf-wrapper {
+      font-family: system-ui, sans-serif;
+    }
+    .gf-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .gf-card {
+      border: 1px solid #dadce0;
+      border-radius: 10px;
+      padding: 14px 16px;
+      background: #fff;
+    }
+    .gf-label {
+      font-size: 0.7rem;
+      font-family: monospace;
+      color: #5f6368;
+      margin-bottom: 4px;
+    }
+    .gf-sample {
+      font-size: 1.25rem;
+      line-height: 1.4;
+    }
+    .gf-inter { font-family: 'Inter', sans-serif; }
+    .gf-playfair { font-family: 'Playfair Display', serif; font-style: italic; font-weight: 700; }
+    .gf-mono { font-family: 'JetBrains Mono', monospace; font-size: 1rem; }
+    .gf-noto { font-family: 'Noto Sans JP', sans-serif; }
+
+    .gf-controls {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .gf-size-btn {
+      padding: 5px 12px;
+      border-radius: 6px;
+      border: 2px solid #dadce0;
+      background: #fff;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .gf-size-btn.active {
+      background: #1a73e8;
+      border-color: #1a73e8;
+      color: #fff;
+    }
+  `}</style>
+  <div class="gf-wrapper">
+    <div class="gf-controls">
+      <button class="gf-size-btn active" data-size="1.25rem">標準</button>
+      <button class="gf-size-btn" data-size="1.75rem">大</button>
+      <button class="gf-size-btn" data-size="2.5rem">特大</button>
+    </div>
+    <div class="gf-grid" id="gf-grid">
+      <div class="gf-card">
+        <div class="gf-label">Inter — モダンな欧文サンセリフ</div>
+        <div class="gf-sample gf-inter">The quick brown fox jumps over the lazy dog.</div>
+      </div>
+      <div class="gf-card">
+        <div class="gf-label">Playfair Display — エレガントなセリフ（イタリック）</div>
+        <div class="gf-sample gf-playfair">Design is not just what it looks like.</div>
+      </div>
+      <div class="gf-card">
+        <div class="gf-label">JetBrains Mono — コード用等幅フォント</div>
+        <div class="gf-sample gf-mono">const greeting = "Hello, World!";</div>
+      </div>
+      <div class="gf-card">
+        <div class="gf-label">Noto Sans JP — 日本語サンセリフ</div>
+        <div class="gf-sample gf-noto">フロントエンドの技術を体系的に学ぶ。</div>
+      </div>
+    </div>
+  </div>
+  <script>{`
+    const samples = document.querySelectorAll('.gf-sample');
+    document.querySelectorAll('.gf-size-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.gf-size-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        samples.forEach(s => s.style.fontSize = btn.dataset.size);
+      });
+    });
+  `}</script>
+</Demo>
+
+---
+
+## 方法 1：`<link>` タグで読み込む（推奨）
+
+Google Fonts のサイトでフォントを選んで「コードを取得」すると表示されるコードです。`<head>` に貼り付けるだけで使えます。
+
+```html
+<head>
+  <!-- パフォーマンス最適化：preconnect を先に書く -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+  <!-- フォントの読み込み -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet" />
+</head>
+```
+
+```css
+/* CSS で font-family を指定して適用 */
+body {
+  font-family: 'Inter', sans-serif;
+}
+```
+
+**`preconnect` が重要な理由：** Google Fonts は `fonts.googleapis.com`（CSS 配信）と `fonts.gstatic.com`（フォントファイル配信）の 2 ドメインを使います。`preconnect` を書いておくと、ブラウザが CSS を読む前に接続を確立できるため、読み込みが数百ミリ秒速くなります。
+
+---
+
+## 方法 2：CSS の `@import` で読み込む
+
+CSS ファイルの先頭に書く方法です。外部の CSS ファイルを独立して管理するプロジェクト向けです。
+
+```css
+/* style.css の先頭 */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap');
+
+body {
+  font-family: 'Inter', sans-serif;
+}
+```
+
+`<link>` との違いは、`@import` はスタイルシートのパース中にブロックが発生する点です。`<link>` の方が並列読み込みされるため、パフォーマンスでは `<link>` が有利です。ただし CSS-in-JS や Sass/PostCSS など CSS 側で管理したい場合に使います。
+
+---
+
+## `display=swap` は必ず付ける
+
+URL に `&display=swap` を加えると CSS の `font-display: swap` が適用されます。
+
+```
+https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap
+                                                                 ↑ これ
+```
+
+`font-display: swap` がないと、フォントが読み込まれるまでテキストが**非表示**になります（FOIT: Flash of Invisible Text）。`swap` を付けると、まずシステムフォントで表示して後からカスタムフォントに差し替えるため、コンテンツが即座に見えます。
+
+| `font-display` | 初期表示 | フォント読み込み後 |
+|---------------|---------|-----------------|
+| `block`（デフォルト） | 非表示（最大3秒） | 切り替え |
+| `swap` | システムフォントで表示 | 切り替え |
+| `optional` | システムフォントで表示 | 切り替えない（キャッシュ優先） |
+
+---
+
+## 複数フォント・ウェイトの読み込み
+
+1 つの `<link>` でまとめて読み込めます。フォントごとにタグを分けると余計なリクエストが増えます。
+
+```html
+<!-- ❌ リクエストが複数に増える -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet" />
+
+<!-- ✅ 1リクエストにまとめる -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet" />
+```
+
+URL の組み立て方：
+```
+?family=フォント名:wght@ウェイト&family=フォント名2:wght@ウェイト&display=swap
+```
+
+イタリックを含む場合：
+
+```
+Playfair+Display:ital,wght@0,400;0,700;1,400;1,700
+                  ↑ italic=0(なし),1(あり) と weight の組み合わせ
+```
+
+---
+
+## 可変フォント（Variable Fonts）
+
+Google Fonts には可変フォントが多数あります。可変フォントは 1 ファイルで複数ウェイト・スタイルをカバーするため、**個別にウェイトを指定するより読み込みが速い**ことがあります。
+
+```html
+<!-- 可変フォント：ウェイット範囲を指定 -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet" />
+```
+
+```css
+.thin    { font-weight: 100; }
+.regular { font-weight: 400; }
+.bold    { font-weight: 700; }
+.black   { font-weight: 900; }
+/* すべて同じフォントファイルから描画される */
+```
+
+`100..900` のように範囲指定すると、その範囲内のウェイトが連続的に使えます。
+
+---
+
+## 日本語フォントの注意点
+
+日本語フォントは文字数が多く（数千〜数万字）、ファイルサイズが数 MB になります。Google Fonts はサブセット化（実際にページで使う文字だけ配信）を自動で行うため、全文字を一括ダウンロードより大幅に軽量です。
+
+```html
+<!-- Noto Sans JP -->
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet" />
+
+<!-- 文字サブセットを手動指定（特定文字だけ使う場合） -->
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP&text=フロントエンド&display=swap" rel="stylesheet" />
+```
+
+`text=` パラメーターで使う文字を指定すると、その文字だけを含む最小限のフォントファイルが配信されます。見出しに使うフォントで効果的です。
+
+---
+
+## セルフホスティング（上級）
+
+GDPR・プライバシー規制や CORS を気にする場合、フォントを自分のサーバーに置く方法があります。[google-webfonts-helper](https://gwfh.mranftl.com/fonts) でファイルをダウンロードし、`@font-face` で読み込みます。
+
+```css
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/inter-v13-latin-regular.woff2') format('woff2');
+}
+```
+
+`woff2` 形式を使います。現代ブラウザは全て対応しており、woff や ttf より圧縮率が高いです。
+
+<PointBox type="tip" title="Next.js / Astro ではビルトインを活用">
+Next.js は `next/font/google`、Astro は `@astrojs/google-fonts` でフォントを自動セルフホスティングできます。`<link>` タグを書かずにビルド時にフォントを取得し、自分のドメインから配信するため、外部リクエストがゼロになります。
+
+```javascript
+// Next.js の例
+import { Inter } from 'next/font/google';
+const inter = Inter({ subsets: ['latin'], display: 'swap' });
+```
+</PointBox>
+
+<PointBox type="warn" title="過剰なウェイト読み込みに注意">
+使わないウェイトを指定すると無駄なダウンロードが発生します。`wght@400;700` のように必要なウェイトだけを指定し、可変フォントの場合は使う範囲を絞ります。特に日本語フォントは各ウェイトが大きいため、1〜2 ウェイトに絞るのが重要です。
+</PointBox>

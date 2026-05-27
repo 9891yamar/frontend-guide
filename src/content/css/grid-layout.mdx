@@ -1,0 +1,426 @@
+---
+title: "CSS Grid Layout"
+description: "行と列の2次元グリッドでレイアウトを組める仕組み。Flexboxが1方向なのに対し、GridはHTML構造を変えずに複雑なレイアウトをCSSだけで表現できる。"
+category: "css"
+tags: ["grid", "layout", "2次元レイアウト"]
+publishedAt: "2017-03-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+import Figure from '../../components/Figure.astro';
+import Compare from '../../components/Compare.astro';
+import RelatedTopics from '../../components/RelatedTopics.astro';
+
+## CSS Grid Layout とは
+
+`display: grid` を指定すると、要素は**グリッドコンテナー**になり、子要素を行・列の2次元で配置できます。
+
+Flexbox が「1列に並べる」1次元なのに対し、Grid は**行と列を同時に**制御します。「このボックスは2列分の幅、あのボックスは3行目に置く」という指定が CSS だけで書けます。
+
+<Figure caption="図1 — Grid の基本構造：トラック・セル・ギャップ">
+  <style>{`
+    .gld-fig {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+    .gld-grid-wrap {
+      position: relative;
+    }
+    .gld-grid {
+      display: grid;
+      grid-template-columns: 80px 140px 80px;
+      grid-template-rows: 56px 56px;
+      gap: 10px;
+      width: fit-content;
+      margin: 0 auto;
+    }
+    .gld-cell {
+      background: #e8f0fe;
+      border: 2px solid #1a73e8;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #1a73e8;
+    }
+    .gld-cell--span {
+      grid-column: span 2;
+      background: #d3e3fd;
+    }
+    .gld-labels {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+      font-size: 0.78rem;
+    }
+    .gld-label-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .gld-dot {
+      width: 12px; height: 12px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+    .gld-col-arrow {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin: 0 auto;
+      width: fit-content;
+    }
+    .gld-col-label {
+      font-size: 0.72rem;
+      color: #1557b0;
+      text-align: center;
+      font-weight: 600;
+    }
+    .gld-col-label:nth-child(1) { width: 80px; }
+    .gld-col-label:nth-child(2) { width: 140px; }
+    .gld-col-label:nth-child(3) { width: 80px; }
+    .gld-gap-label {
+      font-size: 0.68rem;
+      color: #e37400;
+      font-weight: 700;
+      text-align: center;
+      margin-top: 4px;
+    }
+  `}</style>
+  <div class="gld-fig">
+    <div>
+      <div class="gld-col-arrow">
+        <div class="gld-col-label">列トラック 1<br/>80px</div>
+        <div class="gld-col-label">列トラック 2<br/>1fr (140px)</div>
+        <div class="gld-col-label">列トラック 3<br/>80px</div>
+      </div>
+      <div class="gld-grid">
+        <div class="gld-cell">アイテム 1</div>
+        <div class="gld-cell">アイテム 2</div>
+        <div class="gld-cell">アイテム 3</div>
+        <div class="gld-cell gld-cell--span">アイテム 4（2列分: span 2）</div>
+        <div class="gld-cell">アイテム 5</div>
+      </div>
+      <div class="gld-gap-label">← gap: 10px →</div>
+    </div>
+    <div class="gld-labels">
+      <div class="gld-label-row"><div class="gld-dot" style="background:#e8f0fe;border:2px solid #1a73e8"></div><strong>セル</strong> — 行×列が交差した1区画。アイテムはデフォルトで1セルに収まる</div>
+      <div class="gld-label-row"><div class="gld-dot" style="background:#d3e3fd;border:2px solid #1a73e8"></div><strong>span 2</strong> — アイテムが複数のセルをまたぐ指定。アイテム4は2列分を占有</div>
+      <div class="gld-label-row"><div class="gld-dot" style="background:#fff3e0;border:2px solid #e37400"></div><strong>gap</strong> — トラック間の余白。行・列の両方に等しく適用される</div>
+    </div>
+  </div>
+</Figure>
+
+## 基本の書き方
+
+```css
+.container {
+  display: grid;
+  grid-template-columns: 200px 1fr 1fr;
+  grid-template-rows: auto;
+  gap: 16px;
+}
+```
+
+`fr` 単位は「使える残りの空間を均等分割」します。`1fr 1fr` なら2等分、`1fr 2fr` なら1:2の比率です。
+
+### よく使うプロパティ一覧
+
+| プロパティ | 役割 |
+|-----------|------|
+| `grid-template-columns` | 列のトラック定義 |
+| `grid-template-rows` | 行のトラック定義 |
+| `gap` / `column-gap` / `row-gap` | アイテム間の余白 |
+| `grid-column` | アイテムが何列分を占めるか |
+| `grid-row` | アイテムが何行分を占めるか |
+| `grid-template-areas` | 名前付きエリアでレイアウト定義 |
+| `justify-items` / `align-items` | アイテムの揃え方 |
+
+## repeat() と minmax()
+
+繰り返しや可変サイズを簡潔に書けます。
+
+```css
+/* 3列均等 */
+grid-template-columns: repeat(3, 1fr);
+
+/* 最小200px、最大1frで自動的に列数が変わる */
+grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+```
+
+`auto-fill` を使うと、コンテナの幅に応じて列数が自動で増減します。メディアクエリなしでレスポンシブなグリッドが作れます。
+
+<PointBox type="tip" title="auto-fill と auto-fit の違い">
+- `auto-fill` — 空のグリッドセルも維持する（列数が固定される）
+- `auto-fit` — 空のセルは折りたたんで、アイテムが引き伸ばされる
+
+アイテムが少ないときに横幅いっぱいに広げたい場合は `auto-fit` を選びます。
+</PointBox>
+
+## アイテムの配置
+
+`grid-column` と `grid-row` でアイテムが占めるトラックを指定します。
+
+```css
+.hero {
+  grid-column: 1 / 3;   /* 列1から3まで（2列分） */
+  grid-row: 1 / 2;
+}
+
+/* span を使うと「何列分」と書ける */
+.wide-card {
+  grid-column: span 2;
+}
+```
+
+## grid-template-areas でレイアウトを名前で管理
+
+```css
+.layout {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  grid-template-rows: 64px 1fr 48px;
+  grid-template-areas:
+    "header  header"
+    "sidebar main"
+    "footer  footer";
+  gap: 8px;
+}
+
+.header  { grid-area: header; }
+.sidebar { grid-area: sidebar; }
+.main    { grid-area: main; }
+.footer  { grid-area: footer; }
+```
+
+ASCII アート的に書けるので、レイアウト構造がひと目でわかります。
+
+## ライブデモ
+
+<Demo label="Grid の列定義と gap">
+  <style>{`
+    .gl-controls {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      font-size: 0.875rem;
+      align-items: center;
+    }
+    .gl-controls label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .gl-controls input[type=range] {
+      width: 100px;
+    }
+    .gl-code {
+      font-family: monospace;
+      font-size: 0.8rem;
+      background: #f1f3f4;
+      padding: 6px 10px;
+      border-radius: 4px;
+      margin-bottom: 16px;
+    }
+    .gl-grid {
+      display: grid;
+      gap: 8px;
+    }
+    .gl-item {
+      background: linear-gradient(135deg, #d3e3fd, #1a73e8);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #fff;
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+  `}</style>
+  <div class="gl-controls">
+    <label>
+      列数
+      <input type="range" id="gl-cols" min="1" max="5" value="3" />
+      <span id="gl-cols-val">3</span>
+    </label>
+    <label>
+      gap
+      <input type="range" id="gl-gap" min="0" max="32" value="8" step="4" />
+      <span id="gl-gap-val">8px</span>
+    </label>
+  </div>
+  <div class="gl-code" id="gl-code">grid-template-columns: repeat(3, 1fr); gap: 8px;</div>
+  <div class="gl-grid" id="gl-grid">
+    <div class="gl-item">1</div>
+    <div class="gl-item">2</div>
+    <div class="gl-item">3</div>
+    <div class="gl-item">4</div>
+    <div class="gl-item">5</div>
+    <div class="gl-item">6</div>
+  </div>
+  <script>{`
+    const grid = document.getElementById('gl-grid');
+    const code = document.getElementById('gl-code');
+    const colsRange = document.getElementById('gl-cols');
+    const gapRange = document.getElementById('gl-gap');
+    const colsVal = document.getElementById('gl-cols-val');
+    const gapVal = document.getElementById('gl-gap-val');
+
+    function update() {
+      const cols = colsRange.value;
+      const gap = gapRange.value;
+      grid.style.gridTemplateColumns = 'repeat(' + cols + ', 1fr)';
+      grid.style.gap = gap + 'px';
+      colsVal.textContent = cols;
+      gapVal.textContent = gap + 'px';
+      code.textContent = 'grid-template-columns: repeat(' + cols + ', 1fr); gap: ' + gap + 'px;';
+    }
+
+    colsRange.addEventListener('input', update);
+    gapRange.addEventListener('input', update);
+  `}</script>
+</Demo>
+
+<Demo label="auto-fill + minmax() のレスポンシブグリッド">
+  <style>{`
+    .gl2-outer {
+      resize: horizontal;
+      overflow: auto;
+      border: 2px dashed #bdc1c6;
+      border-radius: 8px;
+      padding: 16px;
+      min-width: 200px;
+      max-width: 100%;
+    }
+    .gl2-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 10px;
+    }
+    .gl2-card {
+      background: #fff;
+      border: 1px solid #dadce0;
+      border-radius: 10px;
+      padding: 14px 10px;
+      text-align: center;
+      font-size: 0.8rem;
+    }
+    .gl2-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #fdd663, #e37400);
+      margin: 0 auto 8px;
+    }
+  `}</style>
+  <p style="margin-bottom: 12px; font-size: 0.875rem; color: #5f6368;">↔ 右端をドラッグして幅を変えてみてください</p>
+  <div class="gl2-outer">
+    <div class="gl2-grid">
+      {['Card A', 'Card B', 'Card C', 'Card D', 'Card E', 'Card F'].map(label => (
+        <div class="gl2-card">
+          <div class="gl2-icon"></div>
+          {label}
+        </div>
+      ))}
+    </div>
+  </div>
+</Demo>
+
+<Demo label="grid-template-areas でページレイアウト">
+  <style>{`
+    .gl3-layout {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      grid-template-rows: 48px 1fr 36px;
+      grid-template-areas:
+        "header  header"
+        "sidebar main"
+        "footer  footer";
+      gap: 8px;
+      height: 220px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .gl3-area {
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+    }
+    .gl3-header  { grid-area: header;  background: #1a73e8; }
+    .gl3-sidebar { grid-area: sidebar; background: #34a853; }
+    .gl3-main    { grid-area: main;    background: #fbbc04; color: #202124; }
+    .gl3-footer  { grid-area: footer;  background: #ea4335; }
+  `}</style>
+  <div class="gl3-layout">
+    <div class="gl3-area gl3-header">header</div>
+    <div class="gl3-area gl3-sidebar">sidebar</div>
+    <div class="gl3-area gl3-main">main</div>
+    <div class="gl3-area gl3-footer">footer</div>
+  </div>
+</Demo>
+
+## Flexbox との使い分け
+
+<Compare left="Flexbox（1次元）" right="Grid（2次元）" caption="同じ6アイテムを並べたとき — Gridは行と列を同時に揃えられる">
+  <div slot="left">
+
+```css
+.flex-layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* 列数を固定したい場合、
+   各アイテムに幅指定が必要 */
+.item { flex: 0 0 calc(33% - 8px); }
+```
+
+行方向しか制御できないため、列がズレやすい。
+
+  </div>
+  <div slot="right">
+
+```css
+.grid-layout {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+/* 各アイテムへの指定は不要 */
+```
+
+行・列を同時に定義するため、整然と揃う。
+
+  </div>
+</Compare>
+
+| 用途 | 向いている手法 |
+|------|--------------|
+| タグ・ボタンなど **折り返しながら流れる** もの | Flexbox |
+| ヘッダー・サイドバーなど **行と列を同時に揃えたい** レイアウト | Grid |
+| フォームのラベルと入力欄の**縦横そろえ** | Grid |
+| ナビゲーションバー内の要素配置 | Flexbox |
+
+どちらかしか使えないわけではなく、組み合わせるのが一般的です。Grid でページ骨格を作り、その中のコンポーネントは Flexbox で整える、という使い方が多いです。
+
+<PointBox type="warn" title="subgrid に注意">
+`subgrid` を使うと子要素が親グリッドのトラックに参加できますが、Firefox での対応は 2023年以降です。古い環境をサポートする場合は確認が必要です。
+</PointBox>
+
+<PointBox type="info" title="ブラウザ対応">
+`display: grid` 自体は Chrome 57+、Safari 10.1+、Firefox 52+ と、現在の主要ブラウザすべてで安定して使えます。`subgrid` は Chrome 117+、Safari 16+、Firefox 71+ が必要です。
+</PointBox>
+
+<RelatedTopics topics={[
+  { title: "CSS Subgrid", href: "/css/subgrid", category: "css" }
+]} />

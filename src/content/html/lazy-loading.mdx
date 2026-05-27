@@ -1,0 +1,134 @@
+---
+title: "loading / fetchpriority 属性"
+description: "画像・iframeのネイティブ遅延読み込みと読み込み優先度をHTMLの属性だけで制御できる機能。JavaScriptのIntersectionObserverやlazysizesが不要になり、LCPの改善に直結する。"
+category: "html"
+tags: ["loading", "fetchpriority", "パフォーマンス"]
+publishedAt: "2022-03-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+
+## loading 属性とは
+
+`loading` 属性は `<img>` と `<iframe>` に付けられ、要素の読み込みタイミングをブラウザに指示します。
+
+```html
+<!-- 画面に近づいたときに読み込む -->
+<img src="photo.jpg" loading="lazy" alt="..." />
+
+<!-- すぐに読み込む（デフォルト） -->
+<img src="hero.jpg" loading="eager" alt="..." />
+```
+
+`loading="lazy"` を付けるだけで、画面外の画像の読み込みを遅らせられます。JavaScript ライブラリなしで動作します。
+
+## fetchpriority 属性とは
+
+`fetchpriority` は、リソースの取得優先度をブラウザに伝えるヒントです。
+
+```html
+<!-- ヒーロー画像を最優先で読み込む -->
+<img src="hero.jpg" fetchpriority="high" alt="..." />
+
+<!-- スクロール外の画像は低優先度 -->
+<img src="thumbnail.jpg" fetchpriority="low" loading="lazy" alt="..." />
+```
+
+| 値 | 意味 |
+|----|------|
+| `high` | 高優先度で取得 |
+| `low` | 低優先度で取得 |
+| `auto`（デフォルト）| ブラウザが判断 |
+
+## LCP 改善との関係
+
+LCP（Largest Contentful Paint）に関わる要素（ヒーロー画像など）は、ブラウザがデフォルトでは遅延判断することがあります。`fetchpriority="high"` を付けると、ブラウザはそのリソースを確実に優先取得します。
+
+```html
+<!-- LCP 対象のヒーロー画像 -->
+<img
+  src="hero.jpg"
+  fetchpriority="high"
+  decoding="async"
+  alt="ヒーローイメージ"
+  width="1200"
+  height="600"
+/>
+```
+
+## よくある組み合わせパターン
+
+### ファーストビューの画像
+
+```html
+<img
+  src="hero.jpg"
+  fetchpriority="high"
+  decoding="async"
+  alt="..."
+/>
+```
+
+- `fetchpriority="high"` — 最優先で取得
+- `decoding="async"` — デコードを非同期化してメインスレッドをブロックしない
+
+### スクロール外の画像
+
+```html
+<img
+  src="card-photo.jpg"
+  loading="lazy"
+  fetchpriority="low"
+  decoding="async"
+  width="300"
+  height="200"
+  alt="..."
+/>
+```
+
+- `loading="lazy"` — 画面に近づくまで取得しない
+- `fetchpriority="low"` — 取得順を下げる
+- `width` / `height` — レイアウトシフト（CLS）を防ぐ
+
+### YouTube 埋め込み
+
+```html
+<iframe
+  src="https://www.youtube.com/embed/..."
+  loading="lazy"
+  title="動画タイトル"
+  allowfullscreen
+></iframe>
+```
+
+YouTube の iframe に `loading="lazy"` を付けるだけで、初期ページ読み込みへの影響を大幅に減らせます。
+
+## width / height 属性との組み合わせ
+
+`loading="lazy"` と一緒に `width` / `height` を指定することで、CLS（Cumulative Layout Shift）も防げます。
+
+```html
+<!-- ✅ サイズを指定してレイアウトシフトを防ぐ -->
+<img
+  src="photo.jpg"
+  loading="lazy"
+  width="800"
+  height="600"
+  alt="..."
+/>
+```
+
+ブラウザはこのサイズからアスペクト比を計算し、画像が読み込まれる前でも正しい高さの領域を確保します。
+
+<PointBox type="warn" title="ファーストビューの画像に loading=lazy を付けない">
+`loading="lazy"` はすべての画像に付けたくなりますが、ファーストビューに表示される画像（ヒーロー・アバター・ロゴなど）に付けると LCP が悪化します。スクロールしないと見えない画像にのみ使ってください。
+</PointBox>
+
+<PointBox type="tip" title="Lighthouse で確認">
+Chrome DevTools の Lighthouse で「Defer offscreen images」の警告が出ている箇所が `loading="lazy"` の候補です。「Largest Contentful Paint element」に表示される画像は `fetchpriority="high"` の候補です。
+</PointBox>
+
+<PointBox type="info" title="ブラウザ対応">
+`loading` 属性は Chrome 77+、Safari 15.4+、Firefox 75+ で対応済みです。`fetchpriority` は Chrome 101+、Safari 17.2+、Firefox 132+ で対応済みです。
+</PointBox>

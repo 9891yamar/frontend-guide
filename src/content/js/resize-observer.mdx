@@ -1,0 +1,197 @@
+---
+title: "ResizeObserver — 要素のサイズ変化を監視"
+description: "DOM要素のサイズ変化をイベントとして受け取るWeb API。window.resizeイベントと違い個々の要素を監視でき、コンテナクエリが難しい複雑なコンポーネント内レスポンシブ対応に使う。"
+category: "js"
+tags: ["ResizeObserver", "Web API", "パフォーマンス", "レスポンシブ"]
+publishedAt: "2020-03-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+
+## ResizeObserver とは
+
+`ResizeObserver` は DOM 要素のサイズ（幅・高さ）が変化したときにコールバックを実行する API です。
+
+`window.addEventListener('resize', ...)` はウィンドウ全体のリサイズしか検知できませんが、`ResizeObserver` は**個々の要素**のサイズ変化を監視できます。フレックスコンテナのサイズ変化・サイドバーの開閉・動的なコンテンツ追加など、ウィンドウサイズに依存しない変化も検知できます。
+
+## 基本の書き方
+
+```javascript
+const observer = new ResizeObserver((entries) => {
+  for (const entry of entries) {
+    const { width, height } = entry.contentRect;
+    console.log(`幅: ${width}px, 高さ: ${height}px`);
+  }
+});
+
+// 要素の監視を開始
+observer.observe(document.getElementById('target'));
+
+// 監視を停止
+observer.unobserve(element);
+
+// すべての監視を停止してオブザーバーを破棄
+observer.disconnect();
+```
+
+## entry のプロパティ
+
+```javascript
+const observer = new ResizeObserver((entries) => {
+  for (const entry of entries) {
+    entry.target          // 監視対象の要素
+    entry.contentRect     // DOMRectReadOnly（width, height, top, left...）
+    entry.borderBoxSize   // ボーダーを含むサイズ（配列）
+    entry.contentBoxSize  // コンテンツのサイズ（配列）
+    entry.devicePixelContentBoxSize  // デバイスピクセル単位のサイズ
+  }
+});
+```
+
+`borderBoxSize` はパディング・ボーダーを含み、`contentBoxSize` は `box-sizing: content-box` の内側のサイズです。
+
+## ライブデモ
+
+<Demo label="要素のリサイズをリアルタイムで計測">
+  <style>{`
+    .ro-wrapper { font-family: system-ui, sans-serif; }
+    .ro-hint { font-size: 0.8rem; color: #5f6368; margin-bottom: 10px; }
+    .ro-resizable {
+      resize: horizontal;
+      overflow: auto;
+      min-width: 200px;
+      max-width: 100%;
+      background: linear-gradient(135deg, #d3e3fd, #e8f0fe);
+      border: 2px dashed #1a73e8;
+      border-radius: 10px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .ro-inner { text-align: center; }
+    .ro-size-display {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #1a73e8;
+      font-family: monospace;
+    }
+    .ro-size-label { font-size: 0.75rem; color: #5f6368; margin-top: 2px; }
+    .ro-log {
+      margin-top: 12px;
+      background: #202124;
+      border-radius: 8px;
+      padding: 10px 14px;
+      max-height: 100px;
+      overflow-y: auto;
+      font-family: monospace;
+      font-size: 0.72rem;
+      color: #9aa0a6;
+    }
+    .ro-log-entry { color: #8ab4f8; }
+    .ro-log-entry:last-child { color: #81c995; }
+  `}</style>
+  <div class="ro-wrapper">
+    <div class="ro-hint">↔ 右端をドラッグして幅を変えてください</div>
+    <div class="ro-resizable" id="ro-target">
+      <div class="ro-inner">
+        <div class="ro-size-display" id="ro-size">— × —</div>
+        <div class="ro-size-label">contentRect（px）</div>
+      </div>
+    </div>
+    <div class="ro-log" id="ro-log">
+      <div>// ResizeObserver のログ</div>
+    </div>
+  </div>
+  <script>{`
+    const target = document.getElementById('ro-target');
+    const sizeEl = document.getElementById('ro-size');
+    const log = document.getElementById('ro-log');
+    let count = 0;
+
+    const observer = new ResizeObserver(entries => {
+      for (const entry of entries) {
+        const w = Math.round(entry.contentRect.width);
+        const h = Math.round(entry.contentRect.height);
+        sizeEl.textContent = w + ' × ' + h;
+        count++;
+        const line = document.createElement('div');
+        line.className = 'ro-log-entry';
+        line.textContent = '#' + count + ' width: ' + w + 'px, height: ' + h + 'px';
+        log.appendChild(line);
+        log.scrollTop = log.scrollHeight;
+        if (log.children.length > 20) log.children[1].remove();
+      }
+    });
+
+    observer.observe(target);
+  `}</script>
+</Demo>
+
+## コンポーネントレスポンシブへの応用
+
+CSS コンテナクエリが使えない複雑な状況や、JS 側でレイアウトロジックを持つコンポーネントに有効です。
+
+```javascript
+class ResponsiveChart {
+  constructor(container) {
+    this.container = container;
+    this.observer = new ResizeObserver(([entry]) => {
+      const { width } = entry.contentRect;
+      this.render(width);
+    });
+    this.observer.observe(container);
+  }
+
+  render(width) {
+    if (width < 400) {
+      this.drawMobile();
+    } else if (width < 800) {
+      this.drawTablet();
+    } else {
+      this.drawDesktop();
+    }
+  }
+
+  destroy() {
+    this.observer.disconnect();
+  }
+}
+```
+
+## パフォーマンスの注意点
+
+`ResizeObserver` のコールバックはブラウザのペイントサイクル内で実行されますが、コールバック内でレイアウトを変更すると再帰的な監視が発生するリスクがあります。
+
+```javascript
+// ❌ コールバック内でレイアウトを変えると無限ループになりうる
+const observer = new ResizeObserver(([entry]) => {
+  entry.target.style.width = entry.contentRect.width + 'px'; // 自分のサイズを変更
+});
+
+// ✅ 別の要素に反映するか、requestAnimationFrame で遅延する
+const observer = new ResizeObserver(([entry]) => {
+  requestAnimationFrame(() => {
+    otherElement.style.width = entry.contentRect.width + 'px';
+  });
+});
+```
+
+## `window.resize` との比較
+
+| | `window.resize` | `ResizeObserver` |
+|--|-----------------|-----------------|
+| 監視対象 | ウィンドウ全体 | 個別の要素 |
+| 精度 | 粗い（デバウンス推奨） | ブラウザ最適化済み |
+| コンテンツ変化検知 | 不可 | 可能 |
+| CSS Grid/Flex の変化 | 不可 | 可能 |
+| パフォーマンス | 手動でデバウンス必要 | 内部で最適化 |
+
+<PointBox type="tip" title="CSS コンテナクエリとの使い分け">
+要素のサイズに応じてスタイルだけを変えるなら CSS コンテナクエリ（`@container`）の方が宣言的でシンプルです。`ResizeObserver` は JavaScript でサイズに応じたロジック（チャートの再描画・D3.js の再計算など）を実行したい場合に使います。
+</PointBox>
+
+<PointBox type="info" title="ブラウザ対応">
+Chrome 64+、Safari 13.1+、Firefox 69+ で対応済みです。
+</PointBox>

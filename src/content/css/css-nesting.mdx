@@ -1,0 +1,178 @@
+---
+title: "CSS ネスティング"
+description: "Sass なしでセレクターを入れ子にできるネイティブ CSS の機能。コンポーネントのスタイルを 1 か所にまとめて書けるため、ファイルの見通しが大きく改善する。"
+category: "css"
+tags: ["nesting", "セレクター", "CSS"]
+publishedAt: "2023-12-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+
+## CSS ネスティングとは
+
+`&` を使って、セレクターを別のセレクターの中に入れ子で書ける機能です。
+
+これまでは Sass や PostCSS などのプリプロセッサーが必要でしたが、ネイティブ CSS でも同じことができるようになりました。コンポーネントに関連するスタイルを 1 つのブロックにまとめられるので、分散しがちなスタイルの管理が楽になります。
+
+## 基本の書き方
+
+```css
+.card {
+  padding: 16px;
+  border-radius: 8px;
+
+  /* .card .title */
+  .title {
+    font-size: 1.2rem;
+    font-weight: 700;
+  }
+
+  /* .card:hover */
+  &:hover {
+    box-shadow: 0 4px 12px rgb(0 0 0 / .12);
+  }
+
+  /* .card.is-active */
+  &.is-active {
+    border: 2px solid #1a73e8;
+  }
+}
+```
+
+`&` は親セレクター（ここでは `.card`）を参照します。擬似クラス・擬似要素・修飾クラスを付けるときは `&` が必要で、子孫セレクターとして書く場合は省略もできます。
+
+### & の省略ルール
+
+```css
+.nav {
+  /* ✅ 子孫は & 省略可 */
+  a { color: inherit; }
+
+  /* ✅ 擬似クラスは & 必須 */
+  &:focus-within { outline: 2px solid #1a73e8; }
+
+  /* ✅ メディアクエリも内側に書ける */
+  @media (max-width: 768px) {
+    flex-direction: column;
+  }
+}
+```
+
+<PointBox type="warn" title="要素セレクターを & なしで書く場合の注意">
+`div`・`p` など要素名を先頭に書く場合は `&` が必要です。`div` と書くだけでは正しく解釈されないブラウザがあります。
+
+```css
+/* ❌ 要素名だけでは動かない場合がある */
+.card {
+  div { … }
+}
+
+/* ✅ & を付ける */
+.card {
+  & div { … }
+}
+```
+</PointBox>
+
+## メディアクエリをコンポーネント内に書く
+
+ネスティングの最大のメリットのひとつは、レスポンシブスタイルをコンポーネントのブロック内にまとめられることです。
+
+```css
+.hero {
+  font-size: 2rem;
+  padding: 48px 16px;
+
+  @media (max-width: 768px) {
+    font-size: 1.4rem;
+    padding: 32px 16px;
+  }
+}
+```
+
+以前は `.hero` のスタイルとメディアクエリ内の `.hero` が離れた場所に書かれていましたが、ネスティングで同じブロックに収まります。
+
+## ライブデモ
+
+<Demo label="ネスティングで書いたカードコンポーネント">
+  <style>{`
+    .cn-card {
+      background: #fff;
+      border: 1px solid #dadce0;
+      border-radius: 12px;
+      padding: 20px;
+      max-width: 320px;
+      cursor: pointer;
+      transition: box-shadow 0.2s;
+
+      & .cn-card__title {
+        font-size: 1rem;
+        font-weight: 700;
+        margin-bottom: 8px;
+      }
+
+      & .cn-card__body {
+        font-size: 0.875rem;
+        color: #5f6368;
+        margin-bottom: 16px;
+      }
+
+      & .cn-card__badge {
+        display: inline-block;
+        padding: 2px 10px;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        background: #e8f0fe;
+        color: #1a73e8;
+      }
+
+      &:hover {
+        box-shadow: 0 4px 16px rgb(0 0 0 / .12);
+      }
+
+      &.is-active {
+        border-color: #1a73e8;
+        background: #f8fbff;
+      }
+    }
+
+    .cn-toggle {
+      margin-top: 12px;
+      padding: 6px 14px;
+      border-radius: 6px;
+      border: 1px solid #dadce0;
+      background: #fff;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+  `}</style>
+  <div class="cn-card" id="cn-card">
+    <div class="cn-card__title">ネスティングのサンプルカード</div>
+    <p class="cn-card__body">このカードのスタイルはすべて `.cn-card { }` の中にネストして書かれています。</p>
+    <span class="cn-card__badge">CSS Nesting</span>
+  </div>
+  <button class="cn-toggle" id="cn-toggle">is-active クラスを付け外し</button>
+  <script>{`
+    document.getElementById('cn-toggle').addEventListener('click', () => {
+      document.getElementById('cn-card').classList.toggle('is-active');
+    });
+  `}</script>
+</Demo>
+
+## Sass との比較
+
+| | Sass | ネイティブ CSS ネスティング |
+|--|------|--------------------------|
+| ビルドステップ | 必要 | 不要 |
+| `&` の動作 | 同じ | ほぼ同じ（要素名に注意） |
+| 変数 | `$var` | CSS カスタムプロパティ |
+| ミックスイン | `@mixin` | なし（未対応） |
+| ループ・条件分岐 | あり | なし |
+
+ネイティブのネスティングで補えない部分（ミックスインや関数）は引き続き Sass が有効ですが、単純なセレクターのネストなら CSS だけで賄えます。
+
+<PointBox type="info" title="ブラウザ対応">
+Chrome 112+、Safari 16.5+、Firefox 117+ で対応済みです。2023年後半以降のブラウザはすべてカバーされています。
+</PointBox>

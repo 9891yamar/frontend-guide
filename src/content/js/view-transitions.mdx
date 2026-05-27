@@ -1,0 +1,197 @@
+---
+title: "View Transitions API"
+description: "ページ遷移や状態変化にクロスフェードやスライドなどのアニメーションを付けられるWeb API。SPA・MPAどちらでも動作し、複雑なアニメーションをJavaScript数行で実装できる。"
+category: "js"
+tags: ["view-transitions", "アニメーション", "Web API"]
+publishedAt: "2023-03-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+
+## View Transitions API とは
+
+`document.startViewTransition()` でラップするだけで、DOM の更新前後をブラウザがスクリーンショットし、2枚の間をアニメーションしてくれる API です。
+
+従来、画面遷移のアニメーションは「フェードアウト待ち → DOM 更新 → フェードイン」をすべて手動で管理する必要があり、タイミングのズレや state 管理が複雑になりがちでした。View Transitions API はこの流れをブラウザが自動で処理します。
+
+## 基本の書き方
+
+```javascript
+document.startViewTransition(() => {
+  // この中でDOMを更新する
+  container.innerHTML = newContent;
+});
+```
+
+これだけでデフォルトのクロスフェードアニメーションが付きます。
+
+## 要素単位でアニメーションを付ける — view-transition-name
+
+要素に `view-transition-name` を付けると、その要素が画面をまたいで移動するアニメーションが自動生成されます。
+
+```css
+.card-thumbnail {
+  view-transition-name: card-thumb;
+}
+```
+
+```javascript
+document.startViewTransition(() => {
+  // カード詳細ページに切り替える
+  renderDetailPage();
+});
+```
+
+一覧のサムネイルが詳細ページのヒーロー画像の位置に「飛んでいく」ような演出を自動で作ってくれます。
+
+## アニメーションのカスタマイズ
+
+`::view-transition-old` と `::view-transition-new` 擬似要素でアニメーションを制御できます。
+
+```css
+/* デフォルトのクロスフェードを上書き */
+::view-transition-old(root) {
+  animation: 300ms ease out slide-out;
+}
+
+::view-transition-new(root) {
+  animation: 300ms ease in slide-in;
+}
+
+@keyframes slide-out {
+  to { translate: -100% 0; }
+}
+
+@keyframes slide-in {
+  from { translate: 100% 0; }
+}
+```
+
+## MPA（マルチページ）での使い方
+
+Astro や 通常の HTML サイトなどの MPA では、`<meta>` タグ 1 行でページ間遷移にアニメーションを付けられます。
+
+```html
+<meta name="view-transition" content="same-origin" />
+```
+
+これだけで、同一オリジン内のページ遷移にデフォルトのクロスフェードが適用されます。JavaScript は不要です。
+
+## フォールバック
+
+```javascript
+if (!document.startViewTransition) {
+  // 非対応ブラウザではアニメーションなしで更新
+  updateDOM();
+  return;
+}
+
+document.startViewTransition(() => {
+  updateDOM();
+});
+```
+
+非対応ブラウザでも DOM 更新は正常に動作します。
+
+## ライブデモ
+
+<Demo label="startViewTransition でコンテンツを切り替え">
+  <style>{`
+    .vt-tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 12px;
+    }
+    .vt-tab {
+      padding: 6px 16px;
+      border-radius: 6px;
+      border: 2px solid #dadce0;
+      background: #fff;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .vt-tab.active {
+      background: #1a73e8;
+      border-color: #1a73e8;
+      color: #fff;
+    }
+    .vt-panel {
+      border: 1px solid #dadce0;
+      border-radius: 10px;
+      padding: 20px;
+      min-height: 100px;
+    }
+    .vt-panel__title {
+      font-weight: 700;
+      font-size: 0.9rem;
+      margin-bottom: 6px;
+    }
+    .vt-panel__body {
+      font-size: 0.8rem;
+      color: #5f6368;
+    }
+    .vt-note {
+      font-size: 0.75rem;
+      color: #5f6368;
+      margin-top: 8px;
+    }
+  `}</style>
+  <div class="vt-tabs">
+    <button class="vt-tab active" data-idx="0">タブ 1</button>
+    <button class="vt-tab" data-idx="1">タブ 2</button>
+    <button class="vt-tab" data-idx="2">タブ 3</button>
+  </div>
+  <div class="vt-panel" id="vt-panel">
+    <div class="vt-panel__title">タブ 1 のコンテンツ</div>
+    <p class="vt-panel__body">View Transitions API に対応したブラウザでは、タブを切り替えるときにクロスフェードアニメーションが付きます。</p>
+  </div>
+  <p class="vt-note">※ Chrome 111+ / Safari 18+ でアニメーションが確認できます</p>
+  <script>{`
+    const contents = [
+      { title: 'タブ 1 のコンテンツ', body: 'View Transitions API に対応したブラウザでは、タブを切り替えるときにクロスフェードアニメーションが付きます。' },
+      { title: 'タブ 2 のコンテンツ', body: 'document.startViewTransition() でラップするだけで、ブラウザが自動でアニメーションを生成します。' },
+      { title: 'タブ 3 のコンテンツ', body: '非対応ブラウザでもアニメーションなしで動作するため、プログレッシブエンハンスメントとして安全に使えます。' },
+    ];
+
+    const panel = document.getElementById('vt-panel');
+    const tabs = document.querySelectorAll('.vt-tab');
+
+    function updatePanel(idx) {
+      tabs.forEach((t, i) => t.classList.toggle('active', i === idx));
+      const { title, body } = contents[idx];
+      panel.innerHTML = '<div class="vt-panel__title">' + title + '</div><p class="vt-panel__body">' + body + '</p>';
+    }
+
+    tabs.forEach((tab, idx) => {
+      tab.addEventListener('click', () => {
+        if (document.startViewTransition) {
+          document.startViewTransition(() => updatePanel(idx));
+        } else {
+          updatePanel(idx);
+        }
+      });
+    });
+  `}</script>
+</Demo>
+
+## SPA でのページ遷移（React / Vue の場合）
+
+```javascript
+// React Router v6.4+ では組み込みサポートあり
+import { unstable_useViewTransitionState } from 'react-router-dom';
+
+// または手動で
+async function navigate(url) {
+  const transition = document.startViewTransition(async () => {
+    const html = await fetch(url).then(r => r.text());
+    document.body.innerHTML = html;
+    history.pushState({}, '', url);
+  });
+}
+```
+
+<PointBox type="info" title="ブラウザ対応">
+`document.startViewTransition()` は Chrome 111+、Safari 18+、Firefox は未対応（2026年5月時点）です。MPA 向けの `<meta name="view-transition">` は Chrome 126+、Safari 18.2+ で対応済みです。
+</PointBox>

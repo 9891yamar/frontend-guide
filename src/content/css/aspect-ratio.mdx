@@ -1,0 +1,202 @@
+---
+title: "aspect-ratio"
+description: "要素の縦横比をCSSで固定できるプロパティ。paddingハックなしで16:9の動画枠や1:1のアバターを簡潔に書けるようになった。"
+category: "css"
+tags: ["aspect-ratio", "レイアウト", "レスポンシブ"]
+publishedAt: "2021-09-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+
+## aspect-ratio とは
+
+`aspect-ratio` は、要素の幅と高さの比率を CSS で固定するプロパティです。
+
+以前は縦横比を維持するために `padding-top: 56.25%` のようなハックが必要でしたが、`aspect-ratio: 16 / 9` と書くだけで同じことが実現できます。
+
+## 基本の書き方
+
+```css
+.video-wrapper {
+  aspect-ratio: 16 / 9;
+  width: 100%;
+}
+
+.avatar {
+  aspect-ratio: 1; /* 1 / 1 の省略形 */
+  width: 48px;
+}
+```
+
+幅か高さのどちらか一方が決まっていれば、もう一方は `aspect-ratio` から自動計算されます。
+
+## よく使う比率
+
+| 用途 | 比率 |
+|------|------|
+| 動画・YouTube 埋め込み | `16 / 9` |
+| 正方形（アバター・サムネイル） | `1` |
+| SNS OGP 画像 | `1.91 / 1` |
+| A4 縦向き | `1 / 1.414` |
+| 映画シネマスコープ | `2.39 / 1` |
+
+## Before / After
+
+### Before — padding ハック
+
+```css
+.video-wrapper {
+  position: relative;
+  padding-top: 56.25%; /* 9/16 = 0.5625 */
+  overflow: hidden;
+}
+
+.video-wrapper iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+```
+
+### After — aspect-ratio
+
+```css
+.video-wrapper {
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  overflow: hidden;
+}
+
+.video-wrapper iframe {
+  width: 100%;
+  height: 100%;
+}
+```
+
+## コンテンツがあふれたとき
+
+デフォルトでは、コンテンツが `aspect-ratio` で決まる高さを超えた場合、要素は広がります。比率を厳守したい場合は `overflow: hidden` を組み合わせます。
+
+```css
+.card-img {
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+}
+
+.card-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+```
+
+<PointBox type="tip" title="width も height も auto のとき">
+両方が `auto` の場合（インライン要素や `position: absolute` など）、`aspect-ratio` は `min-width` や `min-height` と組み合わせると安定して動作します。
+</PointBox>
+
+## ライブデモ
+
+<Demo label="aspect-ratio でさまざまな縦横比を確認">
+  <style>{`
+    .ar-controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .ar-btn {
+      padding: 6px 14px;
+      border-radius: 6px;
+      border: 2px solid #dadce0;
+      background: #fff;
+      font-size: 0.8rem;
+      cursor: pointer;
+      font-family: monospace;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .ar-btn.active {
+      background: #1a73e8;
+      border-color: #1a73e8;
+      color: #fff;
+    }
+    .ar-box-wrap {
+      max-width: 400px;
+    }
+    .ar-box {
+      aspect-ratio: 16 / 9;
+      width: 100%;
+      background: linear-gradient(135deg, #d3e3fd, #1a73e8);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 700;
+      font-size: 1rem;
+      transition: aspect-ratio 0.3s;
+    }
+    .ar-label {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: #5f6368;
+      font-family: monospace;
+    }
+  `}</style>
+  <div class="ar-controls">
+    <button class="ar-btn active" data-ratio="16/9">16 / 9</button>
+    <button class="ar-btn" data-ratio="1/1">1 / 1</button>
+    <button class="ar-btn" data-ratio="4/3">4 / 3</button>
+    <button class="ar-btn" data-ratio="3/2">3 / 2</button>
+    <button class="ar-btn" data-ratio="2.39/1">2.39 / 1</button>
+  </div>
+  <div class="ar-box-wrap">
+    <div class="ar-box" id="ar-box">16 / 9</div>
+    <div class="ar-label" id="ar-label">aspect-ratio: 16 / 9</div>
+  </div>
+  <script>{`
+    document.querySelectorAll('.ar-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.ar-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const ratio = btn.dataset.ratio;
+        const box = document.getElementById('ar-box');
+        box.style.aspectRatio = ratio;
+        box.textContent = ratio;
+        document.getElementById('ar-label').textContent = 'aspect-ratio: ' + ratio;
+      });
+    });
+  `}</script>
+</Demo>
+
+<Demo label="レスポンシブな画像グリッド（object-fit + aspect-ratio）">
+  <style>{`
+    .ar-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 8px;
+    }
+    .ar-img {
+      aspect-ratio: 1;
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+    }
+  `}</style>
+  <div class="ar-grid">
+    <div class="ar-img" style="background:linear-gradient(135deg,#d3e3fd,#1a73e8)">🖼</div>
+    <div class="ar-img" style="background:linear-gradient(135deg,#ceead6,#34a853)">🌿</div>
+    <div class="ar-img" style="background:linear-gradient(135deg,#fde8c8,#e37400)">🔥</div>
+    <div class="ar-img" style="background:linear-gradient(135deg,#fce8e6,#ea4335)">⚡</div>
+    <div class="ar-img" style="background:linear-gradient(135deg,#fef7e0,#fbbc04)">⭐</div>
+    <div class="ar-img" style="background:linear-gradient(135deg,#e8d5f5,#9c27b0)">💜</div>
+  </div>
+</Demo>
+
+<PointBox type="info" title="ブラウザ対応">
+Chrome 88+、Safari 15+、Firefox 89+ で対応済みです。2022年以降のブラウザはすべてカバーされています。
+</PointBox>

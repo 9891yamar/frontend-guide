@@ -1,0 +1,273 @@
+---
+title: "AbortController — fetch のキャンセル"
+description: "非同期処理やfetchリクエストをキャンセルするWeb API。検索欄の入力ごとに古いリクエストを中断したり、コンポーネントのアンマウント時にリクエストをクリーンアップするのに使う。"
+category: "js"
+tags: ["AbortController", "fetch", "非同期", "Web API"]
+publishedAt: "2018-04-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+
+## AbortController とは
+
+`AbortController` は `fetch` やその他の非同期 API に「中止シグナル」を送るための API です。`fetch` はデフォルトではキャンセルできませんが、`AbortController` の `signal` を渡すことで明示的に中断できます。
+
+## 基本の書き方
+
+```javascript
+const controller = new AbortController();
+const signal = controller.signal;
+
+fetch('/api/data', { signal })
+  .then(res => res.json())
+  .then(data => console.log(data))
+  .catch(err => {
+    if (err.name === 'AbortError') {
+      console.log('リクエストがキャンセルされました');
+    } else {
+      console.error(err);
+    }
+  });
+
+// キャンセルする
+controller.abort();
+```
+
+`controller.abort()` を呼ぶと `fetch` は即座に `AbortError` で reject されます。
+
+## よくある使用パターン
+
+### 検索欄でのデバウンスとキャンセル
+
+```javascript
+let controller;
+
+searchInput.addEventListener('input', async (e) => {
+  // 前のリクエストをキャンセル
+  controller?.abort();
+  controller = new AbortController();
+
+  try {
+    const res = await fetch(`/api/search?q=${e.target.value}`, {
+      signal: controller.signal,
+    });
+    const data = await res.json();
+    renderResults(data);
+  } catch (err) {
+    if (err.name !== 'AbortError') throw err;
+    // AbortError は無視（次のリクエストが続いて来る）
+  }
+});
+```
+
+### React / コンポーネントのアンマウント時
+
+```javascript
+useEffect(() => {
+  const controller = new AbortController();
+
+  async function load() {
+    try {
+      const res = await fetch('/api/user', { signal: controller.signal });
+      const data = await res.json();
+      setUser(data);
+    } catch (err) {
+      if (err.name !== 'AbortError') console.error(err);
+    }
+  }
+
+  load();
+
+  // クリーンアップ: コンポーネントがアンマウントされたらキャンセル
+  return () => controller.abort();
+}, []);
+```
+
+## ライブデモ
+
+<Demo label="fetch のキャンセルをシミュレート">
+  <style>{`
+    .ac-wrapper { font-family: system-ui, sans-serif; }
+    .ac-controls {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .ac-btn {
+      padding: 8px 18px;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .ac-btn-fetch { background: #1a73e8; color: #fff; }
+    .ac-btn-fetch:disabled { background: #9aa0a6; cursor: not-allowed; }
+    .ac-btn-cancel { background: #ea4335; color: #fff; }
+    .ac-btn-cancel:disabled { background: #9aa0a6; cursor: not-allowed; }
+
+    .ac-log {
+      background: #202124;
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-family: monospace;
+      font-size: 0.75rem;
+      min-height: 120px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    .ac-log-line { margin-bottom: 4px; }
+    .ac-log-line.info { color: #8ab4f8; }
+    .ac-log-line.success { color: #81c995; }
+    .ac-log-line.abort { color: #f28b82; }
+    .ac-log-line.error { color: #f28b82; }
+    .ac-log-line.dim { color: #5f6368; }
+
+    .ac-progress {
+      margin: 10px 0;
+      height: 6px;
+      background: #f1f3f4;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .ac-progress-bar {
+      height: 100%;
+      background: #1a73e8;
+      border-radius: 3px;
+      width: 0%;
+      transition: width 0.1s linear;
+    }
+  `}</style>
+  <div class="ac-wrapper">
+    <div class="ac-controls">
+      <button class="ac-btn ac-btn-fetch" id="ac-fetch">fetch 開始</button>
+      <button class="ac-btn ac-btn-cancel" id="ac-cancel" disabled>キャンセル</button>
+    </div>
+    <div class="ac-progress"><div class="ac-progress-bar" id="ac-bar"></div></div>
+    <div class="ac-log" id="ac-log">
+      <div class="ac-log-line dim">// ボタンを押してシミュレートします</div>
+    </div>
+  </div>
+  <script>{`
+    const fetchBtn = document.getElementById('ac-fetch');
+    const cancelBtn = document.getElementById('ac-cancel');
+    const log = document.getElementById('ac-log');
+    const bar = document.getElementById('ac-bar');
+    let controller = null;
+    let timer = null;
+
+    function addLog(msg, type = 'info') {
+      const line = document.createElement('div');
+      line.className = 'ac-log-line ' + type;
+      line.textContent = msg;
+      log.appendChild(line);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function reset() {
+      fetchBtn.disabled = false;
+      cancelBtn.disabled = true;
+      bar.style.width = '0%';
+      bar.style.background = '#1a73e8';
+    }
+
+    fetchBtn.addEventListener('click', () => {
+      fetchBtn.disabled = true;
+      cancelBtn.disabled = false;
+      bar.style.width = '0%';
+      bar.style.background = '#1a73e8';
+
+      controller = new AbortController();
+      const signal = controller.signal;
+
+      addLog('▶ fetch("/api/data", { signal }) を開始', 'info');
+
+      let progress = 0;
+      timer = setInterval(() => {
+        progress += 5;
+        bar.style.width = progress + '%';
+      }, 150);
+
+      // 3秒後に完了するfetchのシミュレーション
+      const fakeRequest = new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => resolve({ ok: true, data: 'サーバーのレスポンス' }), 3000);
+        signal.addEventListener('abort', () => {
+          clearTimeout(timeout);
+          reject(new DOMException('Aborted', 'AbortError'));
+        });
+      });
+
+      fakeRequest
+        .then(data => {
+          clearInterval(timer);
+          bar.style.width = '100%';
+          addLog('✓ 完了: ' + JSON.stringify(data), 'success');
+          setTimeout(reset, 800);
+        })
+        .catch(err => {
+          clearInterval(timer);
+          bar.style.background = '#ea4335';
+          if (err.name === 'AbortError') {
+            addLog('✗ AbortError: リクエストがキャンセルされました', 'abort');
+          } else {
+            addLog('✗ Error: ' + err.message, 'error');
+          }
+          setTimeout(reset, 800);
+        });
+    });
+
+    cancelBtn.addEventListener('click', () => {
+      if (controller) {
+        addLog('⚡ controller.abort() を呼び出し', 'abort');
+        controller.abort();
+        cancelBtn.disabled = true;
+      }
+    });
+  `}</script>
+</Demo>
+
+## タイムアウトの実装
+
+```javascript
+// AbortSignal.timeout() — 指定ミリ秒後に自動でキャンセル（Chrome 103+）
+const res = await fetch('/api/data', {
+  signal: AbortSignal.timeout(5000), // 5秒でタイムアウト
+});
+
+// 複数のシグナルを合成（Chrome 116+）
+const controller = new AbortController();
+const signal = AbortSignal.any([
+  controller.signal,
+  AbortSignal.timeout(5000),
+]);
+```
+
+`AbortSignal.timeout()` を使うと `AbortController` のインスタンスを作らずにタイムアウトを設定できます。
+
+## fetch 以外への応用
+
+`signal` は `fetch` だけでなく、他の非同期処理にも渡せます。
+
+```javascript
+// EventListener に紐付け（signal が abort されたら自動で removeEventListener）
+const controller = new AbortController();
+
+document.addEventListener('keydown', handleKey, { signal: controller.signal });
+window.addEventListener('scroll', handleScroll, { signal: controller.signal });
+
+// まとめて解除
+controller.abort();
+// ↑ これだけで両方のイベントリスナーが自動的に削除される
+```
+
+イベントリスナーのクリーンアップにも使えるため、コンポーネントのライフサイクル管理が簡潔になります。
+
+<PointBox type="tip" title="AbortError の識別">
+`catch` 節で `err.name === 'AbortError'` を確認します。`instanceof DOMException` + `err.name` でも判定できます。`AbortError` は意図的なキャンセルなので、ユーザーへのエラー表示は不要です。
+</PointBox>
+
+<PointBox type="info" title="ブラウザ対応">
+`AbortController` は Chrome 66+、Safari 11.1+、Firefox 57+ で対応済みです。`AbortSignal.timeout()` は Chrome 103+、Safari 16+、Firefox 100+、`AbortSignal.any()` は Chrome 116+、Safari 17.4+、Firefox 124+ が必要です。
+</PointBox>

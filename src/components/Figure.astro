@@ -1,0 +1,33 @@
+---
+interface Props {
+  caption: string;
+}
+const { caption } = Astro.props;
+---
+<figure class="fig">
+  <div class="fig__content">
+    <slot />
+  </div>
+  <figcaption class="fig__caption">{caption}</figcaption>
+</figure>
+
+<style>
+  .fig {
+    margin: 32px 0;
+  }
+
+  .fig__content {
+    background: var(--md-sys-color-surface-container);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: var(--md-sys-shape-large);
+    padding: 32px 24px;
+    overflow-x: auto;
+  }
+
+  .fig__caption {
+    font: var(--md-sys-typescale-body-medium);
+    color: var(--md-sys-color-on-surface-variant);
+    text-align: center;
+    margin-top: 10px;
+  }
+</style>

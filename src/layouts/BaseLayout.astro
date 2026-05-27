@@ -1,0 +1,160 @@
+---
+interface Props {
+  title: string;
+  description?: string;
+  ogImage?: string;
+  publishedAt?: string;
+  tags?: string[];
+}
+
+const {
+  title,
+  description = 'フロントエンド技術をわかりやすく解説するサイト',
+  ogImage,
+  publishedAt,
+  tags,
+} = Astro.props;
+const currentPath = Astro.url.pathname;
+const siteUrl = 'https://frontend-lab.example.com';
+const pageTitle = `${title} | Frontend Lab`;
+const canonicalUrl = new URL(currentPath, siteUrl).href;
+
+const jsonLd = publishedAt
+  ? {
+      '@context': 'https://schema.org',
+      '@type': 'TechArticle',
+      headline: title,
+      description,
+      url: canonicalUrl,
+      ...(tags?.length ? { keywords: tags.join(', ') } : {}),
+      datePublished: publishedAt,
+      inLanguage: 'ja',
+    }
+  : {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: 'Frontend Lab',
+      url: siteUrl,
+      description,
+      inLanguage: 'ja',
+    };
+---
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light" />
+  <title>{pageTitle}</title>
+  <meta name="description" content={description} />
+  <link rel="canonical" href={canonicalUrl} />
+
+  <!-- Open Graph -->
+  <meta property="og:type" content={publishedAt ? 'article' : 'website'} />
+  <meta property="og:url" content={canonicalUrl} />
+  <meta property="og:title" content={pageTitle} />
+  <meta property="og:description" content={description} />
+  <meta property="og:site_name" content="Frontend Lab" />
+  <meta property="og:locale" content="ja_JP" />
+  {ogImage && <meta property="og:image" content={new URL(ogImage, siteUrl).href} />}
+  {publishedAt && <meta property="article:published_time" content={publishedAt} />}
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content={pageTitle} />
+  <meta name="twitter:description" content={description} />
+
+  <!-- Preconnect for Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+  <link rel="stylesheet" href="/styles/global.css" />
+
+  <!-- JSON-LD -->
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(jsonLd)} />
+</head>
+<body>
+  <a href="#main-content" class="skip-link">メインコンテンツへスキップ</a>
+  <header class="top-app-bar">
+    <div class="top-app-bar__inner">
+      <a href="/" class="top-app-bar__logo">
+        <span class="top-app-bar__logo-icon" aria-hidden="true">◈</span>
+        Frontend Lab
+      </a>
+      <button
+        class="hamburger"
+        id="hamburger-btn"
+        aria-expanded="false"
+        aria-controls="main-nav"
+        aria-label="メニューを開く"
+        type="button"
+      >
+        <span class="hamburger__line"></span>
+        <span class="hamburger__line"></span>
+        <span class="hamburger__line"></span>
+      </button>
+      <nav class="top-app-bar__nav" id="main-nav" aria-label="メインナビゲーション">
+        <a href="/" class="nav-link" aria-current={currentPath === '/' ? 'page' : undefined}>すべて</a>
+        <a href="/css" class="nav-link" aria-current={currentPath.startsWith('/css') ? 'page' : undefined}>CSS</a>
+        <a href="/html" class="nav-link" aria-current={currentPath.startsWith('/html') ? 'page' : undefined}>HTML</a>
+        <a href="/js" class="nav-link" aria-current={currentPath.startsWith('/js') ? 'page' : undefined}>JS / API</a>
+        <a href="/technique" class="nav-link nav-link--technique" aria-current={currentPath.startsWith('/technique') ? 'page' : undefined}>テクニック</a>
+      </nav>
+    </div>
+  </header>
+  <div class="nav-overlay" id="nav-overlay" aria-hidden="true"></div>
+
+  <main id="main-content">
+    <slot />
+  </main>
+
+  <footer class="site-footer">
+    <p>フロントエンドの新しい技術を、サンプルとともにわかりやすく。</p>
+  </footer>
+</body>
+</html>
+
+<script>
+  const hamburgerBtn = document.getElementById('hamburger-btn') as HTMLButtonElement;
+  const nav = document.getElementById('main-nav') as HTMLElement;
+  const overlay = document.getElementById('nav-overlay') as HTMLElement;
+
+  function openMenu() {
+    hamburgerBtn.setAttribute('aria-expanded', 'true');
+    hamburgerBtn.setAttribute('aria-label', 'メニューを閉じる');
+    nav.classList.add('is-open');
+    overlay.classList.add('is-visible');
+    document.body.style.overflow = 'hidden';
+    (nav.querySelector('a') as HTMLElement | null)?.focus();
+  }
+
+  function closeMenu() {
+    hamburgerBtn.setAttribute('aria-expanded', 'false');
+    hamburgerBtn.setAttribute('aria-label', 'メニューを開く');
+    nav.classList.remove('is-open');
+    overlay.classList.remove('is-visible');
+    document.body.style.overflow = '';
+  }
+
+  hamburgerBtn.addEventListener('click', () => {
+    const isOpen = hamburgerBtn.getAttribute('aria-expanded') === 'true';
+    isOpen ? closeMenu() : openMenu();
+  });
+
+  overlay.addEventListener('click', closeMenu);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && hamburgerBtn.getAttribute('aria-expanded') === 'true') {
+      closeMenu();
+      hamburgerBtn.focus();
+    }
+  });
+
+  nav.querySelectorAll('a').forEach(link => {
+    link.addEventListener('click', closeMenu);
+  });
+
+  window.matchMedia('(min-width: 1025px)').addEventListener('change', (e) => {
+    if (e.matches) closeMenu();
+  });
+</script>

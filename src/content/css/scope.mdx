@@ -1,0 +1,257 @@
+---
+title: "@scope"
+description: "スタイルの適用範囲を DOM のサブツリーに限定できるアットルール。BEM命名に頼らずコンポーネントのスタイル衝突を防げます。"
+category: "css"
+tags: ["CSS", "@scope", "セレクター", "スコープ"]
+publishedAt: "2023-12-01"
+reference: "https://developer.mozilla.org/en-US/docs/Web/CSS/@scope"
+referenceLabel: "@scope - MDN"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+import Figure from '../../components/Figure.astro';
+import RelatedTopics from '../../components/RelatedTopics.astro';
+
+## @scope とは
+
+CSS を書いていると、コンポーネントの中に同じコンポーネントが入れ子になった際に、親のスタイルが意図せず子に漏れてしまうことがあります。これまでは BEM 命名規則や `:where()` で詳細度を調整するといった対策が必要でした。
+
+`@scope` はスタイルの適用範囲を DOM の特定サブツリーに限定するアットルールです。`@scope (.card)` と書けば、そのブロック内のルールは `.card` の内側にのみ適用されます。さらに `to (B)` でリミットを指定すると「A の中だが B の手前まで」という**ドーナツ型スコープ**が作れます。
+
+## 基本の書き方
+
+```css
+/* スコープルートだけ指定 */
+@scope (.card) {
+  p {
+    color: #333;
+    margin: 0;
+  }
+}
+```
+
+```css
+/* ドーナツスコープ: .article-body の中で figure の外側だけ */
+@scope (.article-body) to (figure) {
+  img {
+    border: 4px solid navy;
+  }
+}
+```
+
+スコープルート自身にスタイルを当てるときは `:scope` を使います。
+
+```css
+@scope (.card) {
+  :scope {          /* .card 自身 */
+    background: #fff;
+    border-radius: 12px;
+  }
+  p {               /* .card の中の p */
+    color: #333;
+  }
+}
+```
+
+### `:scope` との使い分け
+
+| 記法 | 指す対象 |
+|------|---------|
+| `@scope (.card) { p { } }` | `.card` 内の `p` |
+| `@scope (.card) { :scope { } }` | `.card` 自身 |
+| `:scope`（`@scope` 外） | `:root` 相当 |
+
+## ライブデモ
+
+<Demo label="@scope — 入れ子コンポーネントへの漏れを防ぐ">
+  <style>{`
+    .sc-outer {
+      background: #e8f0fe;
+      border-radius: 12px;
+      padding: 20px;
+      font-family: sans-serif;
+    }
+    .sc-inner {
+      background: #fff;
+      border-radius: 8px;
+      padding: 16px;
+      margin-top: 12px;
+    }
+    /* @scope: 外側カードの p だけ青くする。内側カードには届かない */
+    @scope (.sc-outer) to (.sc-inner) {
+      p {
+        color: #1a73e8;
+        font-weight: 600;
+      }
+    }
+  `}</style>
+  <div class="sc-outer">
+    <p>外側カードの段落（青・太字）</p>
+    <div class="sc-inner">
+      <p>内側カードの段落（スコープ外 → 通常色）</p>
+    </div>
+  </div>
+</Demo>
+
+<Demo label="@scope — コンポーネントバリアント">
+  <style>{`
+    .sc-wrapper {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-family: sans-serif;
+    }
+    .sc-btn-wrap {
+      --variant: filled;
+    }
+    .sc-btn-wrap.outlined { --variant: outlined; }
+    .sc-btn-wrap.tonal    { --variant: tonal; }
+
+    @scope (.sc-btn-wrap) {
+      :scope { display: inline-block; }
+    }
+    @scope (.sc-btn-wrap) {
+      .sc-btn {
+        padding: 10px 24px;
+        border-radius: 20px;
+        font-size: 0.875rem;
+        font-weight: 600;
+        cursor: pointer;
+        border: none;
+        font-family: inherit;
+      }
+    }
+
+    /* バリアントは @scope の外でカスタムプロパティ経由 */
+    .sc-btn-wrap:not(.outlined):not(.tonal) .sc-btn {
+      background: #1a73e8;
+      color: #fff;
+    }
+    .sc-btn-wrap.outlined .sc-btn {
+      background: transparent;
+      color: #1a73e8;
+      border: 2px solid #1a73e8;
+    }
+    .sc-btn-wrap.tonal .sc-btn {
+      background: #d3e3fd;
+      color: #1a1c1e;
+    }
+  `}</style>
+  <div class="sc-wrapper">
+    <div class="sc-btn-wrap">
+      <button class="sc-btn" type="button">Filled</button>
+    </div>
+    <div class="sc-btn-wrap outlined">
+      <button class="sc-btn" type="button">Outlined</button>
+    </div>
+    <div class="sc-btn-wrap tonal">
+      <button class="sc-btn" type="button">Tonal</button>
+    </div>
+  </div>
+</Demo>
+
+## ドーナツスコープ（Donut Scope）
+
+`to (B)` でスコープリミットを指定すると、「A の内側かつ B の外側」という範囲にスタイルが適用されます。
+
+```css
+@scope (.article-body) to (figure) {
+  img { border: 4px solid navy; }
+}
+```
+
+<Figure caption="ドーナツスコープの適用範囲">
+  <style>{`
+    .sc-diag {
+      font-family: monospace;
+      font-size: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-width: 400px;
+      margin: 0 auto;
+    }
+    .sc-diag-node {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      margin-left: calc(var(--depth, 0) * 20px);
+    }
+    .sc-diag-node--root  { background: #d3e3fd; color: #001c3b; }
+    .sc-diag-node--yes   { background: #c8e6c9; color: #1b5e20; }
+    .sc-diag-node--limit { background: #fff3cd; color: #5f4200; }
+    .sc-diag-node--no    { background: #f1f3f4; color: #5f6368; margin-left: calc((var(--depth, 0) + 1) * 20px); }
+    .sc-diag-badge {
+      font-size: 0.7rem;
+      padding: 2px 6px;
+      border-radius: 4px;
+      margin-left: auto;
+    }
+    .sc-diag-node--yes   .sc-diag-badge { background: #4caf50; color: #fff; }
+    .sc-diag-node--limit .sc-diag-badge { background: #ff9800; color: #fff; }
+    .sc-diag-node--no    .sc-diag-badge { background: #9e9e9e; color: #fff; }
+  `}</style>
+  <div class="sc-diag">
+    <div class="sc-diag-node sc-diag-node--root" style="--depth:0">.article-body <small>← スコープルート</small></div>
+    <div class="sc-diag-node sc-diag-node--yes"  style="--depth:1">img <span class="sc-diag-badge">✅ 適用</span></div>
+    <div class="sc-diag-node sc-diag-node--yes"  style="--depth:1">p &gt; img <span class="sc-diag-badge">✅ 適用</span></div>
+    <div class="sc-diag-node sc-diag-node--limit" style="--depth:1">figure <small>← スコープリミット（除外境界）</small></div>
+    <div class="sc-diag-node sc-diag-node--no"   style="--depth:2">figure &gt; img <span class="sc-diag-badge">❌ 除外</span></div>
+  </div>
+</Figure>
+
+<PointBox type="tip" title="スコープリミットは排他的">
+`to (figure)` と指定すると、`figure` 自身の内側は除外されます。`figure` の外側・兄弟・祖先のすべてが除外対象ではなく、「figure の子孫」だけが除外される点に注意してください。
+</PointBox>
+
+## インライン `<style>` との組み合わせ
+
+HTML コンポーネント内に `<style>` を埋め込み、引数なしで `@scope` を使うと、その `<style>` の親要素が自動的にスコープルートになります。
+
+```html
+<div class="card">
+  <style>
+    @scope {
+      p { color: #1a73e8; font-weight: 600; }
+    }
+  </style>
+  <p>このカードの中だけに適用</p>
+</div>
+
+<p>このカードの外には影響しない</p>
+```
+
+Shadow DOM のようなスタイル分離を、標準 HTML で実現できます。
+
+## 詳細度の挙動
+
+`@scope (.card) { p { color: blue; } }` と書いたとき、`p` の詳細度は `0-0-1` のままです。スコープルート部分（`.card`）は `:where()` と同様に詳細度 0 として扱われます。
+
+```css
+/* 詳細度: 0-0-1（スコープルートは詳細度に含まれない） */
+@scope (.card) {
+  p { color: blue; }
+}
+
+/* 詳細度: 0-1-1（:scope を明示すると含まれる） */
+@scope (.card) {
+  :scope p { color: blue; }
+}
+```
+
+<PointBox type="info" title="ブラウザ対応">
+Chrome 118+、Safari 17.2+、Firefox 121+ で対応済みです。Baseline 2023（Newly Available）。
+</PointBox>
+
+<PointBox type="warn" title="スコープ近接性（Scoping Proximity）">
+同じ詳細度・同じソース順でも、スコープルートに近いルールが優先されます。これはカスケードの新しい軸で、「詳細度 → ソース順」の前に評価されます。入れ子コンポーネントでスタイルが予期せず上書きされる場合はこの仕組みを確認してください。
+</PointBox>
+
+<RelatedTopics topics={[
+  { title: "CSS ネスティング", href: "/css/css-nesting", category: "css" },
+  { title: ":is() / :where() セレクター", href: "/css/is-where-selector", category: "css" },
+  { title: "カスケードレイヤー（@layer）", href: "/css/cascade-layers", category: "css" },
+]} />

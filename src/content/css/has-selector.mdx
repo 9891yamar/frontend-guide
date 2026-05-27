@@ -1,0 +1,271 @@
+---
+title: ":has() セレクター"
+description: "子孫要素の状態を見て親要素にスタイルを当てられる「親セレクター」。JavaScriptなしでフォームのUIを制御するなど、今まで不可能だったCSSが書けるように。"
+category: "css"
+tags: [":has()", "セレクター", "フォーム"]
+publishedAt: "2024-01-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+import Figure from '../../components/Figure.astro';
+import Compare from '../../components/Compare.astro';
+import RelatedTopics from '../../components/RelatedTopics.astro';
+
+## :has() とは
+
+`:has()` は **「特定の子孫を持つ要素」にスタイルを当てる**セレクターです。長年「親セレクター」として要望されていたもので、CSSだけで実現できることが大きく広がりました。
+
+<Figure caption="図1 — 通常のCSSは「下」へ、:has() は「子の状態を見て親」へスタイルを適用する">
+  <style>{`
+    .has-diag {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      font-size: 0.8125rem;
+    }
+    @media (max-width: 520px) { .has-diag { grid-template-columns: 1fr; } }
+
+    .has-diag-col { display: flex; flex-direction: column; gap: 8px; }
+    .has-diag-title {
+      text-align: center;
+      font-weight: 700;
+      font-size: 0.875rem;
+      padding: 6px 12px;
+      border-radius: 6px;
+    }
+    .has-diag-title--old { background: #fce8e6; color: #b3261e; }
+    .has-diag-title--new { background: #e6f4ea; color: #137333; }
+
+    .has-tree {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+    }
+    .has-node {
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-family: 'Roboto Mono', monospace;
+      font-size: 0.75rem;
+      font-weight: 500;
+      text-align: center;
+      min-width: 110px;
+    }
+    .has-node--target {
+      background: #1a73e8;
+      color: #fff;
+    }
+    .has-node--child {
+      background: #e8eaed;
+      color: #1c1c1e;
+    }
+    .has-node--child-active {
+      background: #137333;
+      color: #fff;
+    }
+    .has-node--parent-active {
+      background: #1a73e8;
+      color: #fff;
+      outline: 3px solid #137333;
+      outline-offset: 2px;
+    }
+    .has-connector {
+      width: 2px;
+      height: 20px;
+      background: #bdc1c6;
+      position: relative;
+    }
+    .has-connector--down::after {
+      content: '▼';
+      position: absolute;
+      bottom: -4px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 8px;
+      color: #1a73e8;
+    }
+    .has-connector--up::after {
+      content: '▲';
+      position: absolute;
+      top: -4px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 8px;
+      color: #137333;
+    }
+    .has-arrow-label {
+      font-size: 0.6875rem;
+      color: #5f6368;
+      text-align: center;
+      margin-top: 4px;
+    }
+    .has-arrow-label--blue { color: #1a73e8; font-weight: 600; }
+    .has-arrow-label--green { color: #137333; font-weight: 600; }
+  `}</style>
+
+  <div class="has-diag">
+    <div class="has-diag-col">
+      <div class="has-diag-title has-diag-title--old">通常のCSSセレクター</div>
+      <div class="has-tree">
+        <div class="has-node has-node--target">親要素 ← スタイル適用</div>
+        <div class="has-connector has-connector--down"></div>
+        <div class="has-node has-node--child">子要素</div>
+        <div class="has-connector has-connector--down"></div>
+        <div class="has-node has-node--child">孫要素</div>
+      </div>
+      <p class="has-arrow-label has-arrow-label--blue">親から子・孫へ向かってスタイルが適用される</p>
+    </div>
+
+    <div class="has-diag-col">
+      <div class="has-diag-title has-diag-title--new">:has() セレクター</div>
+      <div class="has-tree">
+        <div class="has-node has-node--parent-active">親要素 ← スタイル適用</div>
+        <div class="has-connector has-connector--up"></div>
+        <div class="has-node has-node--child">子要素</div>
+        <div class="has-connector has-connector--up"></div>
+        <div class="has-node has-node--child-active">孫要素 ← 条件（:checked など）</div>
+      </div>
+      <p class="has-arrow-label has-arrow-label--green">孫の状態を見て、親にスタイルが適用される</p>
+    </div>
+  </div>
+</Figure>
+
+## 基本的な使い方
+
+```css
+/* 画像を含む段落は余白を広げる */
+p:has(img) {
+  margin-block: 2em;
+}
+
+/* フォーカスされた入力を持つフォームグループ */
+.form-group:has(input:focus) {
+  outline: 2px solid #1a73e8;
+  outline-offset: 4px;
+}
+
+/* 子要素が3つ以上あるリスト */
+ul:has(li:nth-child(3)) {
+  columns: 2;
+}
+```
+
+## ライブデモ — チェックで親が変わる
+
+<Demo label="label:has(input:checked) のデモ">
+  <style>{`
+    .has-demo-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .has-demo-label {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      border: 1px solid #dadce0;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+      font-size: 0.9375rem;
+    }
+    .has-demo-label:has(input:checked) {
+      background: #d3e3fd;
+      border-color: #1a73e8;
+      font-weight: 600;
+      color: #001c3b;
+    }
+    .has-demo-label input {
+      accent-color: #1a73e8;
+      width: 18px;
+      height: 18px;
+    }
+  `}</style>
+  <ul class="has-demo-list">
+    <li><label class="has-demo-label"><input type="checkbox" /> CSS コンテナクエリを使ってみた</label></li>
+    <li><label class="has-demo-label"><input type="checkbox" /> Scroll-driven Animations を試した</label></li>
+    <li><label class="has-demo-label"><input type="checkbox" /> :has() でフォームUIを改善した</label></li>
+  </ul>
+</Demo>
+
+## ライブデモ — フォームの状態制御
+
+<Demo label="入力済みフィールドでラベルのスタイルを変える">
+  <style>{`
+    .has-form {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-width: 320px;
+    }
+    .has-form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .has-form-group label {
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: #5f6368;
+      transition: color 0.2s;
+    }
+    .has-form-group:has(input:not(:placeholder-shown)) label {
+      color: #1a73e8;
+    }
+    .has-form-group:has(input:focus) label {
+      color: #1a73e8;
+    }
+    .has-form-group input {
+      padding: 10px 14px;
+      border: 1px solid #bdc1c6;
+      border-radius: 8px;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .has-form-group:has(input:focus) input {
+      border-color: #1a73e8;
+      box-shadow: 0 0 0 3px rgba(26,115,232,0.2);
+    }
+    .has-form-group:has(input:invalid:not(:placeholder-shown)) label {
+      color: #b3261e;
+    }
+    .has-form-group:has(input:invalid:not(:placeholder-shown)) input {
+      border-color: #b3261e;
+    }
+  `}</style>
+  <form class="has-form" onsubmit="return false">
+    <div class="has-form-group">
+      <label for="has-name">名前</label>
+      <input id="has-name" type="text" placeholder="山田 太郎" />
+    </div>
+    <div class="has-form-group">
+      <label for="has-email">メールアドレス</label>
+      <input id="has-email" type="email" placeholder="example@email.com" />
+    </div>
+  </form>
+</Demo>
+
+<PointBox type="warn" title=":has() の中でネストできないもの">
+`:has()` の中には擬似要素（`::before` など）は書けません。また、`:has()` 自体を `:has()` の中に入れることもできません。
+</PointBox>
+
+## NOT との組み合わせ
+
+```css
+/* 画像を持たないカード */
+.card:not(:has(img)) {
+  padding-top: 32px;
+}
+```
+
+## ブラウザ対応
+
+Chrome 105+、Safari 15.4+、Firefox 121+ で対応済みです。
+
+<RelatedTopics topics={[
+  { title: "<dialog> 要素", href: "/html/dialog", category: "html" }
+]} />

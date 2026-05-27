@@ -1,0 +1,284 @@
+---
+title: "<output> 要素"
+description: "フォームの計算結果や操作結果を表示するための HTML 要素。スクリーンリーダーへの通知が自動化されるため、aria-live を手動で付ける必要がなくなります。"
+category: "html"
+tags: ["HTML", "フォーム", "アクセシビリティ", "出力"]
+publishedAt: "2014-01-01"
+reference: "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/output"
+referenceLabel: "<output> - MDN"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+import Compare from '../../components/Compare.astro';
+import RelatedTopics from '../../components/RelatedTopics.astro';
+
+## `<output>` とは
+
+スライダーや数値入力の値をリアルタイムに表示したり、複数の入力値を計算した結果を表示するとき、`<span>` や `<div>` を使うことが多いです。`<output>` はそのための専用要素で、次の点で `<span>` / `<div>` より優れています。
+
+1. **セマンティクス** — 「これは入力値ではなく計算結果」であることが HTML レベルで明示される
+2. **暗黙の ARIA ロール `status`** — `aria-live="polite"` 相当になり、スクリーンリーダーが値の変化を自動的に読み上げる
+3. **フォームとの関連付け** — `for` 属性でどの入力から計算されたかを示せる
+
+## 主な属性
+
+| 属性 | 説明 |
+|------|------|
+| `for` | スペース区切りの `id` リスト。この出力の計算に使われた入力要素を指定する |
+| `form` | 関連付ける `<form>` の `id`。省略すると祖先 `<form>` に自動関連付け |
+| `name` | 要素名。`form.elements["name"]` でアクセスできる |
+
+## 基本の書き方
+
+```html
+<form>
+  <label for="volume">音量</label>
+  <input type="range" id="volume" name="volume" min="0" max="100" value="50" />
+  <output for="volume" name="volume-display">50</output>
+</form>
+```
+
+```javascript
+const form = document.querySelector('form');
+const volume = form.elements['volume'];
+const display = form.elements['volume-display'];
+
+volume.addEventListener('input', () => {
+  display.value = volume.value;
+});
+```
+
+## ライブデモ
+
+<Demo label="スライダーの値を output でリアルタイム表示">
+  <style>{`
+    .out-demo {
+      font-family: sans-serif;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      padding: 8px;
+    }
+    .out-field {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .out-field label {
+      width: 60px;
+      font-size: 0.875rem;
+      color: #5f6368;
+      font-weight: 500;
+    }
+    .out-field input[type="range"] {
+      flex: 1;
+      accent-color: #1a73e8;
+    }
+    .out-field output {
+      width: 48px;
+      text-align: right;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #1a73e8;
+      font-variant-numeric: tabular-nums;
+    }
+    .out-result {
+      background: #f1f3f4;
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: 0.875rem;
+    }
+    .out-result-label {
+      color: #5f6368;
+      margin-bottom: 4px;
+    }
+    .out-result output {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #1a73e8;
+    }
+  `}</style>
+  <form class="out-demo" id="out-form1" onsubmit="return false">
+    <div class="out-field">
+      <label for="out-r">R</label>
+      <input type="range" id="out-r" name="r" min="0" max="255" value="100" />
+      <output for="out-r" name="r-val">100</output>
+    </div>
+    <div class="out-field">
+      <label for="out-g">G</label>
+      <input type="range" id="out-g" name="g" min="0" max="255" value="160" />
+      <output for="out-g" name="g-val">160</output>
+    </div>
+    <div class="out-field">
+      <label for="out-b">B</label>
+      <input type="range" id="out-b" name="b" min="0" max="255" value="220" />
+      <output for="out-b" name="b-val">220</output>
+    </div>
+    <div class="out-result" id="out-swatch">
+      <div class="out-result-label">プレビュー</div>
+    </div>
+  </form>
+  <script>{`
+    const form = document.getElementById('out-form1');
+    const r = form.elements['r'], rVal = form.elements['r-val'];
+    const g = form.elements['g'], gVal = form.elements['g-val'];
+    const b = form.elements['b'], bVal = form.elements['b-val'];
+    const swatch = document.getElementById('out-swatch');
+
+    function update() {
+      rVal.value = r.value;
+      gVal.value = g.value;
+      bVal.value = b.value;
+      const color = 'rgb(' + r.value + ',' + g.value + ',' + b.value + ')';
+      swatch.style.background = color;
+      swatch.querySelector('.out-result-label').textContent = 'プレビュー: ' + color;
+    }
+
+    form.addEventListener('input', update);
+    update();
+  `}</script>
+</Demo>
+
+<Demo label="複数入力の合計を output で計算">
+  <style>{`
+    .out-calc {
+      font-family: sans-serif;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding: 8px;
+    }
+    .out-calc-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.875rem;
+    }
+    .out-calc-row label { width: 80px; color: #5f6368; }
+    .out-calc-row input {
+      width: 80px;
+      padding: 6px 8px;
+      border: 1px solid #dadce0;
+      border-radius: 6px;
+      font-size: 0.875rem;
+      text-align: right;
+    }
+    .out-calc-total {
+      background: #d3e3fd;
+      border-radius: 8px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .out-calc-total span { font-size: 0.875rem; color: #001c3b; }
+    .out-calc-total output {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #1a73e8;
+      margin-left: auto;
+    }
+  `}</style>
+  <form class="out-calc" id="out-form2" onsubmit="return false">
+    <div class="out-calc-row">
+      <label for="out-price">定価（円）</label>
+      <input type="number" id="out-price" name="price" value="1000" min="0" step="100" />
+    </div>
+    <div class="out-calc-row">
+      <label for="out-qty">数量</label>
+      <input type="number" id="out-qty" name="qty" value="3" min="1" max="99" />
+    </div>
+    <div class="out-calc-row">
+      <label for="out-tax">消費税率（%）</label>
+      <input type="number" id="out-tax" name="tax" value="10" min="0" max="30" step="1" />
+    </div>
+    <div class="out-calc-total">
+      <span>税込合計</span>
+      <output for="out-price out-qty out-tax" name="total">3,300 円</output>
+    </div>
+  </form>
+  <script>{`
+    const form2 = document.getElementById('out-form2');
+    const price = form2.elements['price'];
+    const qty = form2.elements['qty'];
+    const tax = form2.elements['tax'];
+    const total = form2.elements['total'];
+
+    function calc() {
+      const result = Math.round(price.valueAsNumber * qty.valueAsNumber * (1 + tax.valueAsNumber / 100));
+      total.value = result.toLocaleString('ja-JP') + ' 円';
+    }
+
+    form2.addEventListener('input', calc);
+    calc();
+  `}</script>
+</Demo>
+
+## `<span>` との比較
+
+<Compare left="span を使った場合" right="output を使った場合" leftBad={true} caption="スクリーンリーダー対応の比較">
+  <div slot="left">
+
+```html
+<!-- aria-live を手動で追加する必要がある -->
+<span
+  id="result"
+  aria-live="polite"
+  aria-atomic="true"
+>50</span>
+```
+
+```javascript
+document.getElementById('result')
+  .textContent = slider.value;
+```
+
+</div>
+  <div slot="right">
+
+```html
+<!-- output は aria-live 相当を自動で持つ -->
+<output for="slider" name="result">
+  50
+</output>
+```
+
+```javascript
+// form.elements で名前アクセスができる
+form.elements['result'].value = slider.value;
+```
+
+</div>
+</Compare>
+
+## `value` と `defaultValue`
+
+`<output>` は `HTMLOutputElement` として `.value` と `.defaultValue` を持ちます。`form.reset()` を呼ぶと `defaultValue`（HTML に書かれた初期値）に戻ります。
+
+```javascript
+const output = document.querySelector('output');
+
+output.value;        // 現在の値
+output.defaultValue; // HTML に書かれた初期値
+
+// reset() で defaultValue に戻る
+form.reset();
+```
+
+<PointBox type="tip" title="for 属性でアクセシビリティを強化">
+`for="input-id"` を設定すると、支援技術がどの入力から計算された結果かをプログラム的に把握できます。複数の入力が関係する場合はスペース区切りで複数指定できます（`for="a b c"`）。
+</PointBox>
+
+<PointBox type="warn" title="フォーム送信には含まれない">
+`<output>` はフォームの計算結果を表示するための要素であり、フォーム送信時にデータとして送信されません。計算結果をサーバーに送りたい場合は `<input type="hidden">` を別途使用してください。
+</PointBox>
+
+<PointBox type="info" title="ブラウザ対応">
+すべての主要ブラウザで長期にわたり対応済みです。Baseline Widely Available（2018年）。安心して使用できます。
+</PointBox>
+
+<RelatedTopics topics={[
+  { title: "<datalist>", href: "/html/datalist", category: "html" },
+  { title: "inputmode 属性", href: "/html/inputmode", category: "html" },
+]} />

@@ -1,0 +1,257 @@
+---
+title: "prefers-reduced-motion — アニメーション軽減"
+description: "OSの「視差効果を減らす」設定を検知し、過剰なアニメーションを抑制するメディアクエリ。前庭障害など動きに敏感なユーザーへのアクセシビリティ対応。"
+category: "css"
+tags: ["prefers-reduced-motion", "アクセシビリティ", "アニメーション"]
+publishedAt: "2019-04-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+
+## なぜ必要か
+
+前庭障害（内耳・脳の機能障害）を持つユーザーは、画面上の大きな動きやパラレックス効果で吐き気・頭痛・目眩を感じることがあります。macOS・iOS・Windows・Android いずれも「視差効果を減らす」設定を持っており、CSS の `prefers-reduced-motion` でこれを検知できます。
+
+## 基本の書き方
+
+```css
+/* デフォルト: アニメーションあり */
+.hero {
+  animation: slide-in 0.6s ease-out;
+}
+
+/* ユーザーが動き軽減を要求したとき */
+@media (prefers-reduced-motion: reduce) {
+  .hero {
+    animation: none;
+  }
+}
+```
+
+### 推奨パターン：no-preference を使う
+
+アニメーションを「減らす側をデフォルト」にして、明示的に要求したユーザーにだけ付与するアプローチも有効です。
+
+```css
+/* アニメーションなしがデフォルト */
+.button {
+  transition: none;
+}
+
+/* アニメーションを要求しないユーザーにだけ付与 */
+@media (prefers-reduced-motion: no-preference) {
+  .button {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+}
+```
+
+## よくある対応パターン
+
+```css
+@media (prefers-reduced-motion: reduce) {
+  /* すべてのアニメーションをまとめて無効化 */
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+```
+
+`animation-duration: 0.01ms` はアニメーションを実質無効化しつつ、`animationend` イベントが発火する点で `animation: none` より扱いやすいケースがあります。
+
+## ライブデモ
+
+<Demo label="prefers-reduced-motion に応じたアニメーション切り替え">
+  <style>{`
+    .prm-wrapper { font-family: system-ui, sans-serif; }
+    .prm-controls {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .prm-btn {
+      padding: 7px 16px;
+      border-radius: 6px;
+      border: 2px solid #dadce0;
+      background: #fff;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .prm-btn.active {
+      background: #1a73e8;
+      border-color: #1a73e8;
+      color: #fff;
+    }
+
+    .prm-stage {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .prm-col-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #5f6368;
+      font-family: monospace;
+      margin-bottom: 6px;
+    }
+
+    /* カードアニメーション */
+    .prm-card {
+      border: 1px solid #dadce0;
+      border-radius: 10px;
+      padding: 14px;
+      background: #fff;
+      cursor: pointer;
+      user-select: none;
+    }
+    .prm-card-title { font-size: 0.8rem; font-weight: 700; margin-bottom: 4px; }
+    .prm-card-sub { font-size: 0.75rem; color: #5f6368; }
+
+    /* motion-ok クラスが付いているときだけアニメーション */
+    .prm-card.motion-ok {
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  box-shadow 0.25s ease;
+    }
+    .prm-card.motion-ok:hover {
+      transform: translateY(-4px) scale(1.02);
+      box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+    }
+
+    /* ローディングスピナー */
+    .prm-spinner-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      border: 1px solid #dadce0;
+      border-radius: 10px;
+    }
+    .prm-spinner {
+      width: 24px;
+      height: 24px;
+      border: 3px solid #e8eaed;
+      border-top-color: #1a73e8;
+      border-radius: 50%;
+    }
+    .prm-spinner.motion-ok {
+      animation: prm-spin 0.8s linear infinite;
+    }
+    .prm-spinner.motion-reduced {
+      border-color: #1a73e8;
+      border-top-color: #1a73e8;
+    }
+    @keyframes prm-spin {
+      to { transform: rotate(360deg); }
+    }
+    .prm-spinner-label { font-size: 0.8rem; color: #5f6368; }
+
+    .prm-note {
+      font-size: 0.75rem;
+      color: #5f6368;
+      background: #f1f3f4;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-family: monospace;
+    }
+  `}</style>
+  <div class="prm-wrapper">
+    <div class="prm-controls">
+      <button class="prm-btn active" id="prm-motion-on">アニメーション ON</button>
+      <button class="prm-btn" id="prm-motion-off">reduce（軽減モード）</button>
+    </div>
+    <div class="prm-stage">
+      <div>
+        <div class="prm-col-label">カード（ホバーエフェクト）</div>
+        <div class="prm-card motion-ok" id="prm-card">
+          <div class="prm-card-title">ホバーしてみる</div>
+          <div class="prm-card-sub">motion-ok: transform + scale</div>
+        </div>
+      </div>
+      <div>
+        <div class="prm-col-label">スピナー</div>
+        <div class="prm-spinner-wrap">
+          <div class="prm-spinner motion-ok" id="prm-spinner"></div>
+          <span class="prm-spinner-label" id="prm-spinner-label">回転アニメーション</span>
+        </div>
+      </div>
+    </div>
+    <div class="prm-note" id="prm-note">prefers-reduced-motion: no-preference → アニメーション有効</div>
+  </div>
+  <script>{`
+    const card = document.getElementById('prm-card');
+    const spinner = document.getElementById('prm-spinner');
+    const note = document.getElementById('prm-note');
+    const spinnerLabel = document.getElementById('prm-spinner-label');
+    const onBtn = document.getElementById('prm-motion-on');
+    const offBtn = document.getElementById('prm-motion-off');
+
+    function setMotion(reduced) {
+      if (reduced) {
+        card.classList.remove('motion-ok');
+        spinner.classList.remove('motion-ok');
+        spinner.classList.add('motion-reduced');
+        note.textContent = 'prefers-reduced-motion: reduce → アニメーション無効（静止表示）';
+        spinnerLabel.textContent = '静止（animation: none）';
+        onBtn.classList.remove('active');
+        offBtn.classList.add('active');
+      } else {
+        card.classList.add('motion-ok');
+        spinner.classList.add('motion-ok');
+        spinner.classList.remove('motion-reduced');
+        note.textContent = 'prefers-reduced-motion: no-preference → アニメーション有効';
+        spinnerLabel.textContent = '回転アニメーション';
+        onBtn.classList.add('active');
+        offBtn.classList.remove('active');
+      }
+    }
+
+    onBtn.addEventListener('click', () => setMotion(false));
+    offBtn.addEventListener('click', () => setMotion(true));
+  `}</script>
+</Demo>
+
+## JavaScript での検知
+
+```javascript
+const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+function handleMotion(e) {
+  if (e.matches) {
+    // アニメーションライブラリを停止するなど
+    player.pause();
+  } else {
+    player.resume();
+  }
+}
+
+mq.addEventListener('change', handleMotion);
+handleMotion(mq); // 初期状態も反映
+```
+
+## 何を減らすべきか
+
+| 種類 | reduce 時の対応 |
+|------|----------------|
+| 装飾的なアニメーション | `animation: none` で停止 |
+| ホバー `transform` | 色変化のみに変更 |
+| スクロール連動パラレックス | `scroll-behavior: auto` |
+| 大きな画面遷移 | フェードのみ、スライド排除 |
+| ローディングスピナー | 静止アイコン or テキストに変更 |
+
+情報を伝えるためのアニメーション（進捗バーなど）は残しても問題ありません。**装飾的な動き**を排除するのが目標です。
+
+<PointBox type="tip" title="WCAG 2.1 との関係">
+WCAG 2.1 の「達成基準 2.3.3（アニメーション、AAA）」はユーザーがアニメーションを無効化できることを求めています。`prefers-reduced-motion` に対応することで、OS 設定経由での無効化が自動的に実現されます。
+</PointBox>
+
+<PointBox type="info" title="ブラウザ対応">
+Chrome 74+、Safari 10.1+、Firefox 63+ で対応済みです。現代の主要ブラウザすべてで使用できます。
+</PointBox>

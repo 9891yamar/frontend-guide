@@ -1,0 +1,375 @@
+---
+title: "Sticky Footer — フッターを画面下に固定するレイアウト"
+description: "コンテンツが少ないときもフッターがビューポートの下端に貼り付くレイアウトテクニック。FlexboxとGrid両方の実装を比較し、どちらが最適かを考察する。"
+category: "css"
+tags: ["layout", "flexbox", "grid"]
+publishedAt: "2017-03-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+
+## 解決したい問題
+
+コンテンツが少ないページでフッターが画面の途中に浮いてしまう問題です。
+
+```
+┌─────────────┐   ┌─────────────┐
+│   header    │   │   header    │
+├─────────────┤   ├─────────────┤
+│    main     │   │             │
+├─────────────┤   │    main     │
+│   footer    │   │             │
+│             │   ├─────────────┤
+│  ← 空白 →  │   │   footer    │ ← 下端に貼り付く
+└─────────────┘   └─────────────┘
+   ❌ よくある問題      ✅ 目標
+```
+
+`position: fixed` でフッターを固定すると、コンテンツが増えたときにフッターがコンテンツの上に重なります。正しくは「コンテンツが少ないときだけ下端に貼り付き、多いときは自然に押し下げられる」挙動です。
+
+---
+
+## Flexbox 版
+
+```css
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+main {
+  flex: 1; /* 余ったスペースをすべて main が吸収する */
+}
+```
+
+`flex: 1` は `flex-grow: 1; flex-shrink: 1; flex-basis: 0` の短縮形です。`main` だけが伸縮するため、`header` と `footer` は自分の高さのみ占有し、残りを `main` が埋めます。
+
+HTML 側の変更は不要です。
+
+```html
+<body>
+  <header>…</header>
+  <main>…</main>
+  <footer>…</footer>
+</body>
+```
+
+---
+
+## Grid 版
+
+```css
+body {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: 100dvh;
+}
+```
+
+3 行のグリッドを定義します。`auto` は子要素の高さに合わせ、`1fr` は残りスペースをすべて埋めます。`main` が何番目の子要素かを指定しなくても、DOM の順番でそのまま配置されます。
+
+---
+
+## ライブデモ
+
+<Demo label="Flexbox 版 — flex: 1 で main を伸ばす">
+  <style>{`
+    .sf-stage {
+      border: 2px solid #dadce0;
+      border-radius: 12px;
+      overflow: hidden;
+      height: 340px;
+      position: relative;
+    }
+    .sf-viewport {
+      height: 100%;
+      overflow-y: auto;
+    }
+    .sf-flex-root {
+      display: flex;
+      flex-direction: column;
+      min-height: 100%;
+    }
+    .sf-header {
+      background: #1a73e8;
+      color: #fff;
+      padding: 12px 16px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .sf-main {
+      padding: 16px;
+      font-size: 0.8rem;
+      color: #5f6368;
+    }
+    .sf-main-label {
+      display: inline-block;
+      background: #e8f0fe;
+      color: #1a73e8;
+      font-size: 0.7rem;
+      font-weight: 700;
+      font-family: monospace;
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-bottom: 8px;
+    }
+    .sf-flex-root .sf-main {
+      flex: 1; /* ← ここがポイント */
+    }
+    .sf-footer {
+      background: #3c4043;
+      color: #9aa0a6;
+      padding: 10px 16px;
+      font-size: 0.75rem;
+      flex-shrink: 0;
+    }
+    .sf-content-block {
+      background: #fff;
+      border: 1px solid #dadce0;
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      font-size: 0.8rem;
+    }
+    .sf-controls {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .sf-btn {
+      padding: 6px 14px;
+      border-radius: 6px;
+      border: 1px solid #dadce0;
+      background: #fff;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .sf-btn:hover { background: #f1f3f4; }
+    .sf-code-badge {
+      font-family: monospace;
+      font-size: 0.7rem;
+      background: #f1f3f4;
+      padding: 2px 6px;
+      border-radius: 3px;
+    }
+  `}</style>
+  <div class="sf-controls">
+    <button class="sf-btn" id="sf-flex-add">＋ コンテンツを追加</button>
+    <button class="sf-btn" id="sf-flex-remove">－ コンテンツを削除</button>
+  </div>
+  <div class="sf-stage">
+    <div class="sf-viewport">
+      <div class="sf-flex-root" id="sf-flex-root">
+        <header class="sf-header">Header</header>
+        <main class="sf-main" id="sf-flex-main">
+          <span class="sf-main-label">flex: 1</span>
+          <div class="sf-content-block">コンテンツ 1</div>
+        </main>
+        <footer class="sf-footer">Footer — 常に下端に固定</footer>
+      </div>
+    </div>
+  </div>
+  <script>{`
+    let flexCount = 1;
+    const flexMain = document.getElementById('sf-flex-main');
+
+    document.getElementById('sf-flex-add').addEventListener('click', () => {
+      flexCount++;
+      const block = document.createElement('div');
+      block.className = 'sf-content-block';
+      block.textContent = 'コンテンツ ' + flexCount;
+      flexMain.appendChild(block);
+    });
+
+    document.getElementById('sf-flex-remove').addEventListener('click', () => {
+      const blocks = flexMain.querySelectorAll('.sf-content-block');
+      if (blocks.length > 1) {
+        blocks[blocks.length - 1].remove();
+        flexCount--;
+      }
+    });
+  `}</script>
+</Demo>
+
+<Demo label="Grid 版 — grid-template-rows: auto 1fr auto">
+  <style>{`
+    .sf2-stage {
+      border: 2px solid #dadce0;
+      border-radius: 12px;
+      overflow: hidden;
+      height: 340px;
+    }
+    .sf2-viewport {
+      height: 100%;
+      overflow-y: auto;
+    }
+    .sf2-grid-root {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      min-height: 100%;
+    }
+    .sf2-header {
+      background: #34a853;
+      color: #fff;
+      padding: 12px 16px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .sf2-main {
+      padding: 16px;
+      font-size: 0.8rem;
+      color: #5f6368;
+    }
+    .sf2-main-label {
+      display: inline-block;
+      background: #e6f4ea;
+      color: #34a853;
+      font-size: 0.7rem;
+      font-weight: 700;
+      font-family: monospace;
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-bottom: 8px;
+    }
+    .sf2-footer {
+      background: #3c4043;
+      color: #9aa0a6;
+      padding: 10px 16px;
+      font-size: 0.75rem;
+    }
+    .sf2-content-block {
+      background: #fff;
+      border: 1px solid #dadce0;
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      font-size: 0.8rem;
+    }
+    .sf2-controls {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .sf2-btn {
+      padding: 6px 14px;
+      border-radius: 6px;
+      border: 1px solid #dadce0;
+      background: #fff;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .sf2-btn:hover { background: #f1f3f4; }
+  `}</style>
+  <div class="sf2-controls">
+    <button class="sf2-btn" id="sf2-add">＋ コンテンツを追加</button>
+    <button class="sf2-btn" id="sf2-remove">－ コンテンツを削除</button>
+  </div>
+  <div class="sf2-stage">
+    <div class="sf2-viewport">
+      <div class="sf2-grid-root" id="sf2-grid-root">
+        <header class="sf2-header">Header</header>
+        <main class="sf2-main" id="sf2-main">
+          <span class="sf2-main-label">grid-template-rows: auto 1fr auto</span>
+          <div class="sf2-content-block">コンテンツ 1</div>
+        </main>
+        <footer class="sf2-footer">Footer — 常に下端に固定</footer>
+      </div>
+    </div>
+  </div>
+  <script>{`
+    let gridCount = 1;
+    const gridMain = document.getElementById('sf2-main');
+
+    document.getElementById('sf2-add').addEventListener('click', () => {
+      gridCount++;
+      const block = document.createElement('div');
+      block.className = 'sf2-content-block';
+      block.textContent = 'コンテンツ ' + gridCount;
+      gridMain.appendChild(block);
+    });
+
+    document.getElementById('sf2-remove').addEventListener('click', () => {
+      const blocks = gridMain.querySelectorAll('.sf2-content-block');
+      if (blocks.length > 1) {
+        blocks[blocks.length - 1].remove();
+        gridCount--;
+      }
+    });
+  `}</script>
+</Demo>
+
+---
+
+## Flexbox vs Grid 比較
+
+| | Flexbox | Grid |
+|--|---------|------|
+| CSS 量 | 2 プロパティ（`display` + `flex`） | 2 プロパティ（`display` + `grid-template-rows`） |
+| 変更する子要素 | `main` に `flex: 1` が必要 | 子要素への指定が不要 |
+| レイアウトの見通し | 伸縮ルールを子に書くため分散 | 親 1 か所で全行の構造が見える |
+| 子要素の順番依存 | `flex: 1` を持つ要素が伸びる | DOM 順で自動配置、順番が明快 |
+| 列方向の拡張 | 別途 Grid が必要 | そのまま列も追加できる |
+| 行が 4 つ以上になったとき | `flex: 1` をどこに付けるか判断が要る | `auto 1fr auto auto` と列挙するだけ |
+
+---
+
+## 考察と結論
+
+### Flexbox の弱点
+
+Flexbox 版は `main` に `flex: 1` を書く必要があります。これは「子要素が自分を伸ばす責任を持つ」設計です。将来レイアウトが変わって `main` の上に `nav` が入った場合、「どの要素に `flex: 1` を付けるか」を再度判断しなければなりません。
+
+```css
+/* nav が増えたとき — flex: 1 の付け先を変更しなければならない */
+body { display: flex; flex-direction: column; }
+nav  { /* flex: 1 付けたら伸びすぎる */ }
+main { flex: 1; /* ここに残すべきか？ */ }
+```
+
+### Grid の優位性
+
+Grid 版は**親が全責任を持つ**設計です。子要素がいくつ増えても `grid-template-rows` の定義を変えるだけで対応できます。
+
+```css
+/* nav が増えたとき — 親の定義を 1 行変えるだけ */
+body {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  /*                  ↑↑↑   ↑    ↑    ↑
+                  header nav main footer  */
+}
+/* 子要素はそのまま。何も変更不要 */
+```
+
+レイアウトの構造が `grid-template-rows` の 1 行を読めばわかるのは、保守性の面で大きなメリットです。
+
+### 結論：**Grid を選ぶ**
+
+> **ページレベルのレイアウト（縦方向の構造定義）には Grid、コンポーネント内部のアイテム配置には Flexbox。**
+
+Sticky Footer はページ全体の縦方向構造を定義する問題なので、Grid が適切です。Flexbox 版が間違いというわけではありませんが、Grid 版のほうが「どこが何行目を占有するか」が親要素の 1 行に集約されており、読んだときに意図が明確です。
+
+<PointBox type="tip" title="100vh より 100dvh が安全">
+`min-height: 100vh` はモバイルブラウザのアドレスバーの高さを含まないことがあり、フッターが隠れるケースがあります。`100dvh`（dynamic viewport height）を使うと、アドレスバーの表示・非表示に追従した正確なビューポート高さになります。
+
+```css
+body {
+  min-height: 100dvh; /* dvh = dynamic viewport height */
+}
+```
+
+`dvh` は Chrome 108+、Safari 15.4+、Firefox 101+ で対応済みです。
+</PointBox>
+
+<PointBox type="warn" title="position: fixed との違いを押さえる">
+`position: fixed` でフッターを固定すると、**コンテンツが増えてもフッターが動かず重なります**。Sticky Footer はフッターを「常に画面の一番下」に置くのではなく、「コンテンツが少ないときだけ底に貼り付かせる」テクニックです。目的が違います。
+</PointBox>
+
+<PointBox type="info" title="ブラウザ対応">
+Flexbox・Grid ともに現代の主要ブラウザすべてで対応済みです。`100dvh` のみ Chrome 108+・Safari 15.4+・Firefox 101+ が必要で、古い環境向けには `min-height: 100vh` をフォールバックとして併記します。
+</PointBox>

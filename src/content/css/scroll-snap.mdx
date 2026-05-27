@@ -1,0 +1,311 @@
+---
+title: "CSS Scroll Snap"
+description: "スクロールが特定の位置でぴたっと止まるスナップ挙動をCSSだけで実現する機能。カルーセルやページ単位のスクロールをJavaScriptなしで作れる。"
+category: "css"
+tags: ["scroll-snap", "スクロール", "カルーセル"]
+publishedAt: "2019-07-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+import Figure from '../../components/Figure.astro';
+
+## CSS Scroll Snap とは
+
+`scroll-snap-type` と `scroll-snap-align` を組み合わせると、スクロールが指定した要素の位置でぴたっと止まるスナップ挙動が実現できます。
+
+これまでカルーセルのスナップは JavaScript のイベントリスナーで実装することが多く、慣性スクロールの扱いや細かい調整が手間でした。CSS Scroll Snap を使えばブラウザが自然なスナップ挙動を担ってくれるため、コードが大幅に減ります。
+
+<Figure caption="図1 — scroll-snap-align: start の動作：スクロール後に次のスライド先頭が吸着する">
+  <style>{`
+    .ssd-fig {
+      display: flex;
+      gap: 32px;
+      justify-content: center;
+      flex-wrap: wrap;
+      align-items: flex-start;
+    }
+    .ssd-case {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .ssd-container {
+      width: 160px;
+      height: 80px;
+      border: 3px solid #1a73e8;
+      border-radius: 8px;
+      overflow: hidden;
+      position: relative;
+      background: #f8f9fa;
+    }
+    .ssd-slides {
+      display: flex;
+      height: 100%;
+    }
+    .ssd-slide {
+      width: 160px;
+      height: 100%;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    /* スナップなし：スクロールが中途半端な位置で止まる */
+    .ssd-no-snap .ssd-slides { transform: translateX(-90px); }
+    .ssd-no-snap .ssd-slide:nth-child(1) { background: #e8f0fe; color: #1a73e8; }
+    .ssd-no-snap .ssd-slide:nth-child(2) { background: #e6f4ea; color: #137333; }
+    .ssd-no-snap-line {
+      position: absolute;
+      top: 0; bottom: 0; left: 0;
+      width: 2px;
+      background: #ea4335;
+    }
+    /* スナップあり：スライド先頭に吸着 */
+    .ssd-snap .ssd-slides { transform: translateX(-160px); }
+    .ssd-snap .ssd-slide:nth-child(1) { background: #e8f0fe; color: #1a73e8; }
+    .ssd-snap .ssd-slide:nth-child(2) { background: #e6f4ea; color: #137333; }
+    .ssd-snap-line {
+      position: absolute;
+      top: 0; bottom: 0; left: 0;
+      width: 2px;
+      background: #34a853;
+    }
+    .ssd-vp-label {
+      position: absolute;
+      top: 3px; left: 3px;
+      font-size: 0.55rem;
+      font-weight: 700;
+      color: #1a73e8;
+      background: #e8f0fe;
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+    .ssd-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.4;
+    }
+    .ssd-label--bad  { color: #ea4335; }
+    .ssd-label--good { color: #34a853; }
+  `}</style>
+  <div class="ssd-fig">
+    <div class="ssd-case">
+      <div class="ssd-container ssd-no-snap">
+        <div class="ssd-vp-label">表示領域</div>
+        <div class="ssd-slides">
+          <div class="ssd-slide">Slide 1</div>
+          <div class="ssd-slide">Slide 2</div>
+          <div class="ssd-slide">Slide 3</div>
+        </div>
+        <div class="ssd-no-snap-line"></div>
+      </div>
+      <div class="ssd-label ssd-label--bad">❌ スナップなし<br/>中途半端な位置で止まる</div>
+    </div>
+    <div class="ssd-case">
+      <div class="ssd-container ssd-snap">
+        <div class="ssd-vp-label">表示領域</div>
+        <div class="ssd-slides">
+          <div class="ssd-slide">Slide 1</div>
+          <div class="ssd-slide">Slide 2</div>
+          <div class="ssd-slide">Slide 3</div>
+        </div>
+        <div class="ssd-snap-line"></div>
+      </div>
+      <div class="ssd-label ssd-label--good">✅ スナップあり<br/>Slide 2 の先頭に吸着</div>
+    </div>
+  </div>
+</Figure>
+
+## 基本の書き方
+
+スクロールコンテナー（親）とスナップ対象（子）の 2 か所に指定します。
+
+```css
+/* 親 — スクロールコンテナー */
+.slider {
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+
+/* 子 — スナップ対象 */
+.slide {
+  scroll-snap-align: start;
+}
+```
+
+### scroll-snap-type の値
+
+| 値 | 意味 |
+|----|------|
+| `x mandatory` | 横方向・必ずスナップ |
+| `y mandatory` | 縦方向・必ずスナップ |
+| `x proximity` | 横方向・近いときだけスナップ |
+| `both mandatory` | 縦横両方・必ずスナップ |
+
+`mandatory` はスクロールが終わると必ずスナップ位置に移動します。`proximity` はスナップ位置に近い場合のみ吸着します。
+
+### scroll-snap-align の値
+
+| 値 | 意味 |
+|----|------|
+| `start` | 要素の先頭をコンテナーの先頭に合わせる |
+| `center` | 要素の中央をコンテナーの中央に合わせる |
+| `end` | 要素の末尾をコンテナーの末尾に合わせる |
+
+## scroll-snap-stop
+
+デフォルトでは、勢いよくスクロールすると複数のスナップポイントを飛ばすことがあります。`scroll-snap-stop: always` を指定すると必ず 1 つずつ止まります。
+
+```css
+.slide {
+  scroll-snap-align: start;
+  scroll-snap-stop: always; /* 1枚ずつ確実に止まる */
+}
+```
+
+## ライブデモ
+
+<Demo label="横スクロールカルーセル">
+  <style>{`
+    .ss-slider {
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      gap: 12px;
+      padding: 8px;
+      border-radius: 12px;
+      background: #f1f3f4;
+      scrollbar-width: thin;
+    }
+    .ss-slide {
+      flex: 0 0 260px;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #fff;
+      border: 1px solid #dadce0;
+    }
+    .ss-slide__img {
+      height: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+    }
+    .ss-slide__body {
+      padding: 12px;
+    }
+    .ss-slide__title {
+      font-weight: 700;
+      font-size: 0.9rem;
+      margin-bottom: 4px;
+    }
+    .ss-slide__sub {
+      font-size: 0.8rem;
+      color: #5f6368;
+    }
+    .ss-hint {
+      font-size: 0.8rem;
+      color: #5f6368;
+      margin-bottom: 8px;
+    }
+  `}</style>
+  <p class="ss-hint">← 横にスクロールするとスナップします</p>
+  <div class="ss-slider">
+    <div class="ss-slide">
+      <div class="ss-slide__img" style="background: linear-gradient(135deg,#d3e3fd,#1a73e8)">🎨</div>
+      <div class="ss-slide__body">
+        <div class="ss-slide__title">スライド 1</div>
+        <p class="ss-slide__sub">scroll-snap-align: start</p>
+      </div>
+    </div>
+    <div class="ss-slide">
+      <div class="ss-slide__img" style="background: linear-gradient(135deg,#ceead6,#34a853)">🌿</div>
+      <div class="ss-slide__body">
+        <div class="ss-slide__title">スライド 2</div>
+        <p class="ss-slide__sub">scroll-snap-stop: always</p>
+      </div>
+    </div>
+    <div class="ss-slide">
+      <div class="ss-slide__img" style="background: linear-gradient(135deg,#fde8c8,#e37400)">🔥</div>
+      <div class="ss-slide__body">
+        <div class="ss-slide__title">スライド 3</div>
+        <p class="ss-slide__sub">JS なしで実装</p>
+      </div>
+    </div>
+    <div class="ss-slide">
+      <div class="ss-slide__img" style="background: linear-gradient(135deg,#fce8e6,#ea4335)">⚡</div>
+      <div class="ss-slide__body">
+        <div class="ss-slide__title">スライド 4</div>
+        <p class="ss-slide__sub">ネイティブの慣性スクロール</p>
+      </div>
+    </div>
+  </div>
+</Demo>
+
+<Demo label="縦スクロールのページスナップ">
+  <style>{`
+    .ss-pages {
+      height: 240px;
+      overflow-y: auto;
+      scroll-snap-type: y mandatory;
+      border-radius: 12px;
+      border: 2px solid #dadce0;
+    }
+    .ss-page {
+      height: 240px;
+      scroll-snap-align: start;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      font-weight: 700;
+      gap: 6px;
+    }
+    .ss-page__sub {
+      font-size: 0.8rem;
+      font-weight: 400;
+      opacity: 0.7;
+    }
+  `}</style>
+  <div class="ss-pages">
+    <div class="ss-page" style="background:#e8f0fe;color:#1a73e8">
+      セクション 1
+      <span class="ss-page__sub">↓ スクロールしてみてください</span>
+    </div>
+    <div class="ss-page" style="background:#e6f4ea;color:#34a853">
+      セクション 2
+      <span class="ss-page__sub">scroll-snap-type: y mandatory</span>
+    </div>
+    <div class="ss-page" style="background:#fef7e0;color:#e37400">
+      セクション 3
+      <span class="ss-page__sub">ページ単位でぴたっと止まります</span>
+    </div>
+  </div>
+</Demo>
+
+## scroll-padding でスナップ位置を調整
+
+固定ヘッダーがある場合、スナップ位置がヘッダーに隠れることがあります。`scroll-padding` でオフセットを設定できます。
+
+```css
+.slider {
+  scroll-snap-type: y mandatory;
+  scroll-padding-top: 64px; /* ヘッダーの高さ分ずらす */
+}
+```
+
+<PointBox type="tip" title="スナップをスキップさせる">
+特定の要素をスナップ対象から外したいときは `scroll-snap-align: none` を指定します。
+</PointBox>
+
+<PointBox type="info" title="ブラウザ対応">
+Chrome 69+、Safari 11+、Firefox 68+ で対応済みです。現在の主要ブラウザすべてで安定して使えます。
+</PointBox>

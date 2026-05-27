@@ -1,0 +1,435 @@
+---
+title: "Scroll-driven Animations"
+description: "スクロール位置をアニメーションのタイムラインとして使う純CSSの仕組み。JavaScriptのIntersection Observerや scroll イベントなしで、スクロール連動アニメーションが実現できる。"
+category: "css"
+tags: ["animation", "scroll", "パフォーマンス"]
+publishedAt: "2023-07-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+import Figure from '../../components/Figure.astro';
+import RelatedTopics from '../../components/RelatedTopics.astro';
+
+## Scroll-driven Animations とは
+
+`animation-timeline` プロパティを使うと、**スクロール量をアニメーションのタイムライン**として使えます。要素が画面に入ってきたときにフェードインするなど、これまで JavaScript が必要だった演出が CSS だけで書けるようになります。
+
+<Figure caption="図1 — スクロール位置がそのままアニメーションの進行度になる">
+  <style>{`
+    .sda-diag {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .sda-diag-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .sda-diag-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #5f6368;
+    }
+    .sda-scroll-track {
+      width: 32px;
+      height: 140px;
+      background: #e8eaed;
+      border-radius: 16px;
+      position: relative;
+      overflow: hidden;
+      border: 2px solid #bdc1c6;
+    }
+    .sda-scroll-thumb {
+      position: absolute;
+      top: 30%;
+      left: 4px;
+      right: 4px;
+      height: 32px;
+      background: #1a73e8;
+      border-radius: 12px;
+    }
+    .sda-scroll-fill {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 30%;
+      background: color-mix(in srgb, #1a73e8 20%, transparent);
+      border-radius: 0 0 14px 14px;
+    }
+    .sda-arrow-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding-top: 32px;
+    }
+    .sda-arrow {
+      font-size: 1.5rem;
+      color: #1a73e8;
+    }
+    .sda-arrow-text {
+      font-size: 0.6875rem;
+      color: #1a73e8;
+      font-weight: 700;
+      text-align: center;
+    }
+    .sda-progress-box {
+      width: 140px;
+    }
+    .sda-progress-track {
+      height: 140px;
+      background: #e8eaed;
+      border-radius: 8px;
+      position: relative;
+      overflow: hidden;
+      border: 2px solid #bdc1c6;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+    .sda-progress-fill {
+      background: linear-gradient(to top, #1a73e8, #8ab4f8);
+      height: 30%;
+      border-radius: 0 0 6px 6px;
+      transition: height 0.3s;
+    }
+    .sda-progress-label {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%,-50%);
+      font-size: 0.75rem;
+      color: #5f6368;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .sda-percent {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #1a73e8;
+      text-align: center;
+    }
+    .sda-box-label {
+      font-size: 0.6875rem;
+      color: #5f6368;
+      text-align: center;
+    }
+  `}</style>
+  <div class="sda-diag">
+    <div class="sda-diag-col">
+      <div class="sda-diag-label">スクロール位置</div>
+      <div class="sda-scroll-track">
+        <div class="sda-scroll-fill"></div>
+        <div class="sda-scroll-thumb"></div>
+      </div>
+      <div class="sda-box-label">30% スクロール済み</div>
+    </div>
+
+    <div class="sda-arrow-wrap">
+      <div class="sda-arrow">→</div>
+      <div class="sda-arrow-text">animation-<br/>timeline</div>
+    </div>
+
+    <div class="sda-diag-col">
+      <div class="sda-diag-label">アニメーション進行度</div>
+      <div class="sda-progress-box">
+        <div class="sda-progress-track">
+          <div class="sda-progress-label">30%</div>
+          <div class="sda-progress-fill"></div>
+        </div>
+      </div>
+      <div class="sda-box-label">アニメーションも30%進む</div>
+    </div>
+  </div>
+</Figure>
+
+2種類のタイムラインがあります：
+
+<Figure caption="図2 — scroll() はページ全体のスクロール量、view() は要素が画面に入る割合を見る">
+  <style>{`
+    .sda-types-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      font-size: 0.8rem;
+    }
+    @media (max-width: 480px) { .sda-types-grid { grid-template-columns: 1fr; } }
+    .sda-type-card {
+      border-radius: 8px;
+      overflow: hidden;
+      border: 2px solid #bdc1c6;
+    }
+    .sda-type-head {
+      padding: 8px 12px;
+      font-weight: 700;
+      font-family: 'Roboto Mono', monospace;
+      font-size: 0.8125rem;
+    }
+    .sda-type-head--scroll { background: #d3e3fd; color: #001c3b; }
+    .sda-type-head--view { background: #b2dfdb; color: #00251a; }
+    .sda-type-body {
+      background: #fff;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .sda-mini-browser {
+      border: 1px solid #dadce0;
+      border-radius: 6px;
+      overflow: hidden;
+      height: 80px;
+      position: relative;
+    }
+    .sda-mini-scroll-indicator {
+      position: absolute;
+      right: 4px;
+      top: 0;
+      bottom: 0;
+      width: 6px;
+      background: #e8eaed;
+      border-radius: 3px;
+    }
+    .sda-mini-scroll-thumb {
+      position: absolute;
+      top: 40%;
+      left: 0;
+      right: 0;
+      height: 20px;
+      background: #1a73e8;
+      border-radius: 3px;
+    }
+    .sda-mini-content {
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .sda-mini-bar {
+      height: 8px;
+      background: #e8eaed;
+      border-radius: 4px;
+    }
+    .sda-mini-bar--short { width: 60%; }
+    .sda-mini-bar--full { width: 100%; }
+    .sda-mini-bar-red {
+      height: 4px;
+      background: linear-gradient(to right, #1a73e8 45%, #e8eaed 45%);
+      border-radius: 4px;
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 16px;
+    }
+    .sda-mini-elem-entering {
+      height: 20px;
+      background: color-mix(in srgb, #1a73e8 30%, transparent);
+      border: 2px dashed #1a73e8;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.625rem;
+      color: #1a73e8;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+    .sda-type-desc {
+      font-size: 0.75rem;
+      color: #5f6368;
+      line-height: 1.5;
+    }
+  `}</style>
+  <div class="sda-types-grid">
+    <div class="sda-type-card">
+      <div class="sda-type-head sda-type-head--scroll">scroll()</div>
+      <div class="sda-type-body">
+        <div class="sda-mini-browser">
+          <div class="sda-mini-bar-red"></div>
+          <div class="sda-mini-content">
+            <div class="sda-mini-bar sda-mini-bar-full"></div>
+            <div class="sda-mini-bar sda-mini-bar-short"></div>
+            <div class="sda-mini-bar sda-mini-bar-full"></div>
+          </div>
+          <div class="sda-mini-scroll-indicator">
+            <div class="sda-mini-scroll-thumb"></div>
+          </div>
+        </div>
+        <p class="sda-type-desc">ページ全体のスクロール量（0〜100%）をタイムラインにする。進捗バーに使う。</p>
+      </div>
+    </div>
+    <div class="sda-type-card">
+      <div class="sda-type-head sda-type-head--view">view()</div>
+      <div class="sda-type-body">
+        <div class="sda-mini-browser">
+          <div class="sda-mini-content">
+            <div class="sda-mini-bar sda-mini-bar-full"></div>
+            <div class="sda-mini-elem-entering">← この要素が入ってくる割合</div>
+          </div>
+        </div>
+        <p class="sda-type-desc">要素がビューポートに入ってくる割合をタイムラインにする。フェードインに使う。</p>
+      </div>
+    </div>
+  </div>
+</Figure>
+
+## scroll() — ページ進捗バー
+
+```css
+@keyframes progress {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+
+.progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  background: #1a73e8;
+  transform-origin: left;
+  animation: progress linear;
+  animation-timeline: scroll(root block);
+}
+```
+
+`scroll(root block)` の引数：
+- 第1引数 `root` ── スクロールするコンテナ（`root` はページ全体、`self` は自身）
+- 第2引数 `block` ── 監視する軸（`block` は縦、`inline` は横）
+
+## view() — 要素が入ったらフェードイン
+
+```css
+@keyframes fade-in {
+  from { opacity: 0; translate: 0 24px; }
+  to   { opacity: 1; translate: 0 0; }
+}
+
+.section {
+  animation: fade-in linear both;
+  animation-timeline: view();
+  animation-range: entry 0% entry 40%;
+}
+```
+
+`animation-range` でアニメーションの開始・終了タイミングを制御できます。
+
+<PointBox type="tip" title="animation-range のキーワード">
+- `entry` ── 要素がビューポートに入り始める〜完全に入り終わる
+- `exit` ── 要素がビューポートから出始める〜完全に出終わる
+- `cover` ── 要素がビューポートの先端に触れる〜最後端が離れる
+</PointBox>
+
+## ライブデモ — スクロール進捗バー
+
+<Demo label="scroll() を使ったページ進捗バー">
+  <style>{`
+    .sda-demo-container {
+      position: relative;
+      height: 200px;
+      overflow-y: scroll;
+      border: 1px solid #dadce0;
+      border-radius: 8px;
+    }
+    .sda-progress {
+      position: sticky;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: #e8eaed;
+      z-index: 1;
+    }
+    .sda-progress::after {
+      content: '';
+      display: block;
+      height: 100%;
+      background: #1a73e8;
+      transform-origin: left;
+      animation: sda-grow linear;
+      animation-timeline: scroll(nearest block);
+    }
+    @keyframes sda-grow {
+      from { transform: scaleX(0); }
+      to   { transform: scaleX(1); }
+    }
+    .sda-content {
+      padding: 16px;
+    }
+    .sda-content p {
+      margin-bottom: 16px;
+      color: #5f6368;
+      font-size: 0.9375rem;
+    }
+  `}</style>
+  <div class="sda-demo-container">
+    <div class="sda-progress"></div>
+    <div class="sda-content">
+      <p>スクロールしてみてください。上のバーがスクロール量に連動して伸びます。</p>
+      <p>これは JavaScript を一切使わず、CSS の animation-timeline: scroll() だけで実現しています。</p>
+      <p>IntersectionObserver も scroll イベントも不要なので、メインスレッドをブロックしません。</p>
+      <p>パフォーマンスの観点でも優れたアプローチです。</p>
+      <p>animation-range を組み合わせると、開始・終了のタイミングも細かく制御できます。</p>
+      <p>ここまで読めば進捗バーが満タンになっているはずです。</p>
+    </div>
+  </div>
+</Demo>
+
+## ライブデモ — 要素がスクロールで現れる
+
+<Demo label="view() を使ったフェードイン">
+  <style>{`
+    @supports (animation-timeline: view()) {
+      .sda-fade-item {
+        animation: sda-fade-in linear both;
+        animation-timeline: view();
+        animation-range: entry 5% entry 35%;
+      }
+    }
+    @keyframes sda-fade-in {
+      from { opacity: 0; translate: 0 20px; }
+      to   { opacity: 1; translate: 0 0; }
+    }
+    .sda-scroll-area {
+      height: 280px;
+      overflow-y: scroll;
+      border: 1px solid #dadce0;
+      border-radius: 8px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .sda-fade-item {
+      background: #fff;
+      border: 1px solid #dadce0;
+      border-radius: 8px;
+      padding: 16px;
+      font-size: 0.9375rem;
+    }
+    .sda-fade-item:nth-child(1) { height: 120px; background: #f8f9fa; display: flex; align-items: center; justify-content: center; color: #5f6368; }
+  `}</style>
+  <div class="sda-scroll-area">
+    <div style="height:80px;display:flex;align-items:center;justify-content:center;color:#5f6368;font-size:0.875rem;">↓ 下にスクロールしてください</div>
+    <div class="sda-fade-item">🎨 アイテム 1 — スクロールで現れる</div>
+    <div class="sda-fade-item">🚀 アイテム 2 — animation-timeline: view()</div>
+    <div class="sda-fade-item">✨ アイテム 3 — JS ゼロで実現</div>
+    <div class="sda-fade-item">⚡ アイテム 4 — パフォーマンスも◎</div>
+  </div>
+</Demo>
+
+<PointBox type="info" title="ブラウザ対応">
+Chrome 115+、Safari 18+ で対応済みです。Firefox は 2025年時点でフラグ付きで対応中のため、`@supports` で分岐するのがおすすめです。
+</PointBox>
+
+<RelatedTopics topics={[
+  { title: "Intersection Observer API", href: "/js/intersection-observer", category: "js" }
+]} />

@@ -1,0 +1,220 @@
+---
+title: "backdrop-filter"
+description: "要素の背後にある領域にぼかしや色調整を適用できるCSSプロパティ。すりガラス風のナビゲーションバーやモーダルの背景をCSSだけで実装できる。"
+category: "css"
+tags: ["backdrop-filter", "UI", "ビジュアル"]
+publishedAt: "2022-07-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+
+## backdrop-filter とは
+
+`backdrop-filter` は、要素の背景（背後のコンテンツ）に対してフィルターを適用するプロパティです。要素自体ではなく「透過して見える背景」に効きます。
+
+`filter` プロパティと混同しがちですが、`filter` は要素自身に、`backdrop-filter` は要素の**後ろにある領域**に作用します。
+
+## 基本の書き方
+
+```css
+.glass-nav {
+  background: rgb(255 255 255 / 0.6);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px); /* Safari 向け */
+}
+```
+
+要素に透明度を持たせないと背後のコンテンツが見えず、フィルターも見えません。`background` に `rgba` か `rgb(... / alpha)` を使います。
+
+## 使えるフィルター関数
+
+| 関数 | 効果 |
+|------|------|
+| `blur(px)` | ぼかし。すりガラス効果に使う |
+| `brightness(%)` | 明るさ調整 |
+| `contrast(%)` | コントラスト調整 |
+| `saturate(%)` | 彩度調整。`150%` で色鮮やか |
+| `grayscale(%)` | グレースケール |
+| `hue-rotate(deg)` | 色相回転 |
+
+複数を組み合わせられます。
+
+```css
+backdrop-filter: blur(8px) brightness(90%) saturate(150%);
+```
+
+## ライブデモ
+
+<Demo label="すりガラス風ナビゲーションバー">
+  <style>{`
+    .bdf-scene {
+      height: 280px;
+      overflow-y: auto;
+      border-radius: 12px;
+      position: relative;
+      background:
+        linear-gradient(135deg, oklch(0.6 0.2 270), oklch(0.6 0.2 180)),
+        url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Ccircle cx='20' cy='20' r='10'/%3E%3C/g%3E%3C/svg%3E");
+    }
+    .bdf-nav {
+      position: sticky;
+      top: 0;
+      background: rgb(255 255 255 / 0.25);
+      backdrop-filter: blur(14px) saturate(160%);
+      -webkit-backdrop-filter: blur(14px) saturate(160%);
+      border-bottom: 1px solid rgb(255 255 255 / 0.3);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      z-index: 1;
+    }
+    .bdf-nav-logo {
+      font-weight: 800;
+      font-size: 1rem;
+      color: #fff;
+    }
+    .bdf-nav-links {
+      display: flex;
+      gap: 16px;
+      font-size: 0.8rem;
+      color: rgb(255 255 255 / 0.85);
+    }
+    .bdf-content {
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .bdf-card {
+      background: rgb(255 255 255 / 0.15);
+      border: 1px solid rgb(255 255 255 / 0.25);
+      border-radius: 10px;
+      padding: 16px;
+      color: #fff;
+      font-size: 0.875rem;
+    }
+    .bdf-card strong { display: block; margin-bottom: 4px; font-size: 0.95rem; }
+    .bdf-hint { font-size: 0.8rem; color: #5f6368; margin-bottom: 8px; }
+  `}</style>
+  <p class="bdf-hint">↓ スクロールするとナビが背景をぼかします</p>
+  <div class="bdf-scene">
+    <nav class="bdf-nav">
+      <span class="bdf-nav-logo">⚡ Logo</span>
+      <div class="bdf-nav-links"><span>製品</span><span>料金</span><span>ドキュメント</span></div>
+    </nav>
+    <div class="bdf-content">
+      <div class="bdf-card"><strong>backdrop-filter: blur(14px) saturate(160%)</strong>ナビバーの後ろが自動的にぼけます</div>
+      <div class="bdf-card"><strong>透明度付き背景</strong>rgb(255 255 255 / 0.25) で半透明にして背後を透かします</div>
+      <div class="bdf-card"><strong>sticky と組み合わせ</strong>position: sticky でスクロールしても追従</div>
+      <div class="bdf-card"><strong>パフォーマンス</strong>GPU が処理するため、アニメーションしても比較的軽量</div>
+    </div>
+  </div>
+</Demo>
+
+<Demo label="フィルター強度を変えてリアルタイム確認">
+  <style>{`
+    .bdf2-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .bdf2-controls {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 6px 12px;
+      align-items: center;
+      font-size: 0.8rem;
+    }
+    .bdf2-controls label { font-weight: 600; }
+    .bdf2-controls input[type=range] { width: 100%; }
+    .bdf2-controls span { font-family: monospace; min-width: 3em; text-align: right; }
+    .bdf2-canvas {
+      height: 140px;
+      border-radius: 10px;
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #ea4335, #fbbc04, #34a853, #1a73e8);
+    }
+    .bdf2-panel {
+      position: absolute;
+      inset: 20px;
+      border-radius: 8px;
+      border: 1px solid rgb(255 255 255 / 0.4);
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #fff;
+    }
+    .bdf2-code {
+      font-family: monospace;
+      font-size: 0.75rem;
+      background: #f1f3f4;
+      padding: 8px 12px;
+      border-radius: 6px;
+    }
+  `}</style>
+  <div class="bdf2-wrap">
+    <div class="bdf2-controls">
+      <label>blur</label>
+      <input type="range" id="bdf2-blur" min="0" max="30" value="10" />
+      <span id="bdf2-blur-v">10px</span>
+      <label>bg alpha</label>
+      <input type="range" id="bdf2-alpha" min="0" max="100" value="30" />
+      <span id="bdf2-alpha-v">0.30</span>
+      <label>saturate</label>
+      <input type="range" id="bdf2-sat" min="80" max="250" value="150" />
+      <span id="bdf2-sat-v">150%</span>
+    </div>
+    <div class="bdf2-canvas">
+      <div class="bdf2-panel" id="bdf2-panel">すりガラスパネル</div>
+    </div>
+    <div class="bdf2-code" id="bdf2-code"></div>
+  </div>
+  <script>{`
+    const panel = document.getElementById('bdf2-panel');
+    const code  = document.getElementById('bdf2-code');
+    const blurR  = document.getElementById('bdf2-blur');
+    const alphaR = document.getElementById('bdf2-alpha');
+    const satR   = document.getElementById('bdf2-sat');
+
+    function update() {
+      const blur  = blurR.value;
+      const alpha = (alphaR.value / 100).toFixed(2);
+      const sat   = satR.value;
+      document.getElementById('bdf2-blur-v').textContent  = blur + 'px';
+      document.getElementById('bdf2-alpha-v').textContent = alpha;
+      document.getElementById('bdf2-sat-v').textContent   = sat + '%';
+      panel.style.background = 'rgb(255 255 255 / ' + alpha + ')';
+      panel.style.backdropFilter = 'blur(' + blur + 'px) saturate(' + sat + '%)';
+      panel.style.webkitBackdropFilter = panel.style.backdropFilter;
+      code.textContent =
+        'backdrop-filter: blur(' + blur + 'px) saturate(' + sat + '%);\n' +
+        'background: rgb(255 255 255 / ' + alpha + ');';
+    }
+    [blurR, alphaR, satR].forEach(r => r.addEventListener('input', update));
+    update();
+  `}</script>
+</Demo>
+
+## filter との違い
+
+```css
+/* filter — 要素自身（テキスト・ボーダーを含む全体）がぼける */
+.element { filter: blur(8px); }
+
+/* backdrop-filter — 要素の背後だけがぼける */
+.element { backdrop-filter: blur(8px); }
+```
+
+<PointBox type="warn" title="GPU レイヤーの生成に注意">
+`backdrop-filter` は GPU コンポジションレイヤーを生成します。多数の要素に適用するとメモリ使用量が増えるため、ナビ・モーダルなど少数の要素に限定します。
+</PointBox>
+
+<PointBox type="info" title="ブラウザ対応">
+Chrome 76+、Safari 9+（`-webkit-` 必須）、Firefox 103+ で対応済みです。Safari は古いバージョンから `-webkit-backdrop-filter` として提供されているため、必ず両方書きます。
+</PointBox>

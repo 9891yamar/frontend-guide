@@ -1,0 +1,122 @@
+---
+interface Props {
+  label?: string;
+}
+const { label = 'ライブデモ' } = Astro.props;
+---
+<div class="demo-block">
+  <div class="demo-block__header">
+    <span class="demo-block__label">▶ {label}</span>
+    <div class="demo-tabs" role="tablist" aria-label="コード表示切り替え">
+      <button class="demo-tab demo-tab--active" data-tab="preview" role="tab" aria-selected="true" aria-controls="demo-panel-preview" type="button">Preview</button>
+      <button class="demo-tab" data-tab="html" role="tab" aria-selected="false" aria-controls="demo-panel-html" type="button">HTML</button>
+      <button class="demo-tab" data-tab="css" role="tab" aria-selected="false" aria-controls="demo-panel-css" type="button">CSS</button>
+      <button class="demo-tab" data-tab="js" role="tab" aria-selected="false" aria-controls="demo-panel-js" type="button">JS</button>
+    </div>
+  </div>
+  <div class="demo-panel" data-panel="preview" id="demo-panel-preview" role="tabpanel" aria-labelledby="">
+    <slot />
+  </div>
+  <div class="demo-panel demo-panel--code" data-panel="html" id="demo-panel-html" role="tabpanel" hidden>
+    <button class="demo-copy-btn" type="button">コピー</button>
+    <pre class="demo-pre"><code data-code="html"></code></pre>
+  </div>
+  <div class="demo-panel demo-panel--code" data-panel="css" id="demo-panel-css" role="tabpanel" hidden>
+    <button class="demo-copy-btn" type="button">コピー</button>
+    <pre class="demo-pre"><code data-code="css"></code></pre>
+  </div>
+  <div class="demo-panel demo-panel--code" data-panel="js" id="demo-panel-js" role="tabpanel" hidden>
+    <button class="demo-copy-btn" type="button">コピー</button>
+    <pre class="demo-pre"><code data-code="js"></code></pre>
+  </div>
+</div>
+
+<script>
+  const VOID_TAGS = new Set(['area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr']);
+
+  function formatHTML(html: string): string {
+    let depth = 0;
+    const TAB = '  ';
+    const lines: string[] = [];
+    for (const raw of (html.match(/<[^>]+>|[^<]+/g) ?? [])) {
+      const token = raw.trim();
+      if (!token) continue;
+      if (!token.startsWith('<')) {
+        lines.push(TAB.repeat(depth) + token);
+        continue;
+      }
+      const tagName = token.match(/^<\/?([a-zA-Z][^\s\/>]*)/)?.[1]?.toLowerCase() ?? '';
+      const isClose = token.startsWith('</');
+      const isSelfClose = token.endsWith('/>') || VOID_TAGS.has(tagName);
+      if (isClose) depth = Math.max(0, depth - 1);
+      lines.push(TAB.repeat(depth) + token);
+      if (!isClose && !isSelfClose) depth++;
+    }
+    return lines.join('\n');
+  }
+
+  document.querySelectorAll<HTMLElement>('.demo-block').forEach((block, blockIndex) => {
+    const preview = block.querySelector<HTMLElement>('[data-panel="preview"]');
+    if (!preview) return;
+
+    // 複数のDemoが同一ページにあっても id が衝突しないようにサフィックスを付ける
+    if (blockIndex > 0) {
+      block.querySelectorAll<HTMLElement>('[id^="demo-panel-"]').forEach(panel => {
+        panel.id = `${panel.id}-${blockIndex}`;
+      });
+      block.querySelectorAll<HTMLButtonElement>('[aria-controls^="demo-panel-"]').forEach(tab => {
+        tab.setAttribute('aria-controls', `${tab.getAttribute('aria-controls')}-${blockIndex}`);
+      });
+    }
+
+    // CSS を抽出
+    const cssCode = [...preview.querySelectorAll('style')]
+      .map(s => s.textContent?.trim() ?? '').filter(Boolean).join('\n\n');
+
+    // JS を抽出（data-astro-* 属性のないインラインスクリプトのみ）
+    const jsCode = [...preview.querySelectorAll('script')]
+      .map(s => s.textContent?.trim() ?? '').filter(Boolean).join('\n\n');
+
+    // HTML を抽出（style / script を除いた部分）
+    const clone = preview.cloneNode(true) as HTMLElement;
+    clone.querySelectorAll('style, script').forEach(el => el.remove());
+    const htmlCode = formatHTML(clone.innerHTML.trim());
+
+    // コードを挿入、内容がない場合はタブを非表示
+    (['html', 'css', 'js'] as const).forEach(lang => {
+      const code = lang === 'html' ? htmlCode : lang === 'css' ? cssCode : jsCode;
+      const tab = block.querySelector<HTMLButtonElement>(`[data-tab="${lang}"]`);
+      if (!code) {
+        if (tab) tab.hidden = true;
+        return;
+      }
+      const codeEl = block.querySelector<HTMLElement>(`[data-code="${lang}"]`);
+      if (codeEl) codeEl.textContent = code;
+    });
+
+    // タブ切り替え
+    const tabs = block.querySelectorAll<HTMLButtonElement>('.demo-tab');
+    const panels = block.querySelectorAll<HTMLElement>('[data-panel]');
+
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        tabs.forEach(t => { t.classList.remove('demo-tab--active'); t.setAttribute('aria-selected', 'false'); });
+        tab.classList.add('demo-tab--active');
+        tab.setAttribute('aria-selected', 'true');
+        const target = tab.dataset.tab;
+        panels.forEach(p => { p.hidden = p.dataset.panel !== target; });
+      });
+    });
+
+    // コピーボタン
+    block.querySelectorAll<HTMLButtonElement>('.demo-copy-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const code = btn.closest<HTMLElement>('.demo-panel')?.querySelector('code')?.textContent ?? '';
+        navigator.clipboard.writeText(code).then(() => {
+          btn.textContent = 'コピー済み！';
+          setTimeout(() => { btn.textContent = 'コピー'; }, 2000);
+        });
+      });
+    });
+  });
+</script>

@@ -1,0 +1,191 @@
+---
+title: "@starting-style — 要素出現時のアニメーション"
+description: "要素がDOMに追加されたり display: none から表示される瞬間の初期スタイルを定義できるアットルール。JavaScriptなしでモーダルやドロワーのフェードインが書ける。"
+category: "css"
+tags: ["@starting-style", "アニメーション", "transition"]
+publishedAt: "2024-08-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+
+## @starting-style とは
+
+`@starting-style` は、要素が**初めて表示されるときのスタイル**を指定するアットルールです。
+
+CSS の `transition` は「スタイルが変化するとき」にアニメーションを適用しますが、要素が `display: none` から `block` になる瞬間や、DOM に追加された直後は「変化前の値」が存在しないためアニメーションできませんでした。`@starting-style` でその「変化前の状態」を明示的に定義できるようになりました。
+
+## 基本の書き方
+
+```css
+.dialog {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 0.3s, transform 0.3s;
+
+  @starting-style {
+    /* 表示される直前の初期状態 */
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+}
+```
+
+`display: none` から `block` に切り替わった直後、ブラウザは `@starting-style` のスタイルからアニメーションを開始します。JavaScript は一切不要です。
+
+## `<dialog>` との組み合わせ
+
+`<dialog>` 要素は `showModal()` で表示されますが、`@starting-style` でフェードイン・スライドインを付けられます。
+
+```css
+dialog {
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity 0.25s, transform 0.25s,
+              display 0.25s allow-discrete,
+              overlay 0.25s allow-discrete;
+
+  @starting-style {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+/* 閉じるときのアニメーション */
+dialog:not([open]) {
+  opacity: 0;
+  transform: scale(0.95);
+}
+```
+
+<PointBox type="tip" title="display と overlay の transition">
+`display: none` への変化もアニメーション中はブロックされるように、`allow-discrete` キーワードを使います。これにより、フェードアウトが完了するまで要素が画面から消えません。
+</PointBox>
+
+## Popover との組み合わせ
+
+```css
+[popover] {
+  opacity: 1;
+  translate: 0 0;
+  transition: opacity 0.2s, translate 0.2s,
+              display 0.2s allow-discrete,
+              overlay 0.2s allow-discrete;
+
+  @starting-style {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+[popover]:not(:popover-open) {
+  opacity: 0;
+  translate: 0 8px;
+}
+```
+
+## ライブデモ
+
+<Demo label="@starting-style でフェードイン・スライドイン">
+  <style>{`
+    .sts-area {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      min-height: 160px;
+    }
+    .sts-btn {
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: none;
+      background: #1a73e8;
+      color: #fff;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .sts-btn.remove {
+      background: #ea4335;
+    }
+    .sts-card {
+      background: #fff;
+      border: 1px solid #dadce0;
+      border-radius: 12px;
+      padding: 16px 20px;
+      font-size: 0.875rem;
+      max-width: 220px;
+
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      transition: opacity 0.35s, transform 0.35s;
+
+      @starting-style {
+        opacity: 0;
+        transform: translateY(-12px) scale(0.96);
+      }
+    }
+    .sts-card .sts-card__title {
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .sts-card .sts-card__sub {
+      color: #5f6368;
+      font-size: 0.8rem;
+    }
+    .sts-controls {
+      margin-bottom: 12px;
+      display: flex;
+      gap: 8px;
+    }
+  `}</style>
+  <div class="sts-controls">
+    <button class="sts-btn" id="sts-add">カードを追加</button>
+    <button class="sts-btn remove" id="sts-remove">最後を削除</button>
+  </div>
+  <div class="sts-area" id="sts-area"></div>
+  <script>{`
+    const area = document.getElementById('sts-area');
+    let count = 0;
+
+    document.getElementById('sts-add').addEventListener('click', () => {
+      count++;
+      const card = document.createElement('div');
+      card.className = 'sts-card';
+      card.innerHTML = '<div class="sts-card__title">カード ' + count + '</div><div class="sts-card__sub">@starting-style でフェードイン</div>';
+      area.appendChild(card);
+    });
+
+    document.getElementById('sts-remove').addEventListener('click', () => {
+      const last = area.lastElementChild;
+      if (last) area.removeChild(last);
+    });
+  `}</script>
+</Demo>
+
+## transition-behavior: allow-discrete
+
+`display` や `visibility` のような「離散値」のプロパティは通常 `transition` が効きません。`allow-discrete` を指定するとトランジション期間中は変化を遅らせられます。
+
+```css
+.drawer {
+  display: none;
+  opacity: 0;
+  transition: opacity 0.3s, display 0.3s allow-discrete;
+
+  &.open {
+    display: block;
+    opacity: 1;
+  }
+
+  @starting-style {
+    &.open {
+      opacity: 0;
+    }
+  }
+}
+```
+
+<PointBox type="info" title="ブラウザ対応">
+`@starting-style` は Chrome 117+、Safari 17.5+、Firefox 129+ で対応済みです。`allow-discrete` も同等のブラウザで使えます。
+</PointBox>

@@ -1,0 +1,147 @@
+---
+title: "<dialog> 要素"
+description: "ネイティブのモーダルダイアログ要素。JavaScriptライブラリなしでアクセシブルなモーダルが実装できる。::backdrop 擬似要素でオーバーレイのスタイルも調整可能。"
+category: "html"
+tags: ["dialog", "モーダル", "アクセシビリティ"]
+publishedAt: "2022-03-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+import RelatedTopics from '../../components/RelatedTopics.astro';
+
+## `<dialog>` とは
+
+HTML ネイティブのモーダル/ダイアログ要素です。`.showModal()` を呼ぶだけでアクセシブルなモーダルが表示され、フォーカストラップや `Esc` キーによる閉じるなどが自動でハンドリングされます。
+
+```html
+<dialog id="my-dialog">
+  <h2>タイトル</h2>
+  <p>ダイアログの内容</p>
+  <button onclick="this.closest('dialog').close()">閉じる</button>
+</dialog>
+
+<button onclick="document.getElementById('my-dialog').showModal()">
+  開く
+</button>
+```
+
+## 2種類の表示モード
+
+| メソッド | 説明 |
+|---------|------|
+| `.show()` | モーダルではない（背景クリックできる）非モーダルとして表示 |
+| `.showModal()` | モーダルとして表示（背景をロック、Esc で閉じる） |
+
+## ::backdrop — 背景のオーバーレイ
+
+```css
+dialog::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+}
+```
+
+## ライブデモ
+
+<Demo label="dialog.showModal() のデモ">
+  <style>{`
+    .dl-btn {
+      padding: 10px 20px;
+      background: #1a73e8;
+      color: #fff;
+      border: none;
+      border-radius: 20px;
+      font-size: 0.9375rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .dl-btn:hover { background: #1557b0; }
+    .dl-dialog {
+      border: none;
+      border-radius: 16px;
+      padding: 0;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+      max-width: 400px;
+      width: calc(100% - 48px);
+    }
+    .dl-dialog::backdrop {
+      background: rgba(0,0,0,0.4);
+      backdrop-filter: blur(4px);
+    }
+    .dl-dialog-inner {
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .dl-dialog h2 {
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+    .dl-dialog p {
+      font-size: 0.9375rem;
+      color: #5f6368;
+    }
+    .dl-dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    .dl-close-btn {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 20px;
+      background: #1a73e8;
+      color: #fff;
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+  `}</style>
+  <button class="dl-btn" onclick="document.getElementById('demo-dialog').showModal()">
+    モーダルを開く
+  </button>
+  <dialog id="demo-dialog" class="dl-dialog">
+    <div class="dl-dialog-inner">
+      <h2>ネイティブ dialog 要素</h2>
+      <p>これは &lt;dialog&gt; 要素で実装したモーダルです。Esc キーでも閉じられます。</p>
+      <p>フォーカストラップも自動で機能しています。</p>
+      <div class="dl-dialog-actions">
+        <button class="dl-close-btn" onclick="document.getElementById('demo-dialog').close()">閉じる</button>
+      </div>
+    </div>
+  </dialog>
+</Demo>
+
+<PointBox type="tip" title="form method='dialog'">
+`<form method="dialog">` を dialog 内に置くと、フォーム送信時にダイアログが自動で閉じます。`dialog.returnValue` に submit ボタンの `value` 属性が入ります。
+
+```html
+<dialog id="confirm-dialog">
+  <form method="dialog">
+    <p>本当に削除しますか？</p>
+    <button value="cancel">キャンセル</button>
+    <button value="confirm">削除</button>
+  </form>
+</dialog>
+```
+</PointBox>
+
+## close イベント
+
+```javascript
+const dialog = document.getElementById('my-dialog');
+dialog.addEventListener('close', () => {
+  console.log('戻り値:', dialog.returnValue);
+});
+```
+
+## ブラウザ対応
+
+Chrome 37+、Safari 15.4+、Firefox 98+ と全ての主要ブラウザで対応済みです。
+
+<RelatedTopics topics={[
+  { title: ":has() セレクター", href: "/css/has-selector", category: "css" }
+]} />

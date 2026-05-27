@@ -1,0 +1,251 @@
+---
+title: "clamp() — 流体タイポグラフィ"
+description: "最小値・推奨値・最大値を1行で指定できるCSS関数。メディアクエリなしでフォントサイズや余白を画面幅に応じて滑らかにスケールさせられる。"
+category: "css"
+tags: ["clamp", "流体タイポグラフィ", "レスポンシブ"]
+publishedAt: "2020-04-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+import Figure from '../../components/Figure.astro';
+import Compare from '../../components/Compare.astro';
+
+## clamp() とは
+
+`clamp(最小値, 推奨値, 最大値)` は、値を指定した範囲内に収める CSS 関数です。
+
+フォントサイズをスマホで小さく・デスクトップで大きくするには、従来メディアクエリで段階的に切り替えていました。`clamp()` を使うと、画面幅に応じて**連続的に変化**するサイズをメディアクエリなしで1行で書けます。
+
+## 基本の書き方
+
+```css
+.heading {
+  font-size: clamp(1.25rem, 4vw, 2.5rem);
+}
+```
+
+<Figure caption="図1 — 画面幅に応じて3つのゾーンを切り替える">
+  <style>{`
+    .clpd-track {
+      position: relative;
+      height: 48px;
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      margin: 8px 0 4px;
+    }
+    .clpd-zone {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .clpd-zone--min  { background: #e8f0fe; color: #1a73e8; flex: 2; }
+    .clpd-zone--fluid{ background: #e6f4ea; color: #137333; flex: 3; }
+    .clpd-zone--max  { background: #fef7e0; color: #e37400; flex: 2; }
+    .clpd-labels {
+      display: flex;
+      font-size: 0.68rem;
+      color: #5f6368;
+    }
+    .clpd-labels div { flex: 1; text-align: center; }
+    .clpd-labels div:first-child { flex: 2; }
+    .clpd-labels div:last-child  { flex: 2; }
+    .clpd-labels div:nth-child(2){ flex: 3; }
+    .clpd-axis {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.68rem;
+      color: #80868b;
+      margin-top: 6px;
+    }
+    .clpd-arrow {
+      text-align: center;
+      font-size: 0.68rem;
+      color: #80868b;
+      margin-top: 2px;
+    }
+  `}</style>
+  <div class="clpd-track">
+    <div class="clpd-zone clpd-zone--min">最小値に固定<br/>1.25rem</div>
+    <div class="clpd-zone clpd-zone--fluid">推奨値で変化<br/>4vw</div>
+    <div class="clpd-zone clpd-zone--max">最大値に固定<br/>2.5rem</div>
+  </div>
+  <div class="clpd-axis">
+    <span>← 狭い画面（スマホ）</span>
+    <span>広い画面（デスクトップ）→</span>
+  </div>
+  <div class="clpd-arrow">画面幅が広くなるにつれて 4vw が大きくなり、最小〜最大の間で滑らかに変化</div>
+</Figure>
+
+- 画面が狭い → `4vw` が `1.25rem` を下回っても最小値 `1.25rem` に固定
+- 画面が広い → `4vw` が `2.5rem` を超えても最大値 `2.5rem` に固定
+- その中間 → `4vw` の値をそのまま使用
+
+## min() と max() との関係
+
+| 関数 | 動作 |
+|------|------|
+| `min(a, b)` | a と b の小さい方 |
+| `max(a, b)` | a と b の大きい方 |
+| `clamp(min, val, max)` | `max(min, min(val, max))` と同義 |
+
+`clamp()` は `min()` と `max()` を組み合わせた糖衣構文です。
+
+## 推奨値に calc() を組み合わせる
+
+`vw` だけだと「画面幅ゼロのとき値もゼロ」になるため、固定値を足して底上げします。
+
+```css
+/* スマホ 1rem → デスクトップ 2rem を線形に補間 */
+font-size: clamp(1rem, 0.5rem + 2vw, 2rem);
+```
+
+`0.5rem + 2vw` という推奨値は、ビューポート幅 1200px で 1rem + 24px ≈ 2rem になるように逆算して作ります。
+
+<PointBox type="tip" title="clamp 計算ツール">
+推奨値の計算は [utopia.fyi](https://utopia.fyi) などのオンラインツールを使うと便利です。最小・最大のフォントサイズと対応するビューポート幅を入力すれば、`clamp()` の値を自動生成してくれます。
+</PointBox>
+
+## 余白・コンテナ幅にも使える
+
+```css
+.section {
+  padding: clamp(24px, 5vw, 80px);
+}
+
+.container {
+  max-width: clamp(300px, 90%, 1200px);
+  margin: 0 auto;
+}
+```
+
+フォントサイズだけでなく、あらゆるサイズ値に適用できます。
+
+## ライブデモ
+
+<Demo label="clamp() のフォントサイズ変化をシミュレート">
+  <style>{`
+    .clp-controls {
+      margin-bottom: 16px;
+      font-size: 0.875rem;
+    }
+    .clp-controls label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .clp-controls input[type=range] {
+      width: 200px;
+    }
+    .clp-preview {
+      background: #f1f3f4;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 12px;
+    }
+    .clp-heading {
+      font-weight: 700;
+      line-height: 1.2;
+      margin-bottom: 8px;
+      transition: font-size 0.05s;
+    }
+    .clp-body-text {
+      font-size: 1rem;
+      color: #5f6368;
+    }
+    .clp-code {
+      font-family: monospace;
+      font-size: 0.8rem;
+      background: #e8f0fe;
+      padding: 6px 10px;
+      border-radius: 4px;
+      color: #1a73e8;
+    }
+    .clp-info {
+      font-size: 0.8rem;
+      color: #5f6368;
+      margin-top: 8px;
+    }
+  `}</style>
+  <div class="clp-controls">
+    <label>
+      ビューポート幅をシミュレート:
+      <input type="range" id="clp-vw" min="320" max="1440" value="800" step="10" />
+      <strong id="clp-vw-val">800px</strong>
+    </label>
+  </div>
+  <div class="clp-preview">
+    <div class="clp-heading" id="clp-heading">流体タイポグラフィの見出し</div>
+    <div class="clp-body-text">本文テキストは固定サイズ 1rem のまま。見出しだけが画面幅に応じてスケールします。</div>
+  </div>
+  <div class="clp-code" id="clp-code">font-size: clamp(1.25rem, 4vw, 2.5rem) → 計算中...</div>
+  <div class="clp-info" id="clp-info"></div>
+  <script>{`
+    const range = document.getElementById('clp-vw');
+    const valLabel = document.getElementById('clp-vw-val');
+    const heading = document.getElementById('clp-heading');
+    const code = document.getElementById('clp-code');
+    const info = document.getElementById('clp-info');
+    const BASE = 16;
+
+    function update() {
+      const vw = parseInt(range.value);
+      valLabel.textContent = vw + 'px';
+      const minPx = 1.25 * BASE;  // 20px
+      const maxPx = 2.5 * BASE;   // 40px
+      const preferred = vw * 0.04;
+      const actual = Math.min(maxPx, Math.max(minPx, preferred));
+      heading.style.fontSize = actual + 'px';
+      const which = preferred <= minPx ? '最小値' : preferred >= maxPx ? '最大値' : '推奨値 (4vw)';
+      code.textContent = 'font-size: clamp(1.25rem, 4vw, 2.5rem) → ' + actual.toFixed(1) + 'px (' + which + ')';
+      info.textContent = '4vw = ' + preferred.toFixed(1) + 'px / 範囲: 20px〜40px';
+    }
+
+    range.addEventListener('input', update);
+    update();
+  `}</script>
+</Demo>
+
+## メディアクエリとの比較
+
+<Compare left="メディアクエリ（段階的に変化）" right="clamp()（滑らかに変化）" caption="画面幅に応じて見出しサイズを変える">
+  <div slot="left">
+
+```css
+h1 { font-size: 1.5rem; }
+
+@media (min-width: 768px) {
+  h1 { font-size: 2rem; }
+}
+@media (min-width: 1200px) {
+  h1 { font-size: 2.5rem; }
+}
+/* ブレークポイントで
+   サイズがジャンプする */
+```
+
+  </div>
+  <div slot="right">
+
+```css
+h1 {
+  font-size: clamp(
+    1.5rem,
+    1rem + 2.5vw,
+    2.5rem
+  );
+}
+/* 1行で完結。
+   画面幅に応じて連続的に変化 */
+```
+
+  </div>
+</Compare>
+
+<PointBox type="info" title="ブラウザ対応">
+Chrome 79+、Safari 13.1+、Firefox 75+ で対応済みです。
+</PointBox>

@@ -1,0 +1,178 @@
+---
+title: "CSS マルチカラム（columns）"
+description: "新聞や雑誌のような段組みレイアウトをCSSだけで実現するcolumnsプロパティ。column-countで段数を固定、column-widthで自動段組み、column-spanで見出しを全幅に広げられる。"
+category: "css"
+tags: ["columns", "マルチカラム", "レイアウト"]
+publishedAt: "2012-01-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+
+## マルチカラムレイアウトとは
+
+`columns` プロパティを使うと、長いテキストコンテンツを新聞・雑誌のような段組み形式で表示できます。Flex や Grid がアイテムを行・列に並べるのに対し、`columns` はコンテンツが列に自動でフローします。
+
+## 基本の書き方
+
+```css
+/* 段数を固定 */
+.article { column-count: 3; }
+
+/* 最小列幅を指定（画面幅に応じて段数が変わる） */
+.article { column-width: 200px; }
+
+/* 短縮形（どちらか一方か両方） */
+.article { columns: 3;       }  /* column-count: 3 */
+.article { columns: 200px;   }  /* column-width: 200px */
+.article { columns: 3 200px; }  /* 3段、最小200px */
+```
+
+`column-width` を指定するとコンテナ幅に応じて段数が自動計算されます。画面が広ければ多段、狭ければ少段になるため、メディアクエリなしでレスポンシブになります。
+
+## 列間・区切り線
+
+```css
+.article {
+  columns: 3;
+  column-gap: 2rem;          /* 列間の余白 */
+  column-rule: 1px solid #dadce0;  /* 列区切り線 */
+  /* column-rule は border の短縮形と同じ記法 */
+}
+```
+
+## ライブデモ
+
+<Demo label="column-count と column-width の比較">
+  <style>{`
+    .col-wrapper { font-family: system-ui, sans-serif; }
+    .col-controls {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .col-btn {
+      padding: 6px 14px;
+      border-radius: 6px;
+      border: 2px solid #dadce0;
+      background: #fff;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .col-btn.active {
+      background: #1a73e8;
+      border-color: #1a73e8;
+      color: #fff;
+    }
+    .col-article {
+      column-gap: 1.5rem;
+      column-rule: 1px solid #dadce0;
+      font-size: 0.875rem;
+      line-height: 1.7;
+      color: #3c4043;
+    }
+    .col-article p { margin: 0 0 0.8em; }
+    .col-article h3 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin: 0 0 0.5em;
+      color: #202124;
+      column-span: all;
+      padding-bottom: 6px;
+      border-bottom: 2px solid #1a73e8;
+      margin-bottom: 10px;
+    }
+    .col-code {
+      font-family: monospace;
+      font-size: 0.75rem;
+      background: #f1f3f4;
+      padding: 8px 12px;
+      border-radius: 6px;
+      margin-top: 10px;
+    }
+  `}</style>
+  <div class="col-wrapper">
+    <div class="col-controls">
+      <button class="col-btn active" data-cols="1">1段</button>
+      <button class="col-btn" data-cols="2">2段</button>
+      <button class="col-btn" data-cols="3">3段</button>
+      <button class="col-btn" data-cols="auto">自動（min 180px）</button>
+    </div>
+    <div class="col-article" id="col-article">
+      <h3>column-span: all で全幅見出し</h3>
+      <p>CSSマルチカラムレイアウトは、長い文章コンテンツを読みやすい段組みで表示します。新聞や雑誌のような縦方向のフローが自然なコンテンツに最適です。</p>
+      <p>段数は column-count で固定するか、column-width で最小幅を指定して画面幅に応じて自動で変わるようにできます。どちらの方法もコンテンツは上から下へ流れ、自動的に次の列へ続きます。</p>
+      <p>column-rule プロパティで列間に区切り線を引けます。border と同じ記法で太さ・スタイル・色を指定します。この区切り線はあくまで視覚的なもので、レイアウトの幅には影響しません。</p>
+      <p>見出しを全段にわたって表示したい場合は column-span: all を使います。これにより見出しが列をまたいで全幅で表示され、その前後でコンテンツの流れがリセットされます。</p>
+    </div>
+    <div class="col-code" id="col-code">column-count: 1</div>
+  </div>
+  <script>{`
+    const article = document.getElementById('col-article');
+    const codeEl = document.getElementById('col-code');
+    const buttons = document.querySelectorAll('.col-btn[data-cols]');
+
+    buttons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        buttons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const val = btn.dataset.cols;
+        if (val === 'auto') {
+          article.style.columnCount = '';
+          article.style.columnWidth = '180px';
+          codeEl.textContent = 'column-width: 180px（自動段数）';
+        } else {
+          article.style.columnWidth = '';
+          article.style.columnCount = val;
+          codeEl.textContent = 'column-count: ' + val;
+        }
+      });
+    });
+  `}</script>
+</Demo>
+
+## column-span: all — 見出しを全幅に
+
+```css
+h2 {
+  column-span: all; /* 全段にわたって表示 */
+}
+```
+
+セクション見出しを段組みの途中で全幅に広げたいときに使います。`column-span` は `none`（デフォルト）か `all` の 2 値しか持ちません。
+
+## break-inside — 要素の途中で折れないように
+
+```css
+.card {
+  break-inside: avoid; /* この要素の途中で列が切れないようにする */
+}
+```
+
+画像やカードが列をまたいで分割されないよう制御します。
+
+## 実践：Pinterest 風グリッドへの応用
+
+```css
+.masonry {
+  columns: 3 200px;  /* 最小200px、最大3段 */
+  column-gap: 1rem;
+}
+
+.masonry-item {
+  break-inside: avoid;
+  margin-bottom: 1rem;
+}
+```
+
+`columns` は要素を上から下に流すため、Flexbox・Grid のような行方向の整列ではなく、**縦のフロー**が自然なマソンリーレイアウトに適しています。
+
+<PointBox type="tip" title="Flex/Grid との使い分け">
+`columns` はテキストや縦フローコンテンツ向け。アイテムを特定の行・列に配置したい場合は Grid、横並びアイテムを整列させる場合は Flexbox を選びます。長い読み物コンテンツや、高さが不揃いな縦フローカードには `columns` が最も自然です。
+</PointBox>
+
+<PointBox type="info" title="ブラウザ対応">
+Chrome 4+、Safari 3.1+、Firefox 1.5+ と非常に古くから対応しています。現代の主要ブラウザすべてで安心して使えます。
+</PointBox>

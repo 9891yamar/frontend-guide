@@ -1,0 +1,441 @@
+---
+title: "CSS Subgrid"
+description: "子グリッドが親グリッドのトラックを引き継げる仕組み。カード内の要素を別のカードと揃えるために入れ子グリッドを再定義する必要がなくなる。"
+category: "css"
+tags: ["subgrid", "grid", "レイアウト"]
+publishedAt: "2023-08-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+import Figure from '../../components/Figure.astro';
+import RelatedTopics from '../../components/RelatedTopics.astro';
+
+## Subgrid とは
+
+`subgrid` は、ネストした子グリッドが**親グリッドのトラック定義をそのまま引き継ぐ**機能です。
+
+`display: grid` でカードを並べても、カード内部の要素（タイトル・本文・ボタン）はカードごとに独立したグリッドを持つため、隣のカードと高さが揃いません。`subgrid` を使うと親の行トラックをカード内部まで共有できるので、コンテンツ量が違うカードでも要素が縦にきれいに揃います。
+
+<Figure caption="図1 — subgrid なし vs あり：カード内要素の縦揃え">
+  <style>{`
+    .sgd-wrap {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 32px;
+    }
+    @media (max-width: 500px) { .sgd-wrap { grid-template-columns: 1fr; } }
+    .sgd-section-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+    .sgd-section-label--bad  { background: #fce8e6; color: #b3261e; }
+    .sgd-section-label--good { background: #e6f4ea; color: #137333; }
+
+    /* --- without subgrid --- */
+    .sgd-cards-old {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .sgd-card-old {
+      border: 2px solid #dadce0;
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.7rem;
+    }
+    .sgd-card-old__img { height: 32px; background: #fce8e6; border-radius: 4px; }
+    .sgd-card-old__img--tall { height: 48px; }
+    .sgd-card-old__title { font-weight: 700; color: #202124; }
+    .sgd-card-old__body  { color: #5f6368; flex: 1; }
+    .sgd-card-old__btn   { background: #ea4335; color: #fff; border: none; border-radius: 4px; padding: 3px 8px; font-size: 0.65rem; align-self: flex-start; }
+    .sgd-misalign {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 4px;
+      font-size: 0.6rem;
+      color: #ea4335;
+    }
+    .sgd-misalign-arrow { font-size: 0.8rem; }
+
+    /* --- with subgrid --- */
+    .sgd-cards-new {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 40px auto 1fr auto;
+      gap: 8px;
+    }
+    .sgd-card-new {
+      border: 2px solid #dadce0;
+      border-radius: 8px;
+      padding: 8px;
+      display: grid;
+      grid-row: span 4;
+      grid-template-rows: subgrid;
+      gap: 4px;
+      font-size: 0.7rem;
+    }
+    .sgd-card-new__img  { background: #e6f4ea; border-radius: 4px; }
+    .sgd-card-new__img--tall { }
+    .sgd-card-new__title { font-weight: 700; color: #202124; align-self: start; }
+    .sgd-card-new__body  { color: #5f6368; }
+    .sgd-card-new__btn   { background: #34a853; color: #fff; border: none; border-radius: 4px; padding: 3px 8px; font-size: 0.65rem; align-self: start; }
+    .sgd-align {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 4px;
+      font-size: 0.6rem;
+      color: #34a853;
+    }
+  `}</style>
+  <div class="sgd-wrap">
+    <div>
+      <div class="sgd-section-label sgd-section-label--bad">❌ subgrid なし</div>
+      <div class="sgd-cards-old">
+        <div class="sgd-card-old">
+          <div class="sgd-card-old__img sgd-card-old__img--tall"></div>
+          <div class="sgd-card-old__title">長いタイトルが<br/>2行になる</div>
+          <div class="sgd-card-old__body">説明</div>
+          <button class="sgd-card-old__btn">詳しく</button>
+        </div>
+        <div class="sgd-card-old">
+          <div class="sgd-card-old__img"></div>
+          <div class="sgd-card-old__title">短い</div>
+          <div class="sgd-card-old__body">説明文がこちらは少し長め</div>
+          <button class="sgd-card-old__btn">詳しく</button>
+        </div>
+      </div>
+      <div class="sgd-misalign">
+        <span>↑ ボタンの位置がズレる</span>
+        <span class="sgd-misalign-arrow">↕</span>
+      </div>
+    </div>
+    <div>
+      <div class="sgd-section-label sgd-section-label--good">✅ subgrid あり</div>
+      <div class="sgd-cards-new">
+        <div class="sgd-card-new">
+          <div class="sgd-card-new__img sgd-card-new__img--tall"></div>
+          <div class="sgd-card-new__title">長いタイトルが<br/>2行になる</div>
+          <div class="sgd-card-new__body">説明</div>
+          <button class="sgd-card-new__btn">詳しく</button>
+        </div>
+        <div class="sgd-card-new">
+          <div class="sgd-card-new__img"></div>
+          <div class="sgd-card-new__title">短い</div>
+          <div class="sgd-card-new__body">説明文がこちらは少し長め</div>
+          <button class="sgd-card-new__btn">詳しく</button>
+        </div>
+      </div>
+      <div class="sgd-align">
+        <span>↑ タイトル・ボタンが揃う</span>
+      </div>
+    </div>
+  </div>
+</Figure>
+
+## 基本の書き方
+
+```css
+/* 親グリッド：4行分のトラックを定義 */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: auto auto 1fr auto; /* 画像・タイトル・本文・ボタン */
+  gap: 16px;
+}
+
+/* 子グリッド：親の行トラックを引き継ぐ */
+.card {
+  display: grid;
+  grid-row: span 4;           /* 4行分を占有することを宣言 */
+  grid-template-rows: subgrid; /* 親の行定義をそのまま使う */
+}
+```
+
+`grid-template-rows: subgrid` と書くだけで、そのグリッドが占有している行のトラック定義が親から流れ込みます。列方向も同様に `grid-template-columns: subgrid` で引き継げます。
+
+<PointBox type="tip" title="行と列を同時に subgrid にできる">
+```css
+.card {
+  display: grid;
+  grid-column: span 2;
+  grid-row: span 4;
+  grid-template-columns: subgrid;
+  grid-template-rows: subgrid;
+}
+```
+両軸を同時に subgrid にすることも可能です。
+</PointBox>
+
+## subgrid が解決する問題
+
+### Before — subgrid なし
+
+```css
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ボタンを下部に固定したいが、タイトルや本文の高さがカードごとに違う */
+.card__button {
+  margin-top: auto; /* 苦肉の策 */
+}
+```
+
+`margin-top: auto` でボタンを下に押せても、タイトルや本文の開始位置が揃わない問題は残ります。
+
+### After — subgrid あり
+
+```css
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: auto auto 1fr auto;
+  gap: 16px;
+}
+
+.card {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  /* gap は親から引き継がれる */
+}
+```
+
+親の行トラック `auto auto 1fr auto` がカード内部にも適用されるため、全カードの画像・タイトル・本文・ボタンがぴったり揃います。
+
+## ライブデモ
+
+<Demo label="Subgrid あり vs なし — カードの縦揃え">
+  <style>{`
+    .sg-section {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+    .sg-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #5f6368;
+      margin-bottom: 8px;
+    }
+
+    /* ---- without subgrid ---- */
+    .sg-cards-old {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    .sg-card-old {
+      background: #fff;
+      border: 1px solid #dadce0;
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .sg-card-old__img {
+      width: 100%;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #fdd663, #e37400);
+    }
+    .sg-card-old__title { font-weight: 700; font-size: 0.9rem; }
+    .sg-card-old__body  { font-size: 0.8rem; color: #5f6368; flex: 1; }
+    .sg-card-old__btn {
+      margin-top: auto;
+      background: #1a73e8;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      align-self: flex-start;
+    }
+
+    /* ---- with subgrid ---- */
+    .sg-cards-new {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: auto auto 1fr auto;
+      gap: 12px;
+    }
+    .sg-card-new {
+      background: #fff;
+      border: 1px solid #dadce0;
+      border-radius: 12px;
+      padding: 14px;
+      display: grid;
+      grid-row: span 4;
+      grid-template-rows: subgrid;
+      gap: 8px;
+    }
+    .sg-card-new__img {
+      width: 100%;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #d3e3fd, #1a73e8);
+    }
+    .sg-card-new__title { font-weight: 700; font-size: 0.9rem; }
+    .sg-card-new__body  { font-size: 0.8rem; color: #5f6368; }
+    .sg-card-new__btn {
+      background: #1a73e8;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      align-self: start;
+    }
+  `}</style>
+
+  <div class="sg-section">
+    <div>
+      <div class="sg-label">❌ subgrid なし — タイトル・ボタンの位置がズレる</div>
+      <div class="sg-cards-old">
+        <div class="sg-card-old">
+          <div class="sg-card-old__img" style="height:60px"></div>
+          <div class="sg-card-old__title">短いタイトル</div>
+          <p class="sg-card-old__body">説明文が短い。</p>
+          <button class="sg-card-old__btn">詳しく見る</button>
+        </div>
+        <div class="sg-card-old">
+          <div class="sg-card-old__img" style="height:80px"></div>
+          <div class="sg-card-old__title">やや長めのカードタイトルが入る</div>
+          <p class="sg-card-old__body">説明文がこのカードは少し長くなっていて、複数行に渡ることがあります。</p>
+          <button class="sg-card-old__btn">詳しく見る</button>
+        </div>
+        <div class="sg-card-old">
+          <div class="sg-card-old__img" style="height:60px"></div>
+          <div class="sg-card-old__title">普通</div>
+          <p class="sg-card-old__body">普通の長さの説明文です。</p>
+          <button class="sg-card-old__btn">詳しく見る</button>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="sg-label">✅ subgrid あり — 画像・タイトル・本文・ボタンがきれいに揃う</div>
+      <div class="sg-cards-new">
+        <div class="sg-card-new">
+          <div class="sg-card-new__img" style="height:60px"></div>
+          <div class="sg-card-new__title">短いタイトル</div>
+          <p class="sg-card-new__body">説明文が短い。</p>
+          <button class="sg-card-new__btn">詳しく見る</button>
+        </div>
+        <div class="sg-card-new">
+          <div class="sg-card-new__img" style="height:80px"></div>
+          <div class="sg-card-new__title">やや長めのカードタイトルが入る</div>
+          <p class="sg-card-new__body">説明文がこのカードは少し長くなっていて、複数行に渡ることがあります。</p>
+          <button class="sg-card-new__btn">詳しく見る</button>
+        </div>
+        <div class="sg-card-new">
+          <div class="sg-card-new__img" style="height:60px"></div>
+          <div class="sg-card-new__title">普通</div>
+          <p class="sg-card-new__body">普通の長さの説明文です。</p>
+          <button class="sg-card-new__btn">詳しく見る</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</Demo>
+
+<Demo label="列方向の subgrid — フォームのラベルと入力欄">
+  <style>{`
+    .sg-form-grid {
+      display: grid;
+      grid-template-columns: max-content 1fr;
+      gap: 8px 16px;
+      max-width: 400px;
+    }
+    .sg-form-row {
+      display: grid;
+      grid-column: span 2;
+      grid-template-columns: subgrid;
+      align-items: center;
+    }
+    .sg-form-row label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      text-align: right;
+      color: #3c4043;
+    }
+    .sg-form-row input,
+    .sg-form-row select {
+      padding: 6px 10px;
+      border: 1px solid #dadce0;
+      border-radius: 6px;
+      font-size: 0.875rem;
+      width: 100%;
+      box-sizing: border-box;
+    }
+  `}</style>
+  <div class="sg-form-grid">
+    <div class="sg-form-row">
+      <label>名前</label>
+      <input type="text" placeholder="山田 太郎" />
+    </div>
+    <div class="sg-form-row">
+      <label>メールアドレス</label>
+      <input type="email" placeholder="example@example.com" />
+    </div>
+    <div class="sg-form-row">
+      <label>所属</label>
+      <select>
+        <option>フロントエンド</option>
+        <option>バックエンド</option>
+        <option>デザイン</option>
+      </select>
+    </div>
+  </div>
+</Demo>
+
+## gap の扱い
+
+subgrid では、**gap は親グリッドから引き継がれます**。子グリッドに `gap` を指定しても subgrid のトラック間には影響しません。
+
+```css
+.cards {
+  gap: 16px; /* この値が子グリッド内のトラック間にも使われる */
+}
+
+.card {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  gap: 4px; /* ← subgrid のトラック間には効かない（列/行の gap は親が決める） */
+}
+```
+
+<PointBox type="warn" title="gap を子側で上書きできない">
+subgrid のトラック間 gap は親グリッドに依存します。カード内の要素間だけ余白を変えたい場合は、`padding` や `margin` で調整します。
+</PointBox>
+
+## Grid Layout との使い分け
+
+- 並べるカードやアイテムの**内部要素を横断して揃えたい** → subgrid
+- 各カードが独立していて内部の縦揃えが不要 → 通常の Grid + Flexbox で十分
+- フォームのラベル列と入力列を**複数行にわたって揃えたい** → 列方向の subgrid
+
+<PointBox type="info" title="ブラウザ対応">
+Chrome 117+、Safari 16+、Firefox 71+ で対応済みです。2023年後半以降のブラウザでは安定して使えます。IE・旧 Edge は非対応のため、サポート要件を確認してください。
+</PointBox>
+
+<RelatedTopics topics={[
+  { title: "CSS Grid Layout", href: "/css/grid-layout", category: "css" }
+]} />

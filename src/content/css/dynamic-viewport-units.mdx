@@ -1,0 +1,257 @@
+---
+title: "動的ビューポート単位（dvh / svh / lvh）"
+description: "モバイルのアドレスバー表示・非表示による高さ変化に追従する新しいビューポート単位。100vhがモバイルで画面からはみ出す問題をCSSだけで解決できる。"
+category: "css"
+tags: ["viewport", "dvh", "モバイル"]
+publishedAt: "2022-12-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+import Figure from '../../components/Figure.astro';
+import Compare from '../../components/Compare.astro';
+
+## 動的ビューポート単位とは
+
+`100vh` はモバイルブラウザで期待どおりに動かないことがあります。アドレスバーの表示・非表示で実際のビューポート高さが変わるにもかかわらず、`vh` は固定値を使うからです。
+
+`dvh`・`svh`・`lvh` はこの問題を解決するために導入された新しい単位です。
+
+<Figure caption="図1 — 3種類の単位がそれぞれ何を基準にするか">
+  <style>{`
+    .dvh-fig-wrap {
+      display: flex; gap: 16px; justify-content: center;
+      flex-wrap: wrap; align-items: flex-end;
+    }
+    .dvh-fig-phone {
+      display: flex; flex-direction: column;
+      border: 2px solid #bdc1c6; border-radius: 12px;
+      overflow: hidden; width: 100px; background: #fff;
+    }
+    .dvh-fig-bar {
+      background: #e8eaed; padding: 5px 8px;
+      font-size: 0.55rem; color: #5f6368; font-weight: 600;
+      flex-shrink: 0;
+    }
+    .dvh-fig-screen {
+      flex: 1; position: relative; min-height: 120px;
+    }
+    .dvh-fig-fill {
+      position: absolute; left: 0; right: 0; bottom: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.6rem; font-weight: 700; color: #fff;
+    }
+    .dvh-fig-fill--svh { background: #1a73e8; top: 0; }
+    .dvh-fig-fill--lvh { background: #34a853; top: -24px; }
+    .dvh-fig-fill--dvh { background: #e37400; top: 0; }
+    .dvh-fig-label {
+      font-size: 0.72rem; font-weight: 700; text-align: center;
+      margin-top: 8px; padding-bottom: 4px;
+    }
+    .dvh-fig-caption {
+      font-size: 0.65rem; color: #5f6368; text-align: center;
+      margin-top: 2px; line-height: 1.4;
+    }
+    .dvh-fig-case { display: flex; flex-direction: column; align-items: center; }
+    .dvh-fig-overflow-line {
+      position: absolute; left: 0; right: 0; top: -24px;
+      height: 2px; background: #ea4335;
+    }
+    .dvh-fig-overflow-label {
+      position: absolute; right: 2px; top: -30px;
+      font-size: 0.5rem; color: #ea4335; font-weight: 700;
+    }
+    .dvh-fig-note {
+      font-size: 0.72rem; color: #5f6368; text-align: center;
+      margin-top: 14px; padding: 7px 12px;
+      background: #f8f9fa; border-radius: 6px;
+    }
+  `}</style>
+  <div class="dvh-fig-wrap">
+    <div class="dvh-fig-case">
+      <div class="dvh-fig-phone">
+        <div class="dvh-fig-bar">🌐 アドレスバー</div>
+        <div class="dvh-fig-screen">
+          <div class="dvh-fig-fill dvh-fig-fill--svh">100svh</div>
+        </div>
+      </div>
+      <div class="dvh-fig-label" style="color:#1a73e8">svh</div>
+      <div class="dvh-fig-caption">アドレスバーあり<br/>（最小ビューポート）</div>
+    </div>
+    <div class="dvh-fig-case">
+      <div class="dvh-fig-phone">
+        <div class="dvh-fig-bar" style="opacity:0; height:0; padding:0;">—</div>
+        <div class="dvh-fig-screen">
+          <div class="dvh-fig-fill dvh-fig-fill--lvh">100lvh</div>
+          <div class="dvh-fig-overflow-line"></div>
+          <div class="dvh-fig-overflow-label">↑ svh 基準だとここが上端</div>
+        </div>
+      </div>
+      <div class="dvh-fig-label" style="color:#34a853">lvh</div>
+      <div class="dvh-fig-caption">アドレスバーなし<br/>（最大ビューポート）</div>
+    </div>
+    <div class="dvh-fig-case">
+      <div class="dvh-fig-phone" id="dvh-fig-dynamic">
+        <div class="dvh-fig-bar" id="dvh-fig-bar-el">🌐 アドレスバー</div>
+        <div class="dvh-fig-screen">
+          <div class="dvh-fig-fill dvh-fig-fill--dvh">100dvh<br/>（動的）</div>
+        </div>
+      </div>
+      <div class="dvh-fig-label" style="color:#e37400">dvh</div>
+      <div class="dvh-fig-caption">常にビューポートに<br/>ぴったり追従</div>
+    </div>
+  </div>
+  <div class="dvh-fig-note">svh・lvh は固定値 / dvh はアドレスバーの出し入れに合わせてリアルタイムで変化する</div>
+</Figure>
+
+## 3つの単位の違い
+
+| 単位 | 基準 | 用途 |
+|------|------|------|
+| `svh` | アドレスバーが**表示**されているときの高さ（最小） | コンテンツが確実に収まるサイズが必要なとき |
+| `lvh` | アドレスバーが**隠れている**ときの高さ（最大） | フルスクリーン系デザイン |
+| `dvh` | 現在のビューポート高さ（動的に変化） | ヒーローセクション・モーダルなど |
+
+幅方向には `svw`・`lvw`・`dvw` があります。`dvi`・`dvb` など論理プロパティ対応の単位も存在します。
+
+## 基本の使い方
+
+```css
+/* ヒーローセクション — アドレスバーの出し入れに追従 */
+.hero {
+  min-height: 100dvh;
+}
+
+/* モーダル — バーが見えているときでも確実に収まる */
+.modal {
+  max-height: 100svh;
+}
+```
+
+## ライブデモ
+
+<Demo label="dvh / svh / lvh の違いをシミュレート">
+  <style>{`
+    .dvh-sim-wrap {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+    }
+    @media (max-width: 480px) { .dvh-sim-wrap { grid-template-columns: 1fr; } }
+
+    .dvh-sim-phone {
+      border: 2px solid #bdc1c6; border-radius: 14px;
+      overflow: hidden; background: #f8f9fa;
+    }
+    .dvh-sim-topbar {
+      background: #e8eaed; padding: 6px 10px; font-size: 0.7rem;
+      color: #5f6368; font-weight: 600; display: flex;
+      align-items: center; justify-content: space-between;
+      transition: height 0.4s ease, padding 0.4s ease, opacity 0.3s;
+    }
+    .dvh-sim-topbar.hidden { height: 0; padding: 0; opacity: 0; overflow: hidden; }
+    .dvh-sim-screen {
+      height: 160px; position: relative; background: #fff;
+    }
+    .dvh-sim-box {
+      position: absolute; left: 0; right: 0; bottom: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.75rem; font-weight: 700; color: #fff;
+      transition: top 0.4s ease;
+    }
+    /* vh: 固定（アドレスバーを無視した高さ） */
+    .dvh-sim-box--vh  { background: #ea4335; top: -28px; }
+    /* dvh: 動的 */
+    .dvh-sim-box--dvh { background: #34a853; top: 0; }
+
+    .dvh-sim-label {
+      font-size: 0.7rem; font-weight: 700; padding: 6px 10px;
+      background: #f8f9fa; color: #5f6368; text-align: center;
+    }
+    .dvh-toggle-row {
+      display: flex; gap: 10px; margin-bottom: 14px; align-items: center;
+      font-size: 0.8rem;
+    }
+    .dvh-toggle-btn {
+      padding: 6px 16px; border-radius: 6px; border: 1px solid #dadce0;
+      background: #fff; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+    }
+    .dvh-overflow-note {
+      position: absolute; top: 0; left: 0; right: 0;
+      font-size: 0.55rem; background: rgba(234,67,53,0.1);
+      color: #ea4335; padding: 2px 6px; text-align: center;
+    }
+  `}</style>
+  <div class="dvh-toggle-row">
+    <button class="dvh-toggle-btn" id="dvh-bar-toggle">アドレスバーを隠す</button>
+    <span id="dvh-bar-state" style="color:#5f6368">アドレスバー: 表示中</span>
+  </div>
+  <div class="dvh-sim-wrap">
+    <div class="dvh-sim-phone">
+      <div class="dvh-sim-topbar" id="dvh-bar-a">🌐 address bar</div>
+      <div class="dvh-sim-screen">
+        <div class="dvh-overflow-note" id="dvh-overflow-note">← vh はこのエリアまで伸びる（はみ出す）</div>
+        <div class="dvh-sim-box dvh-sim-box--vh" id="dvh-box-vh">height: 100vh</div>
+      </div>
+      <div class="dvh-sim-label">❌ 100vh — アドレスバーを無視</div>
+    </div>
+    <div class="dvh-sim-phone">
+      <div class="dvh-sim-topbar" id="dvh-bar-b">🌐 address bar</div>
+      <div class="dvh-sim-screen">
+        <div class="dvh-sim-box dvh-sim-box--dvh" id="dvh-box-dvh">height: 100dvh</div>
+      </div>
+      <div class="dvh-sim-label">✅ 100dvh — 常にぴったり収まる</div>
+    </div>
+  </div>
+  <script>{`
+    const btn   = document.getElementById('dvh-bar-toggle');
+    const state = document.getElementById('dvh-bar-state');
+    const barA  = document.getElementById('dvh-bar-a');
+    const barB  = document.getElementById('dvh-bar-b');
+    const boxVh = document.getElementById('dvh-box-vh');
+    const note  = document.getElementById('dvh-overflow-note');
+    let barVisible = true;
+
+    btn.addEventListener('click', () => {
+      barVisible = !barVisible;
+      barA.classList.toggle('hidden', !barVisible);
+      barB.classList.toggle('hidden', !barVisible);
+      // vh box: stays the same size (overflows when bar hidden)
+      boxVh.style.top = barVisible ? '-28px' : '-56px';
+      note.style.display = barVisible ? '' : 'none';
+      btn.textContent = barVisible ? 'アドレスバーを隠す' : 'アドレスバーを表示';
+      state.textContent = 'アドレスバー: ' + (barVisible ? '表示中' : '非表示');
+    });
+  `}</script>
+</Demo>
+
+<PointBox type="tip" title="どの単位を使えばいいか">
+迷ったら `dvh` を使うのが無難です。ヒーローセクション・全画面モーダル・スプラッシュ画面など「画面いっぱい」に使いたい場面で `100vh` の代わりに `100dvh` と書き換えるだけで解決します。
+</PointBox>
+
+<Compare left="100vh（モバイルで問題が起きやすい）" right="100dvh（モバイルでも正確）" leftBad={true} caption="ヒーローセクションの高さ指定">
+  <div slot="left">
+
+```css
+.hero {
+  height: 100vh;
+  /* ❌ アドレスバーの分だけ
+     コンテンツが隠れる */
+}
+```
+
+  </div>
+  <div slot="right">
+
+```css
+.hero {
+  height: 100dvh;
+  /* ✅ アドレスバーの出し入れに
+     合わせてリアルタイムで調整 */
+}
+```
+
+  </div>
+</Compare>
+
+<PointBox type="info" title="ブラウザ対応">
+Chrome 108+、Safari 15.4+（svh/lvh）/ 16+（dvh）、Firefox 101+ で対応済みです。
+</PointBox>

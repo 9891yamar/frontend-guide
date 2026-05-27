@@ -1,0 +1,206 @@
+---
+title: "<datalist> — ネイティブオートコンプリート"
+description: "input要素にブラウザネイティブのサジェスト候補を提供するHTML要素。JavaScriptなしで実装でき、カスタムオプションと自由入力を両立できる。"
+category: "html"
+tags: ["datalist", "フォーム", "オートコンプリート", "UX"]
+publishedAt: "2019-03-01"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+
+## `<datalist>` とは
+
+`<datalist>` は `<input>` に候補リストを紐付けるHTML要素です。ユーザーが入力を始めると候補がドロップダウンで表示され、選択も自由入力もどちらも可能です。
+
+`<select>` は選択肢の中から必ず 1 つ選ぶ必要がありますが、`<datalist>` はサジェスト候補を提示しながら自由入力も許可します。
+
+## 基本の書き方
+
+```html
+<input type="text" list="browsers" placeholder="ブラウザを選択または入力" />
+
+<datalist id="browsers">
+  <option value="Chrome">
+  <option value="Safari">
+  <option value="Firefox">
+  <option value="Edge">
+</datalist>
+```
+
+`<input>` の `list` 属性と `<datalist>` の `id` を一致させるだけで紐付けられます。
+
+## ライブデモ
+
+<Demo label="&lt;datalist&gt; の各種パターン">
+  <style>{`
+    .dl-wrapper { font-family: system-ui, sans-serif; }
+    .dl-section {
+      margin-bottom: 20px;
+    }
+    .dl-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #202124;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dl-badge {
+      font-family: monospace;
+      font-size: 0.7rem;
+      background: #e8f0fe;
+      color: #1a73e8;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: normal;
+    }
+    .dl-input {
+      padding: 10px 14px;
+      border: 2px solid #dadce0;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      width: 100%;
+      box-sizing: border-box;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .dl-input:focus { border-color: #1a73e8; }
+    .dl-hint { font-size: 0.75rem; color: #5f6368; margin-top: 4px; }
+    .dl-result {
+      margin-top: 6px;
+      font-size: 0.8rem;
+      color: #1a73e8;
+      font-family: monospace;
+      min-height: 1.2em;
+    }
+  `}</style>
+  <div class="dl-wrapper">
+    <div class="dl-section">
+      <div class="dl-label">
+        テキスト入力 + サジェスト
+        <span class="dl-badge">type="text"</span>
+      </div>
+      <input class="dl-input" type="text" list="dl-countries" placeholder="国名を入力..." id="dl-country-input" />
+      <datalist id="dl-countries">
+        <option value="日本" />
+        <option value="アメリカ" />
+        <option value="イギリス" />
+        <option value="フランス" />
+        <option value="ドイツ" />
+        <option value="カナダ" />
+        <option value="オーストラリア" />
+        <option value="韓国" />
+        <option value="中国" />
+        <option value="インド" />
+      </datalist>
+      <div class="dl-hint">一覧にない国名も自由に入力できます</div>
+      <div class="dl-result" id="dl-country-result"></div>
+    </div>
+
+    <div class="dl-section">
+      <div class="dl-label">
+        カラーピッカー + プリセット
+        <span class="dl-badge">type="color"</span>
+      </div>
+      <input class="dl-input" type="color" list="dl-colors" id="dl-color-input" value="#1a73e8" style="height:44px;padding:4px;" />
+      <datalist id="dl-colors">
+        <option value="#1a73e8" />
+        <option value="#34a853" />
+        <option value="#ea4335" />
+        <option value="#fbbc04" />
+        <option value="#a142f4" />
+        <option value="#202124" />
+      </datalist>
+      <div class="dl-hint">カラーピッカーにプリセット色を追加</div>
+      <div class="dl-result" id="dl-color-result">#1a73e8</div>
+    </div>
+
+    <div class="dl-section">
+      <div class="dl-label">
+        レンジ + 目盛り
+        <span class="dl-badge">type="range"</span>
+      </div>
+      <input class="dl-input" type="range" list="dl-marks" min="0" max="100" id="dl-range-input" style="padding:0;" />
+      <datalist id="dl-marks">
+        <option value="0" label="0%" />
+        <option value="25" label="25%" />
+        <option value="50" label="50%" />
+        <option value="75" label="75%" />
+        <option value="100" label="100%" />
+      </datalist>
+      <div class="dl-hint">目盛りにスナップするレンジスライダー</div>
+      <div class="dl-result" id="dl-range-result">50</div>
+    </div>
+  </div>
+  <script>{`
+    document.getElementById('dl-country-input').addEventListener('input', function() {
+      const r = document.getElementById('dl-country-result');
+      r.textContent = this.value ? '入力値: ' + this.value : '';
+    });
+    document.getElementById('dl-color-input').addEventListener('input', function() {
+      document.getElementById('dl-color-result').textContent = this.value;
+    });
+    document.getElementById('dl-range-input').addEventListener('input', function() {
+      document.getElementById('dl-range-result').textContent = this.value;
+    });
+  `}</script>
+</Demo>
+
+## label 属性で表示名と値を分ける
+
+```html
+<input type="text" list="langs" />
+
+<datalist id="langs">
+  <option value="ja" label="日本語">
+  <option value="en" label="English">
+  <option value="fr" label="Français">
+  <option value="de" label="Deutsch">
+</datalist>
+```
+
+`value` には送信値（`ja`）、`label` には表示名（`日本語`）を設定できます。ブラウザの実装によって表示方法が異なりますが、選択時は `value` が入力フィールドに入ります。
+
+## `<select>` との使い分け
+
+| | `<datalist>` | `<select>` |
+|--|-------------|-----------|
+| 自由入力 | できる | できない |
+| 候補の必須選択 | 強制できない | 強制できる |
+| グループ化 | できない | `<optgroup>` で可能 |
+| カスタムスタイル | 入力欄のみ | 限定的 |
+| JS なし | 動く | 動く |
+
+リストから**必ず選ばせる**場合は `<select>`、**候補を提示しつつ自由入力も許可**する場合は `<datalist>` が適切です。
+
+## JavaScript でオプションを動的に更新
+
+```javascript
+const datalist = document.getElementById('suggestions');
+
+async function fetchSuggestions(query) {
+  const res = await fetch(`/api/suggest?q=${query}`);
+  const items = await res.json();
+
+  datalist.innerHTML = '';
+  items.forEach(item => {
+    const option = document.createElement('option');
+    option.value = item.name;
+    datalist.appendChild(option);
+  });
+}
+
+document.getElementById('search').addEventListener('input', function() {
+  if (this.value.length >= 2) fetchSuggestions(this.value);
+});
+```
+
+<PointBox type="warn" title="スタイルのカスタマイズは限定的">
+`<datalist>` のドロップダウン部分は OS・ブラウザ固有の UI として描画されるため、CSS でのスタイル変更はできません。高度なデザインカスタマイズが必要な場合は Combobox パターン（`role="combobox"` + カスタム `listbox`）を使います。
+</PointBox>
+
+<PointBox type="info" title="ブラウザ対応">
+Chrome 20+、Safari 12.1+、Firefox 4+ と幅広く対応しています。ただし `type="color"` との組み合わせによるプリセット表示は Chrome のみ対応です。
+</PointBox>
