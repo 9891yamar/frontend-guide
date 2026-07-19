@@ -1,4 +1,5 @@
 ---
+import { execSync } from 'node:child_process';
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 
@@ -7,14 +8,38 @@ const htmlTopics = await getCollection('html');
 const jsTopics = await getCollection('js');
 const techniqueTopics = await getCollection('technique');
 
+// トピックがサイトに追加された日付を Git 履歴（最初のコミット日）から取得する。
+// publishedAt は「技術が安定した時期」を表す運用のため、追加日の判定には使えない。
+function getAddedAt(filePath: string): string | null {
+  try {
+    const out = execSync(`git log --follow --format=%aI -- "${filePath}"`, {
+      encoding: 'utf-8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+    if (!out) return null;
+    const lines = out.split('\n');
+    return lines[lines.length - 1].slice(0, 10);
+  } catch {
+    return null;
+  }
+}
+
 const allTopics = [
   ...cssTopics.map(t => ({ ...t, categoryKey: 'css' as const })),
   ...htmlTopics.map(t => ({ ...t, categoryKey: 'html' as const })),
   ...jsTopics.map(t => ({ ...t, categoryKey: 'js' as const })),
   ...techniqueTopics.map(t => ({ ...t, categoryKey: 'technique' as const })),
-].sort((a, b) => b.data.publishedAt.localeCompare(a.data.publishedAt));
+]
+  .map(t => ({ ...t, addedAt: getAddedAt(`src/content/${t.categoryKey}/${t.id}.mdx`) }))
+  .sort((a, b) => b.data.publishedAt.localeCompare(a.data.publishedAt));
 
 const categoryLabel: Record<string, string> = { css: 'CSS', html: 'HTML', js: 'JS / Web API', technique: 'テクニック' };
+
+const NEW_WINDOW_DAYS = 45;
+const newThreshold = Date.now() - NEW_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+const newTopics = allTopics
+  .filter(t => t.addedAt && new Date(t.addedAt).getTime() >= newThreshold)
+  .sort((a, b) => (b.addedAt ?? '').localeCompare(a.addedAt ?? ''));
 
 // タグと、そのタグが属するカテゴリの対応表を作成
 const tagMap = new Map<string, Set<string>>();
@@ -35,6 +60,43 @@ const allTags = [...tagMap.entries()]
       モダンなCSS・HTML・Web APIをサンプルとともにわかりやすく解説します。
     </p>
   </div>
+
+  {newTopics.length > 0 && (
+    <section class="new-section" aria-label="最近追加したトピック">
+      <div class="new-section__header">
+        <h2 class="new-section__title">🆕 最近追加したトピック</h2>
+        <span class="new-section__hint">過去{NEW_WINDOW_DAYS}日以内に追加</span>
+      </div>
+      <div class="new-section__grid">
+        {newTopics.map(topic => (
+          <a href={`/${topic.categoryKey}/${topic.id}`} class="topic-card" data-category={topic.categoryKey}>
+            <div class="topic-card__bar"></div>
+            <div class="topic-card__body">
+              <div class="topic-card__header">
+                <h3 class="topic-card__title">{topic.data.title}</h3>
+                <div class="topic-card__badges">
+                  <span class="topic-card__new-badge">NEW</span>
+                  <span class="topic-card__category-badge">{categoryLabel[topic.categoryKey]}</span>
+                </div>
+              </div>
+              <p class="topic-card__desc">{topic.data.description}</p>
+              <div class="topic-card__tags">
+                {topic.data.tags.map(tag => (
+                  <span class="topic-card__tag">{tag}</span>
+                ))}
+              </div>
+            </div>
+            <div class="topic-card__footer">
+              <time class="topic-card__date" datetime={topic.addedAt ?? undefined}>
+                <span class="topic-card__date-label">追加</span>{topic.addedAt}
+              </time>
+              <span class="topic-card__arrow" aria-hidden="true">→</span>
+            </div>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
 
   <div class="search-area">
     <div class="search-field">
