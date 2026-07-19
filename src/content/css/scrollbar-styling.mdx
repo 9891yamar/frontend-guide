@@ -1,0 +1,165 @@
+---
+title: "scrollbar-color / scrollbar-width — スクロールバーのスタイリング"
+description: "スクロールバーの色と太さを標準CSSだけで変更できるプロパティ。これまで Chrome 系ブラウザ限定の非標準疑似要素が必要だったスタイリングが、全ブラウザ共通の2行で書けるようになった。"
+category: "css"
+tags: ["scrollbar-color", "scrollbar-width", "スクロールバー"]
+publishedAt: "2025-12-01"
+reference: "https://developer.mozilla.org/en-US/docs/Web/CSS/scrollbar-color"
+referenceLabel: "scrollbar-color - MDN"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+import Compare from '../../components/Compare.astro';
+import RelatedTopics from '../../components/RelatedTopics.astro';
+
+## scrollbar-color / scrollbar-width とは
+
+`scrollbar-color` と `scrollbar-width` は、スクロールバーの色と太さを CSS だけで指定できるプロパティです。これまでスクロールバーを見た目に合わせて変更するには `::-webkit-scrollbar` という Chrome・Safari 系エンジン限定の非標準疑似要素が必要でした。
+
+Firefox は独自に `scrollbar-color` / `scrollbar-width` を先行実装していましたが、Chrome と Safari も標準プロパティとして対応したことで、ベンダー固有のハックなしにスクロールバーをスタイリングできるようになりました。
+
+## 基本の書き方
+
+```css
+.scroller {
+  overflow-y: scroll;
+  scrollbar-color: #6750a4 #e7e0ec; /* サムの色 トラックの色 */
+  scrollbar-width: thin;
+}
+```
+
+`scrollbar-color` は「サム（つまみ）の色」「トラック（背景）の色」の順に 2 つの `<color>` を指定します。
+
+| プロパティ | 値 | 説明 |
+|-----------|-----|------|
+| `scrollbar-color` | `auto` | OS 標準の配色（初期値） |
+| `scrollbar-color` | `<色> <色>` | 1つ目=サム、2つ目=トラック |
+| `scrollbar-width` | `auto` | 標準の太さ（初期値） |
+| `scrollbar-width` | `thin` | 細いスクロールバー |
+| `scrollbar-width` | `none` | スクロールバーを非表示（スクロール自体は可能） |
+
+## ライブデモ
+
+<Demo label="scrollbar-color / scrollbar-width を切り替える">
+  <style>{`
+    .scb-wrap { font-family: system-ui, sans-serif; }
+    .scb-controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .scb-btn {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid #dadce0;
+      background: #fff;
+      font-size: 0.8125rem;
+      cursor: pointer;
+    }
+    .scb-btn.active {
+      background: #6750a4;
+      color: #fff;
+      border-color: #6750a4;
+    }
+    .scb-box {
+      height: 160px;
+      overflow-y: scroll;
+      border: 1px solid #dadce0;
+      border-radius: 8px;
+      padding: 12px 16px;
+      scrollbar-color: #6750a4 #e7e0ec;
+      scrollbar-width: auto;
+    }
+    .scb-box p { font-size: 0.875rem; line-height: 1.7; color: #3c4043; }
+  `}</style>
+  <div class="scb-wrap">
+    <div class="scb-controls">
+      <button class="scb-btn" data-width="auto">width: auto</button>
+      <button class="scb-btn" data-width="thin">width: thin</button>
+      <button class="scb-btn" data-width="none">width: none</button>
+      <button class="scb-btn" data-color="#6750a4 #e7e0ec">purple</button>
+      <button class="scb-btn" data-color="#1a73e8 #e8f0fe">blue</button>
+      <button class="scb-btn" data-color="auto">auto（OS標準）</button>
+    </div>
+    <div class="scb-box" id="scb-box">
+      <p>このボックス内をスクロールすると、スクロールバーのスタイルを確認できます。上のボタンで色と太さを切り替えられます。</p>
+      <p>scrollbar-color は「サムの色」「トラックの色」の順に2つの色を指定します。</p>
+      <p>scrollbar-width: none にするとスクロールバーは見えなくなりますが、マウスホイールやキーボードでのスクロールは引き続き可能です。</p>
+      <p>OS がオーバーレイ表示のスクロールバー（自動で隠れるタイプ）を使っている場合、見た目の変化が分かりにくいことがあります。</p>
+      <p>その場合はスクロールバー付近にカーソルを合わせてから確認してください。</p>
+    </div>
+  </div>
+  <script>{`
+    const box = document.getElementById('scb-box');
+    document.querySelectorAll('[data-width]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-width]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        box.style.scrollbarWidth = btn.dataset.width;
+      });
+    });
+    document.querySelectorAll('[data-color]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-color]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        box.style.scrollbarColor = btn.dataset.color;
+      });
+    });
+  `}</script>
+</Demo>
+
+## 従来の方法との比較
+
+<Compare left="::-webkit-scrollbar（非標準・Chrome系限定）" right="scrollbar-color / scrollbar-width（標準）" leftBad={true} caption="スクロールバーのスタイリング手段の比較">
+  <div slot="left">
+
+```css
+/* Chrome / Safari のみ。Firefox では無視される */
+.scroller::-webkit-scrollbar {
+  width: 10px;
+}
+.scroller::-webkit-scrollbar-thumb {
+  background: #6750a4;
+  border-radius: 8px;
+}
+.scroller::-webkit-scrollbar-track {
+  background: #e7e0ec;
+}
+```
+
+  </div>
+  <div slot="right">
+
+```css
+/* Chrome / Safari / Firefox すべてで動作 */
+.scroller {
+  scrollbar-color: #6750a4 #e7e0ec;
+  scrollbar-width: thin;
+}
+```
+
+  </div>
+</Compare>
+
+`::-webkit-scrollbar` は角丸のサムやホバー時の色変更など細かい制御ができますが、標準プロパティではありません。色と太さだけで十分な場合は `scrollbar-color` / `scrollbar-width` に置き換えられます。
+
+<PointBox type="tip" title="ダークモードとの組み合わせ">
+`light-dark()` や `prefers-color-scheme` と組み合わせると、テーマに合わせたスクロールバー配色を簡単に作れます。
+
+```css
+:root {
+  color-scheme: light dark;
+  scrollbar-color: light-dark(#6750a4, #d0bcff) light-dark(#e7e0ec, #4a4458);
+}
+```
+</PointBox>
+
+<PointBox type="warn" title="macOSのオーバーレイスクロールバーに注意">
+macOS はデフォルトでスクロール中だけ表示される「オーバーレイスクロールバー」を使います。この設定では `scrollbar-color` を指定してもスクロール操作をするまで見た目の変化が確認できません。デモや検証をするときは実際にスクロールしてから確認してください。
+</PointBox>
+
+<PointBox type="info" title="ブラウザ対応">
+Chrome 121+、Safari 26.2+、Firefox 64+ で対応済みです（Baseline Newly Available: 2025年12月）。
+</PointBox>
