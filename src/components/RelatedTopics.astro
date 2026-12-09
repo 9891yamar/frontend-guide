@@ -2,20 +2,25 @@
 interface RelatedTopic {
   title: string;
   href: string;
-  category: 'css' | 'html' | 'js';
+  category: 'css' | 'html' | 'js' | 'technique';
 }
 interface Props {
   topics: RelatedTopic[];
 }
 const { topics } = Astro.props;
 
-const categoryLabel: Record<string, string> = { css: 'CSS', html: 'HTML', js: 'JS / Web API' };
+const categoryLabel: Record<string, string> = {
+  css: 'CSS',
+  html: 'HTML',
+  js: 'JS / Web API',
+  technique: 'テクニック',
+};
 ---
-<aside class="related-topics">
+<aside class="related-topics" aria-label="関連トピック">
   <h2 class="related-topics__title">関連トピック</h2>
   <ul class="related-topics__list">
     {topics.map(topic => (
-      <li>
+      <li class="related-topics__item">
         <a href={topic.href} class="related-topics__link" data-category={topic.category}>
           <span class="related-topics__badge">{categoryLabel[topic.category]}</span>
           <span class="related-topics__name">{topic.title}</span>
@@ -35,69 +40,89 @@ const categoryLabel: Record<string, string> = { css: 'CSS', html: 'HTML', js: 'J
 
   .related-topics__title {
     font: var(--md-sys-typescale-title-medium);
-    color: var(--md-sys-color-on-surface-variant);
-    margin-bottom: 12px;
+    font-weight: 700;
+    color: var(--md-sys-color-on-background);
+    margin: 0 0 16px;
+    padding: 0;
+    border-bottom: none;
   }
 
   .related-topics__list {
     list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+  }
+
+  .related-topics__item {
+    margin: 0;
   }
 
   .related-topics__link {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 12px 16px;
+    padding: 14px 16px;
     border: 1px solid var(--md-sys-color-outline-variant);
     border-radius: var(--md-sys-shape-medium);
     background: var(--md-sys-color-surface);
     color: var(--md-sys-color-on-surface);
     text-decoration: none;
     transition: box-shadow var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
-                background var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+                border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+                transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
   }
 
   .related-topics__link:hover {
-    background: var(--md-sys-color-surface-container);
-    box-shadow: var(--md-sys-elevation-1);
+    border-color: var(--md-sys-color-primary);
+    box-shadow: var(--md-sys-elevation-2);
+    transform: translateY(-1px);
     text-decoration: none;
   }
 
   .related-topics__badge {
     font: var(--md-sys-typescale-label-small);
-    padding: 2px 8px;
+    font-weight: 700;
+    padding: 3px 8px;
     border-radius: var(--md-sys-shape-full);
     flex-shrink: 0;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.04em;
   }
 
   [data-category="css"] .related-topics__badge {
     background: var(--color-css-container);
-    color: var(--color-css);
+    color: var(--color-css-on-container);
   }
 
   [data-category="html"] .related-topics__badge {
     background: var(--color-html-container);
-    color: var(--color-html);
+    color: var(--color-html-on-container);
   }
 
   [data-category="js"] .related-topics__badge {
     background: var(--color-js-container);
-    color: color-mix(in srgb, var(--color-js) 70%, #000);
+    color: var(--color-js-on-container);
+  }
+
+  [data-category="technique"] .related-topics__badge {
+    background: var(--color-technique-container);
+    color: var(--color-technique-on-container);
   }
 
   .related-topics__name {
-    font: var(--md-sys-typescale-body-large);
+    font: var(--md-sys-typescale-body-medium);
+    font-weight: 500;
     flex: 1;
+    min-width: 0;
   }
 
   .related-topics__arrow {
     color: var(--md-sys-color-primary);
     transition: transform var(--md-sys-motion-duration-short);
+    flex-shrink: 0;
   }
 
   .related-topics__link:hover .related-topics__arrow {

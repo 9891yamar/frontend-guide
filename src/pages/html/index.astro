@@ -5,19 +5,40 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 const topics = await getCollection('html');
 topics.sort((a, b) => b.data.publishedAt.localeCompare(a.data.publishedAt));
 ---
-<BaseLayout title="HTML">
-  <div class="main-content">
-    <div class="topics-section__header">
-      <h1 class="topics-section__title">HTML</h1>
-      <span class="topics-count">{topics.length} 件</span>
-    </div>
-    <div class="topics-grid">
+<BaseLayout title="HTML" description="モダンなHTML要素・属性をライブデモ付きで解説します。">
+  <div class="main-content" data-category="html">
+    <nav class="topic-page__breadcrumb" aria-label="パンくず">
+      <a href="/">ホーム</a>
+      <span aria-hidden="true">›</span>
+      <span aria-current="page">HTML</span>
+    </nav>
+
+    <header class="category-header">
+      <div class="category-header__main">
+        <span class="category-header__badge">HTML</span>
+        <h1 class="category-header__title">HTML トピック</h1>
+        <p class="category-header__desc">
+          <code>&lt;dialog&gt;</code>、Popover API、<code>inert</code>、<code>&lt;details&gt;</code> など、JavaScript を減らしてアクセシブルに組める標準 HTML 要素・属性を解説します。
+        </p>
+      </div>
+      <div class="topics-header-right">
+        <span class="topics-count">{topics.length} 件</span>
+        <button class="sort-btn" id="category-sort-btn" type="button" aria-label="並び替え">
+          <span class="sort-btn__icon" aria-hidden="true">↓</span>
+          <span class="sort-btn__label" id="category-sort-label">新しい順</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="topics-grid" id="category-topics-grid">
       {topics.map(topic => (
-        <a href={`/html/${topic.id}`} class="topic-card" data-category="html">
+        <article class="topic-card" data-category="html" data-date={topic.data.publishedAt}>
           <div class="topic-card__bar"></div>
           <div class="topic-card__body">
             <div class="topic-card__header">
-              <h2 class="topic-card__title">{topic.data.title}</h2>
+              <h2 class="topic-card__title">
+                <a href={`/html/${topic.id}`} class="topic-card__link">{topic.data.title}</a>
+              </h2>
               <span class="topic-card__category-badge">HTML</span>
             </div>
             <p class="topic-card__desc">{topic.data.description}</p>
@@ -26,11 +47,34 @@ topics.sort((a, b) => b.data.publishedAt.localeCompare(a.data.publishedAt));
             </div>
           </div>
           <div class="topic-card__footer">
-            <time class="topic-card__date">{topic.data.publishedAt}</time>
-            <span class="topic-card__arrow">→</span>
+            <time class="topic-card__date" datetime={topic.data.publishedAt}>
+              <span class="topic-card__date-label">対応</span>{topic.data.publishedAt.slice(0, 7)}
+            </time>
+            <span class="topic-card__arrow" aria-hidden="true">→</span>
           </div>
-        </a>
+        </article>
       ))}
     </div>
   </div>
 </BaseLayout>
+
+<script>
+  const sortBtn = document.getElementById('category-sort-btn') as HTMLButtonElement | null;
+  const sortLabel = document.getElementById('category-sort-label');
+  const grid = document.getElementById('category-topics-grid');
+  if (sortBtn && sortLabel && grid) {
+    let order: 'desc' | 'asc' = 'desc';
+    sortBtn.addEventListener('click', () => {
+      order = order === 'desc' ? 'asc' : 'desc';
+      sortLabel.textContent = order === 'desc' ? '新しい順' : '古い順';
+      sortBtn.querySelector<HTMLElement>('.sort-btn__icon')!.textContent = order === 'desc' ? '↓' : '↑';
+      const cards = [...grid.querySelectorAll<HTMLElement>('.topic-card')];
+      cards.sort((a, b) => {
+        const da = a.dataset.date ?? '';
+        const db = b.dataset.date ?? '';
+        return order === 'desc' ? db.localeCompare(da) : da.localeCompare(db);
+      });
+      cards.forEach(c => grid.appendChild(c));
+    });
+  }
+</script>

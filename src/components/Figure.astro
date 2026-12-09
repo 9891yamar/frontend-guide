@@ -14,14 +14,23 @@ const { caption } = Astro.props;
 <style>
   .fig {
     margin: 32px 0;
+    min-width: 0;
+    max-width: 100%;
   }
 
   .fig__content {
-    background: var(--md-sys-color-surface-container);
+    background: var(--md-sys-color-surface);
     border: 1px solid var(--md-sys-color-outline-variant);
     border-radius: var(--md-sys-shape-large);
-    padding: 32px 24px;
+    padding: 28px 24px;
     overflow-x: auto;
+    box-shadow: var(--md-sys-elevation-1);
+  }
+
+  @media (max-width: 640px) {
+    .fig__content {
+      padding: 20px 16px;
+    }
   }
 
   .fig__caption {

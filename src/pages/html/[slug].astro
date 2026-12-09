@@ -11,7 +11,7 @@ export async function getStaticPaths() {
 }
 
 const { topic } = Astro.props;
-const { Content } = await render(topic);
+const { Content, headings } = await render(topic);
 ---
 <TopicLayout
   title={topic.data.title}
@@ -21,6 +21,7 @@ const { Content } = await render(topic);
   publishedAt={topic.data.publishedAt}
   reference={topic.data.reference}
   referenceLabel={topic.data.referenceLabel}
+  headings={headings}
 >
   <Content />
 </TopicLayout>

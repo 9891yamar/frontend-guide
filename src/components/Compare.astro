@@ -30,33 +30,37 @@ const { left, right, caption, leftBad = false } = Astro.props;
 <style>
   .compare {
     margin: 32px 0;
+    min-width: 0;
+    max-width: 100%;
   }
 
   .compare__grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
   }
 
-  @media (max-width: 640px) {
+  @media (max-width: 680px) {
     .compare__grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 
   .compare__side {
     display: flex;
     flex-direction: column;
-    gap: 0;
+    min-width: 0;
     border-radius: var(--md-sys-shape-large);
     overflow: hidden;
     border: 1px solid var(--md-sys-color-outline-variant);
+    background: var(--md-sys-color-surface);
   }
 
   .compare__label {
-    padding: 8px 16px;
+    padding: 10px 16px;
     font: var(--md-sys-typescale-label-large);
-    font-weight: 600;
+    font-weight: 700;
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
   }
 
   .compare__label--neutral {
@@ -66,21 +70,27 @@ const { left, right, caption, leftBad = false } = Astro.props;
 
   .compare__label--bad {
     background: #fce8e6;
-    color: #b3261e;
+    color: #a50e0e;
   }
 
   .compare__label--good {
     background: #e6f4ea;
-    color: #137333;
+    color: #0d652d;
   }
 
   .compare__body {
     padding: 16px;
     background: var(--md-sys-color-surface);
     flex: 1;
+    min-width: 0;
+    overflow-x: auto;
   }
 
-  .compare__body pre {
+  .compare__body :global(.code-block-wrap) {
+    margin: 0;
+  }
+
+  .compare__body :global(pre) {
     margin: 0;
     font-size: 0.8125rem;
   }

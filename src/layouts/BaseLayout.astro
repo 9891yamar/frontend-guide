@@ -71,9 +71,10 @@ const jsonLd = publishedAt
   <meta name="twitter:title" content={pageTitle} />
   <meta name="twitter:description" content={description} />
 
-  <!-- Preconnect for Google Fonts -->
+  <!-- Preconnect & Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap" />
 
   <link rel="stylesheet" href="/styles/global.css" />
 
@@ -101,10 +102,19 @@ const jsonLd = publishedAt
         <span class="hamburger__line"></span>
       </button>
       <nav class="top-app-bar__nav" id="main-nav" aria-label="メインナビゲーション">
+        <div class="nav-drawer__header">
+          <span class="nav-drawer__title">メニュー</span>
+          <button
+            class="nav-drawer__close"
+            id="nav-close-btn"
+            type="button"
+            aria-label="メニューを閉じる"
+          >✕</button>
+        </div>
         <a href="/" class="nav-link" aria-current={currentPath === '/' ? 'page' : undefined}>すべて</a>
         <a href="/css" class="nav-link" aria-current={currentPath.startsWith('/css') ? 'page' : undefined}>CSS</a>
         <a href="/html" class="nav-link" aria-current={currentPath.startsWith('/html') ? 'page' : undefined}>HTML</a>
-        <a href="/js" class="nav-link" aria-current={currentPath.startsWith('/js') ? 'page' : undefined}>JS / API</a>
+        <a href="/js" class="nav-link" aria-current={currentPath.startsWith('/js') ? 'page' : undefined}>JS / Web API</a>
         <a href="/technique" class="nav-link nav-link--technique" aria-current={currentPath.startsWith('/technique') ? 'page' : undefined}>テクニック</a>
       </nav>
     </div>
@@ -116,13 +126,30 @@ const jsonLd = publishedAt
   </main>
 
   <footer class="site-footer">
-    <p>フロントエンドの新しい技術を、サンプルとともにわかりやすく。</p>
+    <div class="site-footer__inner">
+      <div class="site-footer__brand">
+        <a href="/" class="site-footer__logo">
+          <span class="top-app-bar__logo-icon" aria-hidden="true">◈</span>
+          Frontend Lab
+        </a>
+        <p class="site-footer__desc">フロントエンドの新しい技術を、サンプルとともにわかりやすく。</p>
+      </div>
+      <nav class="site-footer__nav" aria-label="フッターナビゲーション">
+        <a href="/">すべて</a>
+        <a href="/css">CSS</a>
+        <a href="/html">HTML</a>
+        <a href="/js">JS / Web API</a>
+        <a href="/technique">テクニック</a>
+      </nav>
+      <a href="#main-content" class="site-footer__top">↑ ページ先頭へ</a>
+    </div>
   </footer>
 </body>
 </html>
 
 <script>
   const hamburgerBtn = document.getElementById('hamburger-btn') as HTMLButtonElement;
+  const navCloseBtn = document.getElementById('nav-close-btn') as HTMLButtonElement | null;
   const nav = document.getElementById('main-nav') as HTMLElement;
   const overlay = document.getElementById('nav-overlay') as HTMLElement;
 
@@ -132,36 +159,37 @@ const jsonLd = publishedAt
     nav.classList.add('is-open');
     overlay.classList.add('is-visible');
     document.body.style.overflow = 'hidden';
-    (nav.querySelector('a') as HTMLElement | null)?.focus();
+    (navCloseBtn ?? (nav.querySelector('a') as HTMLElement | null))?.focus();
   }
 
-  function closeMenu() {
+  function closeMenu(returnFocus = false) {
     hamburgerBtn.setAttribute('aria-expanded', 'false');
     hamburgerBtn.setAttribute('aria-label', 'メニューを開く');
     nav.classList.remove('is-open');
     overlay.classList.remove('is-visible');
     document.body.style.overflow = '';
+    if (returnFocus) hamburgerBtn.focus();
   }
 
   hamburgerBtn.addEventListener('click', () => {
     const isOpen = hamburgerBtn.getAttribute('aria-expanded') === 'true';
-    isOpen ? closeMenu() : openMenu();
+    isOpen ? closeMenu(true) : openMenu();
   });
 
-  overlay.addEventListener('click', closeMenu);
+  navCloseBtn?.addEventListener('click', () => closeMenu(true));
+  overlay.addEventListener('click', () => closeMenu(true));
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && hamburgerBtn.getAttribute('aria-expanded') === 'true') {
-      closeMenu();
-      hamburgerBtn.focus();
+      closeMenu(true);
     }
   });
 
   nav.querySelectorAll('a').forEach(link => {
-    link.addEventListener('click', closeMenu);
+    link.addEventListener('click', () => closeMenu(false));
   });
 
   window.matchMedia('(min-width: 1025px)').addEventListener('change', (e) => {
-    if (e.matches) closeMenu();
+    if (e.matches) closeMenu(false);
   });
 </script>
