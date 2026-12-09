@@ -14,19 +14,19 @@ const { label = 'ライブデモ' } = Astro.props;
       <button class="demo-tab" data-tab="js" role="tab" aria-selected="false" aria-controls="demo-panel-js" type="button">JS</button>
     </div>
   </div>
-  <div class="demo-panel" data-panel="preview" id="demo-panel-preview" role="tabpanel" aria-labelledby="">
+  <div class="demo-panel" data-panel="preview" id="demo-panel-preview" role="tabpanel">
     <slot />
   </div>
   <div class="demo-panel demo-panel--code" data-panel="html" id="demo-panel-html" role="tabpanel" hidden>
-    <button class="demo-copy-btn" type="button">コピー</button>
+    <button class="demo-copy-btn" type="button" aria-label="HTMLコードをコピー">コピー</button>
     <pre class="demo-pre"><code data-code="html"></code></pre>
   </div>
   <div class="demo-panel demo-panel--code" data-panel="css" id="demo-panel-css" role="tabpanel" hidden>
-    <button class="demo-copy-btn" type="button">コピー</button>
+    <button class="demo-copy-btn" type="button" aria-label="CSSコードをコピー">コピー</button>
     <pre class="demo-pre"><code data-code="css"></code></pre>
   </div>
   <div class="demo-panel demo-panel--code" data-panel="js" id="demo-panel-js" role="tabpanel" hidden>
-    <button class="demo-copy-btn" type="button">コピー</button>
+    <button class="demo-copy-btn" type="button" aria-label="JavaScriptコードをコピー">コピー</button>
     <pre class="demo-pre"><code data-code="js"></code></pre>
   </div>
 </div>
@@ -113,8 +113,12 @@ const { label = 'ライブデモ' } = Astro.props;
       btn.addEventListener('click', () => {
         const code = btn.closest<HTMLElement>('.demo-panel')?.querySelector('code')?.textContent ?? '';
         navigator.clipboard.writeText(code).then(() => {
-          btn.textContent = 'コピー済み！';
-          setTimeout(() => { btn.textContent = 'コピー'; }, 2000);
+          btn.textContent = 'コピー済み';
+          btn.classList.add('is-copied');
+          setTimeout(() => {
+            btn.textContent = 'コピー';
+            btn.classList.remove('is-copied');
+          }, 2000);
         });
       });
     });

@@ -7,7 +7,12 @@ const { title, type = 'info' } = Astro.props;
 const icon = { info: 'ℹ️', tip: '💡', warn: '⚠️' }[type];
 const cls = { info: '', tip: 'point-box--tip', warn: 'point-box--warn' }[type];
 ---
-<div class={`point-box ${cls}`}>
-  <div class="point-box__title">{icon} {title}</div>
-  <slot />
-</div>
+<aside class={`point-box ${cls}`}>
+  <div class="point-box__title">
+    <span aria-hidden="true">{icon}</span>
+    <span>{title}</span>
+  </div>
+  <div class="point-box__body">
+    <slot />
+  </div>
+</aside>

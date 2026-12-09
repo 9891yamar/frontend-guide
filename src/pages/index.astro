@@ -33,7 +33,19 @@ const allTopics = [
   .map(t => ({ ...t, addedAt: getAddedAt(`src/content/${t.categoryKey}/${t.id}.mdx`) }))
   .sort((a, b) => b.data.publishedAt.localeCompare(a.data.publishedAt));
 
-const categoryLabel: Record<string, string> = { css: 'CSS', html: 'HTML', js: 'JS / Web API', technique: 'テクニック' };
+const categoryLabel: Record<string, string> = {
+  css: 'CSS',
+  html: 'HTML',
+  js: 'JS / Web API',
+  technique: 'テクニック',
+};
+
+const categoryStats = [
+  { key: 'css', label: 'CSS', count: cssTopics.length, href: '/css' },
+  { key: 'html', label: 'HTML', count: htmlTopics.length, href: '/html' },
+  { key: 'js', label: 'JS / Web API', count: jsTopics.length, href: '/js' },
+  { key: 'technique', label: 'テクニック', count: techniqueTopics.length, href: '/technique' },
+];
 
 const NEW_WINDOW_DAYS = 45;
 const newThreshold = Date.now() - NEW_WINDOW_DAYS * 24 * 60 * 60 * 1000;
@@ -41,39 +53,57 @@ const newTopics = allTopics
   .filter(t => t.addedAt && new Date(t.addedAt).getTime() >= newThreshold)
   .sort((a, b) => (b.addedAt ?? '').localeCompare(a.addedAt ?? ''));
 
-// タグと、そのタグが属するカテゴリの対応表を作成
-const tagMap = new Map<string, Set<string>>();
+// タグと所属カテゴリ・出現数を集計（よく使われるタグを先に並べて初期表示しやすくする）
+const tagMap = new Map<string, { categories: Set<string>; count: number }>();
 for (const topic of allTopics) {
   for (const tag of topic.data.tags) {
-    if (!tagMap.has(tag)) tagMap.set(tag, new Set());
-    tagMap.get(tag)!.add(topic.categoryKey);
+    if (!tagMap.has(tag)) tagMap.set(tag, { categories: new Set(), count: 0 });
+    const entry = tagMap.get(tag)!;
+    entry.categories.add(topic.categoryKey);
+    entry.count++;
   }
 }
 const allTags = [...tagMap.entries()]
-  .sort((a, b) => a[0].localeCompare(b[0], 'ja'))
-  .map(([tag, cats]) => ({ tag, categories: [...cats].join(' ') }));
+  .sort((a, b) => b[1].count - a[1].count || a[0].localeCompare(b[0], 'ja'))
+  .map(([tag, info]) => ({ tag, categories: [...info.categories].join(' '), count: info.count }));
+
+const INITIAL_VISIBLE_TAGS = 12;
 ---
 <BaseLayout title="ホーム">
-  <div class="hero">
-    <h1 class="hero__title">Frontend Lab</h1>
-    <p class="hero__subtitle">
-      モダンなCSS・HTML・Web APIをサンプルとともにわかりやすく解説します。
-    </p>
-  </div>
+  <section class="hero" aria-label="サイト紹介">
+    <div class="hero__inner">
+      <div class="hero__eyebrow">全 {allTopics.length} トピック・ライブデモ付き</div>
+      <h1 class="hero__title">Frontend Lab</h1>
+      <p class="hero__subtitle">
+        モダンなCSS・HTML・Web APIを、動くサンプルとコードでわかりやすく解説します。
+      </p>
+      <div class="hero__stats" aria-label="カテゴリ別トピック数">
+        {categoryStats.map(stat => (
+          <a href={stat.href} class={`hero-stat hero-stat--${stat.key}`}>
+            <span class="hero-stat__dot" aria-hidden="true"></span>
+            <span class="hero-stat__label">{stat.label}</span>
+            <span class="hero-stat__count">{stat.count}</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
 
   {newTopics.length > 0 && (
     <section class="new-section" aria-label="最近追加したトピック">
       <div class="new-section__header">
-        <h2 class="new-section__title">🆕 最近追加したトピック</h2>
+        <h2 class="new-section__title">最近追加したトピック</h2>
         <span class="new-section__hint">過去{NEW_WINDOW_DAYS}日以内に追加</span>
       </div>
       <div class="new-section__grid">
         {newTopics.map(topic => (
-          <a href={`/${topic.categoryKey}/${topic.id}`} class="topic-card" data-category={topic.categoryKey}>
+          <article class="topic-card topic-card--new" data-category={topic.categoryKey}>
             <div class="topic-card__bar"></div>
             <div class="topic-card__body">
               <div class="topic-card__header">
-                <h3 class="topic-card__title">{topic.data.title}</h3>
+                <h3 class="topic-card__title">
+                  <a href={`/${topic.categoryKey}/${topic.id}`} class="topic-card__link">{topic.data.title}</a>
+                </h3>
                 <div class="topic-card__badges">
                   <span class="topic-card__new-badge">NEW</span>
                   <span class="topic-card__category-badge">{categoryLabel[topic.categoryKey]}</span>
@@ -92,66 +122,84 @@ const allTags = [...tagMap.entries()]
               </time>
               <span class="topic-card__arrow" aria-hidden="true">→</span>
             </div>
-          </a>
+          </article>
         ))}
       </div>
     </section>
   )}
 
-  <div class="search-area">
-    <div class="search-field">
-      <span class="search-field__icon" aria-hidden="true">🔍</span>
-      <input
-        type="search"
-        id="search-input"
-        class="search-field__input"
-        placeholder="キーワードで検索…"
-        aria-label="トピック検索"
-      />
-      <button class="search-field__clear" id="search-clear" aria-label="クリア" type="button">✕</button>
-    </div>
-
-    <div class="filter-chips" role="group" aria-label="カテゴリフィルター">
-      <span class="filter-chips__label">カテゴリ:</span>
-      <button class="chip active" data-filter="all" aria-pressed="true" type="button">すべて</button>
-      <button class="chip chip--css" data-filter="css" aria-pressed="false" type="button">
-        <span class="chip__dot" aria-hidden="true"></span>CSS
-      </button>
-      <button class="chip chip--html" data-filter="html" aria-pressed="false" type="button">
-        <span class="chip__dot" aria-hidden="true"></span>HTML
-      </button>
-      <button class="chip chip--js" data-filter="js" aria-pressed="false" type="button">
-        <span class="chip__dot" aria-hidden="true"></span>JS / Web API
-      </button>
-      <button class="chip chip--technique" data-filter="technique" aria-pressed="false" type="button">
-        <span class="chip__dot" aria-hidden="true"></span>テクニック
-      </button>
-    </div>
-
-    <div class="filter-chips filter-chips--tags" role="group" aria-label="タグフィルター" id="tag-filter-row">
-      <span class="filter-chips__label">タグ:</span>
-      <div class="tag-chips-wrap" id="tag-chips-wrap">
-        {allTags.map(({ tag, categories }) => (
-          <button
-            class="chip chip--tag"
-            data-tag={tag.toLowerCase()}
-            data-categories={categories}
-            aria-pressed="false"
-            type="button"
-          >{tag}</button>
-        ))}
+  <section class="search-area" aria-label="トピックの検索と絞り込み">
+    <div class="filter-panel">
+      <div class="search-field">
+        <span class="search-field__icon" aria-hidden="true">🔍</span>
+        <input
+          type="search"
+          id="search-input"
+          class="search-field__input"
+          placeholder="キーワードで検索（例: :has, popover, scroll, layout）…"
+          aria-label="トピック検索"
+        />
+        <button class="search-field__clear" id="search-clear" aria-label="検索キーワードをクリア" type="button" hidden>✕</button>
       </div>
-      <button class="tag-clear-btn" id="tag-clear" type="button" hidden>タグをクリア</button>
+
+      <div class="filter-chips" role="group" aria-label="カテゴリフィルター">
+        <span class="filter-chips__label">カテゴリ</span>
+        <button class="chip active" data-filter="all" aria-pressed="true" type="button">
+          すべて <span class="chip__count">{allTopics.length}</span>
+        </button>
+        <button class="chip chip--css" data-filter="css" aria-pressed="false" type="button">
+          <span class="chip__dot" aria-hidden="true"></span>CSS <span class="chip__count">{cssTopics.length}</span>
+        </button>
+        <button class="chip chip--html" data-filter="html" aria-pressed="false" type="button">
+          <span class="chip__dot" aria-hidden="true"></span>HTML <span class="chip__count">{htmlTopics.length}</span>
+        </button>
+        <button class="chip chip--js" data-filter="js" aria-pressed="false" type="button">
+          <span class="chip__dot" aria-hidden="true"></span>JS / Web API <span class="chip__count">{jsTopics.length}</span>
+        </button>
+        <button class="chip chip--technique" data-filter="technique" aria-pressed="false" type="button">
+          <span class="chip__dot" aria-hidden="true"></span>テクニック <span class="chip__count">{techniqueTopics.length}</span>
+        </button>
+      </div>
+
+      <div class="filter-chips filter-chips--tags" role="group" aria-label="タグフィルター" id="tag-filter-row" data-limit={INITIAL_VISIBLE_TAGS}>
+        <span class="filter-chips__label">タグ</span>
+        <div class="tag-chips-body">
+          <div class="tag-chips-wrap" id="tag-chips-wrap">
+            {allTags.map(({ tag, categories }, idx) => (
+              <button
+                class="chip chip--tag"
+                data-tag={tag.toLowerCase()}
+                data-categories={categories}
+                aria-pressed="false"
+                type="button"
+                hidden={idx >= INITIAL_VISIBLE_TAGS}
+              >{tag}</button>
+            ))}
+          </div>
+          <div class="tag-controls">
+            <button
+              class="tag-toggle-btn"
+              id="tag-toggle"
+              type="button"
+              aria-expanded="false"
+              hidden={allTags.length <= INITIAL_VISIBLE_TAGS}
+            >
+              すべてのタグを表示（残り {Math.max(0, allTags.length - INITIAL_VISIBLE_TAGS)} 件）
+            </button>
+            <button class="tag-clear-btn" id="tag-clear" type="button" hidden>選択タグをクリア</button>
+          </div>
+        </div>
+      </div>
     </div>
-  </div>
+  </section>
 
   <div class="main-content">
     <div class="topics-section__header">
-      <h2 class="topics-section__title">トピック</h2>
+      <h2 class="topics-section__title">トピック一覧</h2>
       <div class="topics-header-right">
         <span class="topics-count" id="topics-count" aria-live="polite" aria-atomic="true">{allTopics.length} 件</span>
         <button class="sort-btn" id="sort-btn" type="button" aria-label="並び替え" title="並び替え">
-          <span class="sort-btn__icon">↓</span>
+          <span class="sort-btn__icon" aria-hidden="true">↓</span>
           <span class="sort-btn__label" id="sort-label">新しい順</span>
         </button>
       </div>
@@ -159,25 +207,31 @@ const allTags = [...tagMap.entries()]
 
     <div class="topics-grid" id="topics-grid">
       {allTopics.map(topic => (
-        <a
-          href={`/${topic.categoryKey}/${topic.id}`}
+        <article
           class="topic-card"
           data-category={topic.categoryKey}
           data-title={topic.data.title.toLowerCase()}
           data-desc={topic.data.description.toLowerCase()}
-          data-tags={topic.data.tags.map(t => t.toLowerCase()).join(' ')}
+          data-tags={topic.data.tags.map(t => t.toLowerCase()).join('|')}
           data-date={topic.data.publishedAt}
         >
           <div class="topic-card__bar"></div>
           <div class="topic-card__body">
             <div class="topic-card__header">
-              <h3 class="topic-card__title">{topic.data.title}</h3>
+              <h3 class="topic-card__title">
+                <a href={`/${topic.categoryKey}/${topic.id}`} class="topic-card__link">{topic.data.title}</a>
+              </h3>
               <span class="topic-card__category-badge">{categoryLabel[topic.categoryKey]}</span>
             </div>
             <p class="topic-card__desc">{topic.data.description}</p>
             <div class="topic-card__tags">
               {topic.data.tags.map(tag => (
-                <button class="topic-card__tag topic-card__tag--btn" data-jump-tag={tag.toLowerCase()} type="button">{tag}</button>
+                <button
+                  class="topic-card__tag topic-card__tag--btn"
+                  data-jump-tag={tag.toLowerCase()}
+                  type="button"
+                  aria-label={`タグ「${tag}」で絞り込む`}
+                >{tag}</button>
               ))}
             </div>
           </div>
@@ -187,42 +241,47 @@ const allTags = [...tagMap.entries()]
             </time>
             <span class="topic-card__arrow" aria-hidden="true">→</span>
           </div>
-        </a>
+        </article>
       ))}
-      <p class="no-results" id="no-results" hidden>
-        該当するトピックが見つかりませんでした。
-      </p>
+      <div class="no-results" id="no-results" hidden>
+        <p class="no-results__text">該当するトピックが見つかりませんでした。</p>
+        <button class="no-results__reset" id="filter-reset-all" type="button">検索・絞り込みをリセット</button>
+      </div>
     </div>
   </div>
 </BaseLayout>
 
 <script>
-  const searchInput  = document.getElementById('search-input') as HTMLInputElement;
-  const searchClear  = document.getElementById('search-clear') as HTMLButtonElement;
+  const searchInput   = document.getElementById('search-input') as HTMLInputElement;
+  const searchClear   = document.getElementById('search-clear') as HTMLButtonElement;
   const categoryChips = document.querySelectorAll<HTMLButtonElement>('[data-filter]');
+  const tagFilterRow  = document.getElementById('tag-filter-row') as HTMLElement;
   const tagChips      = document.querySelectorAll<HTMLButtonElement>('[data-tag]');
+  const tagToggleBtn  = document.getElementById('tag-toggle') as HTMLButtonElement;
   const tagClearBtn   = document.getElementById('tag-clear') as HTMLButtonElement;
-  const cards         = document.querySelectorAll<HTMLElement>('.topic-card');
+  const grid          = document.getElementById('topics-grid')!;
+  const cards         = grid.querySelectorAll<HTMLElement>('.topic-card');
   const countEl       = document.getElementById('topics-count')!;
   const noResults     = document.getElementById('no-results')!;
+  const resetAllBtn   = document.getElementById('filter-reset-all') as HTMLButtonElement;
+  const sortBtn       = document.getElementById('sort-btn') as HTMLButtonElement;
+  const sortLabel     = document.getElementById('sort-label')!;
+
+  const INITIAL_TAG_LIMIT = Number(tagFilterRow.dataset.limit ?? '14');
 
   let activeFilter = 'all';
   let activeTags   = new Set<string>();
   let searchQuery  = '';
   let sortOrder: 'desc' | 'asc' = 'desc';
-
-  const sortBtn   = document.getElementById('sort-btn') as HTMLButtonElement;
-  const sortLabel = document.getElementById('sort-label')!;
-  const grid      = document.getElementById('topics-grid')!;
+  let tagsExpanded = false;
 
   function sortCards() {
     const cardList = [...cards].sort((a, b) => {
-      const da = a.dataset.date!;
-      const db = b.dataset.date!;
+      const da = a.dataset.date ?? '';
+      const db = b.dataset.date ?? '';
       return sortOrder === 'desc' ? db.localeCompare(da) : da.localeCompare(db);
     });
     cardList.forEach(card => grid.appendChild(card));
-    // no-results は末尾に保つ
     grid.appendChild(noResults);
   }
 
@@ -234,16 +293,16 @@ const allTags = [...tagMap.entries()]
     updateCards();
   });
 
-  // ---- フィルター適用 ----
   function updateCards() {
     let visible = 0;
+    const query = searchQuery.trim().toLowerCase();
     cards.forEach(card => {
-      const cat      = card.dataset.category!;
-      const cardTags = card.dataset.tags!.split(' ');
-      const text     = `${card.dataset.title} ${card.dataset.desc} ${card.dataset.tags}`;
+      const cat      = card.dataset.category ?? '';
+      const cardTags = (card.dataset.tags ?? '').split('|').filter(Boolean);
+      const text     = `${card.dataset.title ?? ''} ${card.dataset.desc ?? ''} ${cardTags.join(' ')}`;
 
       const matchCat    = activeFilter === 'all' || cat === activeFilter;
-      const matchSearch = searchQuery === '' || text.includes(searchQuery.toLowerCase());
+      const matchSearch = query === '' || text.includes(query);
       const matchTags   = activeTags.size === 0 || [...activeTags].some(t => cardTags.includes(t));
 
       const show = matchCat && matchSearch && matchTags;
@@ -254,19 +313,41 @@ const allTags = [...tagMap.entries()]
     noResults.hidden = visible > 0;
   }
 
-  // ---- タグチップの表示切り替え（カテゴリ連動）----
   function updateTagVisibility() {
+    const eligibleChips: HTMLButtonElement[] = [];
+
     tagChips.forEach(chip => {
-      const chipCats = chip.dataset.categories!.split(' ');
-      const visible  = activeFilter === 'all' || chipCats.includes(activeFilter);
-      chip.hidden = !visible;
-      // 非表示になったタグは選択解除
-      if (!visible && activeTags.has(chip.dataset.tag!)) {
-        activeTags.delete(chip.dataset.tag!);
-        chip.classList.remove('active');
-        chip.setAttribute('aria-pressed', 'false');
+      const chipCats = (chip.dataset.categories ?? '').split(' ');
+      const inCategory = activeFilter === 'all' || chipCats.includes(activeFilter);
+      if (inCategory) {
+        eligibleChips.push(chip);
+      } else {
+        chip.hidden = true;
+        if (activeTags.has(chip.dataset.tag!)) {
+          activeTags.delete(chip.dataset.tag!);
+          chip.classList.remove('active');
+          chip.setAttribute('aria-pressed', 'false');
+        }
       }
     });
+
+    let hiddenCount = 0;
+    eligibleChips.forEach((chip, idx) => {
+      const isSelected = activeTags.has(chip.dataset.tag!);
+      const show = tagsExpanded || isSelected || idx < INITIAL_TAG_LIMIT;
+      chip.hidden = !show;
+      if (!show) hiddenCount++;
+    });
+
+    const hasMore = eligibleChips.length > INITIAL_TAG_LIMIT;
+    tagToggleBtn.hidden = !hasMore;
+    tagToggleBtn.setAttribute('aria-expanded', String(tagsExpanded));
+    if (hasMore) {
+      tagToggleBtn.textContent = tagsExpanded
+        ? 'タグを折りたたむ'
+        : `すべてのタグを表示（残り ${hiddenCount} 件）`;
+    }
+
     syncTagClearBtn();
   }
 
@@ -274,10 +355,16 @@ const allTags = [...tagMap.entries()]
     tagClearBtn.hidden = activeTags.size === 0;
   }
 
-  // ---- カテゴリチップ ----
+  function syncSearchClearBtn() {
+    searchClear.hidden = searchInput.value.length === 0;
+  }
+
   categoryChips.forEach(chip => {
     chip.addEventListener('click', () => {
-      categoryChips.forEach(c => { c.setAttribute('aria-pressed', 'false'); c.classList.remove('active'); });
+      categoryChips.forEach(c => {
+        c.setAttribute('aria-pressed', 'false');
+        c.classList.remove('active');
+      });
       chip.setAttribute('aria-pressed', 'true');
       chip.classList.add('active');
       activeFilter = chip.dataset.filter!;
@@ -286,7 +373,6 @@ const allTags = [...tagMap.entries()]
     });
   });
 
-  // ---- タグチップ ----
   tagChips.forEach(chip => {
     chip.addEventListener('click', () => {
       const tag = chip.dataset.tag!;
@@ -299,49 +385,78 @@ const allTags = [...tagMap.entries()]
         chip.classList.add('active');
         chip.setAttribute('aria-pressed', 'true');
       }
-      syncTagClearBtn();
+      updateTagVisibility();
       updateCards();
     });
   });
 
-  // ---- タグをクリア ----
+  tagToggleBtn.addEventListener('click', () => {
+    tagsExpanded = !tagsExpanded;
+    updateTagVisibility();
+  });
+
   tagClearBtn.addEventListener('click', () => {
     activeTags.clear();
-    tagChips.forEach(c => { c.classList.remove('active'); c.setAttribute('aria-pressed', 'false'); });
-    syncTagClearBtn();
+    tagChips.forEach(c => {
+      c.classList.remove('active');
+      c.setAttribute('aria-pressed', 'false');
+    });
+    updateTagVisibility();
     updateCards();
   });
 
-  // ---- カードのタグバッジからジャンプ ----
   document.querySelectorAll<HTMLButtonElement>('[data-jump-tag]').forEach(btn => {
     btn.addEventListener('click', e => {
       e.preventDefault();
       e.stopPropagation();
       const tag = btn.dataset.jumpTag!;
-      const chip = document.querySelector<HTMLButtonElement>(`[data-tag="${tag}"]`);
-      if (!chip || chip.hidden) return;
-      // 未選択なら選択
+      const chip = document.querySelector<HTMLButtonElement>(`[data-tag="${CSS.escape(tag)}"]`);
+      if (!chip) return;
       if (!activeTags.has(tag)) {
         activeTags.add(tag);
         chip.classList.add('active');
         chip.setAttribute('aria-pressed', 'true');
-        syncTagClearBtn();
+        updateTagVisibility();
         updateCards();
       }
       chip.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
   });
 
-  // ---- キーワード検索 ----
   searchInput.addEventListener('input', () => {
     searchQuery = searchInput.value;
+    syncSearchClearBtn();
     updateCards();
   });
 
   searchClear.addEventListener('click', () => {
     searchInput.value = '';
     searchQuery = '';
+    syncSearchClearBtn();
     updateCards();
     searchInput.focus();
   });
+
+  resetAllBtn.addEventListener('click', () => {
+    searchInput.value = '';
+    searchQuery = '';
+    activeFilter = 'all';
+    activeTags.clear();
+    categoryChips.forEach(c => {
+      const isAll = c.dataset.filter === 'all';
+      c.classList.toggle('active', isAll);
+      c.setAttribute('aria-pressed', String(isAll));
+    });
+    tagChips.forEach(c => {
+      c.classList.remove('active');
+      c.setAttribute('aria-pressed', 'false');
+    });
+    syncSearchClearBtn();
+    updateTagVisibility();
+    updateCards();
+    searchInput.focus();
+  });
+
+  syncSearchClearBtn();
+  updateTagVisibility();
 </script>

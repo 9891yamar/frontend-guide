@@ -5,22 +5,40 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 const topics = await getCollection('technique');
 topics.sort((a, b) => b.data.publishedAt.localeCompare(a.data.publishedAt));
 ---
-<BaseLayout title="テクニック">
-  <div class="main-content">
-    <div class="topics-section__header">
-      <h1 class="topics-section__title">テクニック</h1>
-      <span class="topics-count">{topics.length} 件</span>
-    </div>
-    <p class="technique-index-desc">
-      ユーザーから提案されたテクニックを実際に実装して解説します。
-    </p>
-    <div class="topics-grid">
+<BaseLayout title="テクニック" description="複数のモダン技術を組み合わせた実践的なUI・レイアウト・アニメーション実装テクニックを解説します。">
+  <div class="main-content" data-category="technique">
+    <nav class="topic-page__breadcrumb" aria-label="パンくず">
+      <a href="/">ホーム</a>
+      <span aria-hidden="true">›</span>
+      <span aria-current="page">テクニック</span>
+    </nav>
+
+    <header class="category-header">
+      <div class="category-header__main">
+        <span class="category-header__badge">テクニック</span>
+        <h1 class="category-header__title">テクニック集</h1>
+        <p class="category-header__desc">
+          複数のモダン技術を組み合わせて実現する UI パターン・レイアウト・アニメーションを、完成デモと分解解説で紹介します。
+        </p>
+      </div>
+      <div class="topics-header-right">
+        <span class="topics-count">{topics.length} 件</span>
+        <button class="sort-btn" id="category-sort-btn" type="button" aria-label="並び替え">
+          <span class="sort-btn__icon" aria-hidden="true">↓</span>
+          <span class="sort-btn__label" id="category-sort-label">新しい順</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="topics-grid" id="category-topics-grid">
       {topics.map(topic => (
-        <a href={`/technique/${topic.id}`} class="topic-card" data-category="technique">
+        <article class="topic-card" data-category="technique" data-date={topic.data.publishedAt}>
           <div class="topic-card__bar"></div>
           <div class="topic-card__body">
             <div class="topic-card__header">
-              <h2 class="topic-card__title">{topic.data.title}</h2>
+              <h2 class="topic-card__title">
+                <a href={`/technique/${topic.id}`} class="topic-card__link">{topic.data.title}</a>
+              </h2>
               <span class="topic-card__category-badge">テクニック</span>
             </div>
             <p class="topic-card__desc">{topic.data.description}</p>
@@ -29,19 +47,34 @@ topics.sort((a, b) => b.data.publishedAt.localeCompare(a.data.publishedAt));
             </div>
           </div>
           <div class="topic-card__footer">
-            <time class="topic-card__date">{topic.data.publishedAt}</time>
-            <span class="topic-card__arrow">→</span>
+            <time class="topic-card__date" datetime={topic.data.publishedAt}>
+              <span class="topic-card__date-label">対応</span>{topic.data.publishedAt.slice(0, 7)}
+            </time>
+            <span class="topic-card__arrow" aria-hidden="true">→</span>
           </div>
-        </a>
+        </article>
       ))}
     </div>
   </div>
 </BaseLayout>
 
-<style>
-  .technique-index-desc {
-    font: var(--md-sys-typescale-body-medium);
-    color: var(--md-sys-color-on-surface-variant);
-    margin-bottom: 24px;
+<script>
+  const sortBtn = document.getElementById('category-sort-btn') as HTMLButtonElement | null;
+  const sortLabel = document.getElementById('category-sort-label');
+  const grid = document.getElementById('category-topics-grid');
+  if (sortBtn && sortLabel && grid) {
+    let order: 'desc' | 'asc' = 'desc';
+    sortBtn.addEventListener('click', () => {
+      order = order === 'desc' ? 'asc' : 'desc';
+      sortLabel.textContent = order === 'desc' ? '新しい順' : '古い順';
+      sortBtn.querySelector<HTMLElement>('.sort-btn__icon')!.textContent = order === 'desc' ? '↓' : '↑';
+      const cards = [...grid.querySelectorAll<HTMLElement>('.topic-card')];
+      cards.sort((a, b) => {
+        const da = a.dataset.date ?? '';
+        const db = b.dataset.date ?? '';
+        return order === 'desc' ? db.localeCompare(da) : da.localeCompare(db);
+      });
+      cards.forEach(c => grid.appendChild(c));
+    });
   }
-</style>
+</script>
