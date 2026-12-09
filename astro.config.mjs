@@ -13,7 +13,7 @@ const certCrt = path.join(__dirname, '.certs/localhost+2.pem');
 const hasLocalCerts = fs.existsSync(certKey) && fs.existsSync(certCrt);
 
 export default defineConfig({
-  site: 'https://frontend-lab.example.com',
+  site: 'https://frontend-guide-beige.vercel.app',
   integrations: [mdx(), sitemap()],
   vite: {
     server: {
