@@ -1,6 +1,7 @@
 # Frontend Lab
 
-モダンな CSS・HTML・Web API をサンプル付きで解説するサイト。
+モダンな CSS・HTML・Web API をサンプル付きで解説するサイト。  
+本番 URL: https://frontend-guide-beige.vercel.app  
 Astro + MDX 製。スタイルはマテリアルデザイン準拠のプレーン CSS。
 
 ## 技術スタック
@@ -23,14 +24,15 @@ Astro + MDX 製。スタイルはマテリアルデザイン準拠のプレー�
 
 ## 環境変数（GA4 アクセス解析）
 
-Google Analytics 4（GA4）を有効にするには、環境変数 `PUBLIC_GA_MEASUREMENT_ID` に測定ID（`G-XXXXXXXXXX`）を設定します。
+Google Analytics 4（GA4）は、環境変数 `PUBLIC_GA_MEASUREMENT_ID` から測定IDを読み込む実装になっています（測定IDはコードへハードコードしません）。  
 未設定の場合やローカル開発時（`pnpm run dev`）は計測タグを出力しません。
 
-### Vercel での設定手順
+- **Vercel Production 設定状況**: `PUBLIC_GA_MEASUREMENT_ID` は **Vercel Production に設定済み**です（Preview / Development には設定せず、開発・検証アクセスが本番計測へ混ざるのを防いでいます）。
 
-1. Vercel ダッシュボードで対象プロジェクトを開き、**Settings → Environment Variables** へ移動します。
-2. Key に `PUBLIC_GA_MEASUREMENT_ID`、Value に GA4 の測定ID（`G-XXXXXXXXXX`）を入力します。
-3. 対象環境は **Production のみ** にチェックを入れて保存します（Preview / Development にテストアクセスが混ざるのを防ぐため）。
-4. **Deployments** タブから最新の本番デプロイを **Redeploy** すると計測が開始されます。
+### 測定IDを変更・再設定したい場合（Vercel）
 
-詳しい設定チェックリストや日々の見方は [docs/ga4-guide.md](docs/ga4-guide.md) を参照してください。
+1. Vercel ダッシュボードで `frontend-guide` プロジェクトを開き、**Settings → Environment Variables** へ移動します。
+2. `PUBLIC_GA_MEASUREMENT_ID` の値を更新し、対象環境が **Production のみ** になっていることを確認して保存します。
+3. **Deployments** タブから最新の本番デプロイを **Redeploy**（または `main` へマージして自動デプロイ）すると反映されます。
+
+GA4 の確認手順や日々の見方は [docs/ga4-guide.md](docs/ga4-guide.md) を参照してください。

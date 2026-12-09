@@ -1,121 +1,76 @@
 # Vercel / 本番ドメイン チェック結果
 
-調査日: 2026-12-09
+調査日: 2026-12-09（追補反映済み）
 
 ---
 
-## 1. Vercel 連携の形
+## 1. Vercel 連携・プロジェクト状況
 
-- **連携方式**: **Vercel の GitHub 連携（Git Integration）による自動デプロイ**
-  - GitHub API の Deployments 履歴を確認したところ、`vercel[bot]` により `Production` 環境へ自動デプロイされている（直近: `2026-07-20`）。
-- **リポジトリ側の手がかり**:
-  - `vercel.json`: なし（Astro プロジェクトとして Vercel の自動検出・ダッシュボード設定で運用されていると推定）
-  - `.gitignore`: `.vercel` の記載なし（現状は Git 連携のみのため問題ないが、将来 Vercel CLI を使う場合は `.vercel` を追記しておくと安全）
-  - `README.md` / `CLAUDE.md`: Vercel や本番ドメインに関する記述なし
-
----
-
-## 2. 本番ドメインの調査結果（未確定・要確認）
-
-- GitHub リポジトリの `homepage` 設定: `https://frontend-guide-beige.vercel.app`
-- 最新デプロイメントの URL（デプロイ固有）: `https://frontend-guide-qs09tm9nn-9891yamars-projects.vercel.app`
-- **判断**: 独自ドメインを割り当てる予定があるか、`https://frontend-guide-beige.vercel.app` を正式な本番URLとして確定してよいかリポジトリからは判断できないため、**本番ドメインは「要確認」とし、コード内の URL は差し替えず据え置き**としています。
-
-### プレースホルダー URL（`https://frontend-lab.example.com`）が残っている箇所
-
-現在、以下の **3箇所** にプレースホルダー URL がハードコードされており、canonical / OGP / JSON-LD / sitemap / robots.txt がすべて `frontend-lab.example.com` 基準になっています。
-
-1. `astro.config.mjs`（16行目）: `site: 'https://frontend-lab.example.com'`
-2. `src/layouts/BaseLayout.astro`（18行目）: `const siteUrl = 'https://frontend-lab.example.com';`
-3. `public/robots.txt`（4行目）: `Sitemap: https://frontend-lab.example.com/sitemap-index.xml`
+- **連携方式**: **Vercel ダッシュボード側の GitHub 連携（Git Integration）による自動デプロイ**
+  - GitHub API の Deployments 履歴および Vercel ダッシュボード確認により、`vercel[bot]` による `main` ブランチ連動の Production 自動デプロイ（最新デプロイ: **Ready / `main`**）を確認済み。
+- **リポジトリ側の設定**:
+  - `vercel.json`: なし（Vercel ダッシュボード設定で運用）
+  - `.gitignore`: `.vercel` の記載なし（現状は Git 連携のみのため実害はないが、将来 Vercel CLI を使う場合は `.vercel` 追記を推奨）
+- **Vercel アカウント内のプロジェクト整理状況（2026-12-09 確認済み）**:
+  - 他の Vercel プロジェクト（`scotch-compass` ×3、`pokemon-library`、`s-y-monster`）は 2026-12-09 にタケ様の決定で削除済み。
+  - **現在残っているプロジェクトは `frontend-guide` のみ**。
 
 ---
 
-## 3. URL 管理の一本化提案（本番ドメイン確定後に実施）
+## 2. 本番ドメイン（確定済み）
 
-ドメイン確定後、`astro.config.mjs` の `site` を唯一の正本（Single Source of Truth）とし、他 2 箇所からハードコードをなくす構成を提案します。
-
-### ① `astro.config.mjs`（正本）
-
-```js
-export default defineConfig({
-  site: 'https://<確定した本番ドメイン>',
-  integrations: [mdx(), sitemap()],
-  // ...
-});
-```
-
-### ② `src/layouts/BaseLayout.astro`（`Astro.site` を参照）
-
-```ts
-// 変更前
-const siteUrl = 'https://frontend-lab.example.com';
-const canonicalUrl = new URL(currentPath, siteUrl).href;
-
-// 変更後（astro.config.mjs の site を参照）
-const siteUrl = Astro.site?.origin ?? Astro.url.origin;
-const canonicalUrl = new URL(currentPath, Astro.site ?? Astro.url).href;
-```
-
-- `Astro.site` は Astro 標準 API であり、`astro.config.mjs` の `site` から `URL` インスタンスを自動供給します。
-- OGP 画像（`ogImage`）や JSON-LD の `url` もすべてこの `siteUrl` / `canonicalUrl` を参照するだけで整合します。
-
-### ③ `public/robots.txt` → `src/pages/robots.txt.ts` による動的生成（任意・推奨）
-
-静的ファイル `public/robots.txt` を削除し、ビルド時に `Astro.site`（`site` 引数）から生成するようにすると、ドメイン変更時の修正漏れを完全に防げます。
-
-```ts
-// src/pages/robots.txt.ts
-import type { APIRoute } from 'astro';
-
-export const GET: APIRoute = ({ site }) => {
-  const sitemapUrl = new URL('sitemap-index.xml', site ?? 'https://frontend-lab.example.com').href;
-  const body = `User-agent: *\nAllow: /\n\nSitemap: ${sitemapUrl}\n`;
-  return new Response(body, {
-    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-  });
-};
-```
+- **本番ドメイン**: **`https://frontend-guide-beige.vercel.app`**（Vercel ダッシュボードにて確認済み・独自ドメインなし）
+- **最新 Production デプロイ**: Ready（`main` ブランチ）
 
 ---
 
-## 4. Vercel 側で必要になる設定の洗い出し
+## 3. URL 管理の一本化（実装済み）
 
-| 項目 | 想定設定値 | 備考 |
+従来、プレースホルダー URL（`https://frontend-lab.example.com`）が 3 箇所（`astro.config.mjs`、`src/layouts/BaseLayout.astro`、`public/robots.txt`）にハードコードされていましたが、本番ドメイン確定に伴い **`astro.config.mjs` の `site` を唯一の正本（Single Source of Truth）** として一本化しました。
+
+| 対象ファイル | 変更内容 |
+| :--- | :--- |
+| `astro.config.mjs` | `site: 'https://frontend-guide-beige.vercel.app'` に更新（正本）。`@astrojs/sitemap` もこの値を参照 |
+| `src/layouts/BaseLayout.astro` | ハードコードしていた `siteUrl` を廃止し、`Astro.site` を参照して canonical / OGP / JSON-LD を生成 |
+| `src/pages/robots.txt.ts`（旧 `public/robots.txt` を置換） | ビルド時に `site` 引数から `Sitemap: https://frontend-guide-beige.vercel.app/sitemap-index.xml` を動的生成 |
+
+これにより、将来独自ドメインを導入する場合も **`astro.config.mjs` の `site` を 1 行変えるだけ** で canonical / OGP / JSON-LD / sitemap / robots.txt がすべて自動追従します。
+
+---
+
+## 4. Vercel 側設定と GA4 環境変数
+
+| 項目 | 設定値・状況 | 備考 |
 | :--- | :--- | :--- |
 | Framework Preset | `Astro` | 自動検出想定 |
 | Package Manager | `pnpm` (`10.29.3`) | `package.json` の `packageManager` と `pnpm-lock.yaml` で自動認識 |
-| Install Command | `pnpm install` | デフォルトで可 |
-| Build Command | `pnpm run build`（または `pnpm build`） | 出力先は `./dist` |
+| Build Command | `pnpm run build`（または `pnpm build`） | 出力先 `./dist` |
 | Output Directory | `dist` | Astro 静的ビルドのデフォルト |
 | Node.js Version | `22.x` 以上 | `package.json` の `engines.node` は `>=22.12.0` |
-| Environment Variables | `PUBLIC_GA_MEASUREMENT_ID` | **Production 環境のみ**に設定（Preview / Development に設定すると開発中アクセスが混入するため外す） |
+| Production Branch | `main` | 確認済み（Ready） |
+| Environment Variables | `PUBLIC_GA_MEASUREMENT_ID`（**Production のみ設定済み**） | 値: `G-7B24WRVKT3`（コード側にはハードコードせず環境変数参照） |
 
 ### 補足: `git log` による NEW トピック判定と Shallow Clone
 
-`src/pages/index.astro` は `git log --follow --format=%aI` で各 MDX の初回コミット日を取得して「最近追加したトピック（NEW）」を判定しています。Vercel のデフォルト clone は shallow clone（履歴が浅い状態）になるため、全記事の追加日が最新コミット日と誤認される／履歴が取れない可能性があります。ダッシュボード側の実挙動（NEW セクションの表示）を一度確認いただくのがおすすめです。
+`src/pages/index.astro` は `git log --follow --format=%aI` で各 MDX の初回コミット日を取得して「最近追加したトピック（NEW）」を判定しています。Vercel のデフォルト clone は shallow clone になる場合があるため、本番での NEW セクション表示が期待通りか一度確認いただくと安心です。
 
 ---
 
-## 5. タケ様に確認が必要なリスト（Vercel ダッシュボード側）
+## 5. 残る任意確認事項（ダッシュボード側）
 
-以下はリポジトリからは確認できないため、Vercel ダッシュボードまたは運用方針のご確認をお願いします。
+本番ドメイン・デプロイブランチ・GA4 環境変数は確定・対応済みのため、残る確認事項は以下の軽いチェックのみです。
 
-1. **本番ドメイン**: `https://frontend-guide-beige.vercel.app` を正式な本番URLとしてコードに設定してよいか、それとも今後独自ドメインを紐づける予定があるか？
-2. **Node.js バージョン**: Vercel プロジェクトの Settings → General → Node.js Version が `22.x` 以上になっているか？
-3. **ビルド設定**: Framework Preset が `Astro`、Build Command が `pnpm run build`（またはデフォルト）、Output Directory が `dist` になっているか？
-4. **デプロイブランチ・Preview Deploy**: Production Branch が `main` になっており、PR 作成時に Preview Deploy が自動生成される設定になっているか？
-5. **GA4 環境変数の登録先（ID 発行後）**: Settings → Environment Variables に `PUBLIC_GA_MEASUREMENT_ID` を **Production のみ**チェックを入れて登録し、再デプロイいただけるか？（手順詳細は `docs/ga4-guide.md` に記載）
-6. **NEW セクションの表示確認**: 本番（Vercel ビルド）上でトップページの「最近追加したトピック」が意図通りの件数で表示されているか？（shallow clone 影響の確認）
+1. **Node.js バージョン**: Settings → General → Node.js Version が `22.x` 以上になっているか（ビルドが通っていれば問題なし）
+2. **NEW セクションの表示**: 本番（`https://frontend-guide-beige.vercel.app`）上で「最近追加したトピック」の表示が shallow clone の影響を受けていないか
 
 ---
 
-## 6. 見つかった小さなドキュメント・ファイル不整合リスト
+## 6. 小さなドキュメント・ファイル不整合リスト
 
-| 対象ファイル | 不整合の内容 | 対応方針 |
+| 対象ファイル | 不整合の内容 | 対応状況 |
 | :--- | :--- | :--- |
-| `README.md`（8行目） | 「Astro v5」と記載されているが、`package.json` の実体は `astro ^6.3.7`（v6） | `feat/ga4` PR で `v6` へ修正し、GA4 環境変数手順も追記 |
-| `CLAUDE.md`（457〜464行目・509行目） | 見出しは「Astro v6 API」だが本文に「Astro v5」と記載。末尾コマンドも `npm run dev` / `npm run build` になっている（実体は `pnpm`） | 規約ファイルのためタケ様確認のうえ修正推奨（今回は一覧報告に留める） |
-| `src/styles/global.css` | 721行の未使用ファイルが残存（正本は `public/styles/global.css`）。誤編集の原因になりやすい | 削除しても問題ないか確認のうえ整理推奨 |
-| `public/robots.txt` | `Sitemap:` が `https://frontend-lab.example.com/sitemap-index.xml` のまま | 本番ドメイン確定時に `astro.config.mjs` とあわせて一本化 |
-| `.gitignore` | `.vercel` が未記載 | 将来 Vercel CLI を利用する場合に備え追記推奨 |
+| `README.md`（8行目） | 「Astro v5」表記（実体は `astro ^6.3.7`） | 本 PR で `v6` へ修正済み |
+| `public/robots.txt` | `https://frontend-lab.example.com` のまま | 本 PR で `src/pages/robots.txt.ts` 動的生成へ一本化済み |
+| `CLAUDE.md`（457〜464行目・509行目） | 見出しは「Astro v6 API」だが本文に「Astro v5」、末尾に `npm run dev` / `npm run build` 表記 | 規約ファイルのためタケ様確認のうえ修正推奨 |
+| `src/styles/global.css` | 721行の未使用ファイルが残存（正本は `public/styles/global.css`） | 誤編集防止のため削除可否を確認のうえ整理推奨 |
+| `.gitignore` | `.vercel` が未記載 | 将来 Vercel CLI を利用する場合に追記推奨 |
