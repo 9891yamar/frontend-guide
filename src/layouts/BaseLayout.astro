@@ -38,6 +38,9 @@ const jsonLd = publishedAt
       description,
       inLanguage: 'ja',
     };
+
+const gaMeasurementId = import.meta.env.PUBLIC_GA_MEASUREMENT_ID?.trim();
+const enableGa = import.meta.env.PROD && Boolean(gaMeasurementId);
 ---
 <!DOCTYPE html>
 <html lang="ja">
@@ -79,6 +82,19 @@ const jsonLd = publishedAt
 
   <!-- JSON-LD -->
   <script type="application/ld+json" is:inline set:html={JSON.stringify(jsonLd)} />
+
+  {enableGa && (
+    <>
+      <!-- Google tag (gtag.js) -->
+      <script async src={`https://www.googletagmanager.com/gtag/js?id=${gaMeasurementId}`}></script>
+      <script is:inline define:vars={{ gaMeasurementId }}>
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function gtag() { window.dataLayer.push(arguments); };
+        window.gtag('js', new Date());
+        window.gtag('config', gaMeasurementId);
+      </script>
+    </>
+  )}
 </head>
 <body>
   <a href="#main-content" class="skip-link">メインコンテンツへスキップ</a>
