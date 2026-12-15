@@ -131,7 +131,12 @@ const INITIAL_VISIBLE_TAGS = 12;
   <section class="search-area" aria-label="トピックの検索と絞り込み">
     <div class="filter-panel">
       <div class="search-field">
-        <span class="search-field__icon" aria-hidden="true">🔍</span>
+        <span class="search-field__icon" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7" />
+            <line x1="20" y1="20" x2="16.2" y2="16.2" />
+          </svg>
+        </span>
         <input
           type="search"
           id="search-input"

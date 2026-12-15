@@ -35,13 +35,13 @@ const categoryLabel: Record<string, string> = {
   .related-topics {
     margin-top: 56px;
     padding-top: 32px;
-    border-top: 1px solid var(--md-sys-color-outline-variant);
+    border-top: 1px solid var(--yukine-hairline);
   }
 
   .related-topics__title {
     font: var(--md-sys-typescale-title-medium);
     font-weight: 700;
-    color: var(--md-sys-color-on-background);
+    color: var(--yukine-midnight-snow);
     margin: 0 0 16px;
     padding: 0;
     border-bottom: none;
@@ -65,19 +65,21 @@ const categoryLabel: Record<string, string> = {
     align-items: center;
     gap: 10px;
     padding: 14px 16px;
-    border: 1px solid var(--md-sys-color-outline-variant);
-    border-radius: var(--md-sys-shape-medium);
-    background: var(--md-sys-color-surface);
-    color: var(--md-sys-color-on-surface);
+    border: 1px solid var(--yukine-hairline);
+    border-radius: var(--md-sys-shape-small);
+    background: var(--yukine-ice-mist);
+    color: var(--yukine-ink-snow);
     text-decoration: none;
     transition: box-shadow var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
                 border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+                background var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
                 transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
   }
 
   .related-topics__link:hover {
-    border-color: var(--md-sys-color-primary);
-    box-shadow: var(--md-sys-elevation-2);
+    border-color: var(--yukine-deep-snow);
+    background: var(--yukine-surface-hover);
+    box-shadow: var(--md-sys-elevation-1);
     transform: translateY(-1px);
     text-decoration: none;
   }
@@ -85,8 +87,8 @@ const categoryLabel: Record<string, string> = {
   .related-topics__badge {
     font: var(--md-sys-typescale-label-small);
     font-weight: 700;
-    padding: 3px 8px;
-    border-radius: var(--md-sys-shape-full);
+    padding: 2px 8px;
+    border-radius: var(--md-sys-shape-extra-small);
     flex-shrink: 0;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -120,7 +122,7 @@ const categoryLabel: Record<string, string> = {
   }
 
   .related-topics__arrow {
-    color: var(--md-sys-color-primary);
+    color: var(--yukine-midnight-snow);
     transition: transform var(--md-sys-motion-duration-short);
     flex-shrink: 0;
   }
