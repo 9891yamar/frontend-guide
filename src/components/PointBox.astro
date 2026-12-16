@@ -5,6 +5,7 @@ interface Props {
 }
 const { title, type = 'info' } = Astro.props;
 const cls = { info: '', tip: 'point-box--tip', warn: 'point-box--warn' }[type];
+const kindLabel = { info: '補足', tip: 'ヒント', warn: '注意' }[type];
 ---
 <aside class={`point-box ${cls}`}>
   <div class="point-box__title">
@@ -29,6 +30,7 @@ const cls = { info: '', tip: 'point-box--tip', warn: 'point-box--warn' }[type];
         <line x1="12" y1="17" x2="12.01" y2="17" />
       </svg>
     )}
+    <span class="point-box__kind">{kindLabel}</span>
     <span>{title}</span>
   </div>
   <div class="point-box__body">

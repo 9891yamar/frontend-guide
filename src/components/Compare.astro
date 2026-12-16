@@ -87,8 +87,9 @@ const { left, right, caption, leftBad = false } = Astro.props;
   }
 
   .compare__label--bad {
-    background: #FCEAE8;
-    color: #9E1B16;
+    background: var(--status-error-bg);
+    color: var(--status-error);
+    border-bottom-color: color-mix(in srgb, var(--status-error) 35%, transparent);
   }
 
   .compare__label--good {

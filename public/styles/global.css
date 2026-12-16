@@ -5,29 +5,33 @@
   --font-mono: 'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* Yukine Color Guideline v2 — Core 8 Colors */
-  --yukine-snow-white: #FBFEFF;      /* 基調／背景 */
-  --yukine-ice-mist: #EFF7FB;        /* 面／カード */
-  --yukine-blue: #A5D3EC;            /* 主役／プライマリ面（文字色には使用禁止） */
-  --yukine-deep-snow: #2F7AA3;       /* ボタン／リンク */
-  --yukine-cyan-glow: #5ED6E5;       /* 光るアクセント（装飾限定・5%以下） */
-  --yukine-midnight-snow: #2F4A5E;   /* 見出し／濃面 */
-  --yukine-ink-snow: #243D4D;        /* 本文テキスト */
-  --yukine-mist-text: #5B7A8A;       /* 補助テキスト（雪白／白背景限定） */
+  --yukine-snow-white: #FBFEFF;      /* 基調／ページの地 */
+  --yukine-ice-mist: #EFF7FB;        /* 面／囲みの地・文中コードの地・パンくず現在地・左ナビ現在地帯 */
+  --yukine-blue: #A5D3EC;            /* 主役／ヒーロー帯（単色）・上部ナビ現在地下線・コード枠（文字色禁止） */
+  --yukine-deep-snow: #2F7AA3;       /* リンク（下線つき）・主ボタン（白文字）・目次現在地（雪白上限定） */
+  --yukine-cyan-glow: #5ED6E5;       /* 小さな飾り専用（5%以下・文字・ボタン・見出し線には不使用） */
+  --yukine-midnight-snow: #2F4A5E;   /* H1〜H3・ロゴ・見出し */
+  --yukine-ink-snow: #243D4D;        /* 本文・カテゴリ文字ラベル・囲み本文・文中コード文字 */
+  --yukine-mist-text: #5B7A8A;       /* 更新日・対応日・パンくず・目次ほか（雪白／白背景限定） */
 
-  /* Yukine-derived structural & interaction tones (same hue family) */
-  --yukine-hairline: #D4E6F0;        /* 繊細な区切り線 */
-  --yukine-border: #B3D1E2;          /* 入力枠・強めの境界線 */
+  /* Yukine-derived structural & hover tones (same hue family) */
+  --yukine-hairline: #D4E6F0;        /* 繊細な罫線 */
+  --yukine-border: #B3D1E2;          /* 入力枠・ボタン枠 */
   --yukine-surface-hover: #E3F0F7;   /* 氷霧上のホバー面 */
-  --yukine-deep-snow-hover: #256487; /* 深雪ブルーのホバー（白文字 6.32:1） */
+  --yukine-deep-snow-hover: #256487; /* 主ボタンホバー（白文字 6.32:1） */
+
+  /* Semantic Status Colors (Take-sama decision 2026-12-16) */
+  --status-error: #C8385A;           /* エラー：文字と線 */
+  --status-error-bg: #FCEEF2;        /* エラー：囲みの地 */
+  --status-warn: #A85A12;            /* 注意：文字と線 */
+  --status-warn-bg: #FDF3E6;         /* 注意：囲みの地 */
 
   /* Material Design 3 Role Mapping (Section 6 of Yukine Color Guideline v2) */
-  /* Primary */
   --md-sys-color-primary: var(--yukine-deep-snow);
   --md-sys-color-on-primary: #FFFFFF;
   --md-sys-color-primary-container: var(--yukine-blue);
   --md-sys-color-on-primary-container: var(--yukine-ink-snow);
 
-  /* Secondary */
   --md-sys-color-secondary: var(--yukine-midnight-snow);
   --md-sys-color-on-secondary: #FFFFFF;
   --md-sys-color-secondary-container: var(--yukine-ice-mist);
@@ -39,11 +43,11 @@
   --md-sys-color-tertiary-container: #E5F4F0;
   --md-sys-color-on-tertiary-container: #14453D;
 
-  /* Error (選択クリア・比較NG等のセマンティック色) */
-  --md-sys-color-error: #A62B24;
+  /* Error (タケ様決定色へ統一) */
+  --md-sys-color-error: var(--status-error);
   --md-sys-color-on-error: #FFFFFF;
-  --md-sys-color-error-container: #FCEAE8;
-  --md-sys-color-on-error-container: #631612;
+  --md-sys-color-error-container: var(--status-error-bg);
+  --md-sys-color-on-error-container: var(--yukine-ink-snow);
 
   /* Surface */
   --md-sys-color-background: var(--yukine-snow-white);
@@ -57,28 +61,14 @@
   --md-sys-color-outline: var(--yukine-border);
   --md-sys-color-outline-variant: var(--yukine-hairline);
 
-  /* Category colors (CSS=Yukine系、HTML/JS/Technique=識別用セマンティック色・CLAUDE.md規約準拠) */
-  --color-css: var(--yukine-deep-snow);
-  --color-css-container: var(--yukine-blue);
-  --color-css-on-container: var(--yukine-ink-snow);
-  --color-html: #D96B00;
-  --color-html-container: #FDEBD3;
-  --color-html-on-container: #8A3C00;
-  --color-js: #C98A00;
-  --color-js-container: #FEF3C7;
-  --color-js-on-container: #6E4600;
-  --color-technique: #6750a4;
-  --color-technique-container: #EDE4FF;
-  --color-technique-on-container: #4C3585;
-
-  /* Code surface tokens (夜雪・墨雪の色相を保った低明度ダーク面) */
-  --code-bg: #192A36;
-  --code-surface: var(--yukine-ink-snow);
-  --code-border: rgba(165, 211, 236, 0.28);
-  --code-text: var(--yukine-ice-mist);
-  --code-muted: #B8D0DF;
-  --code-copied-bg: #1B5E4A;
-  --code-copied-text: #E5F7F0;
+  /* Code surface tokens (Shiki github-dark の現行配色を維持) */
+  --code-bg: #24292e;
+  --code-surface: #2f363d;
+  --code-border: rgba(255, 255, 255, 0.18);
+  --code-text: #e1e4e8;
+  --code-muted: #959da5;
+  --code-copied-bg: #1d6e62;
+  --code-copied-text: #ffffff;
 
   /* Elevation shadows (控えめ・ヘアライン中心) */
   --md-sys-elevation-0: none;
@@ -87,9 +77,9 @@
   --md-sys-elevation-3: 0 8px 20px rgba(36, 61, 77, 0.11);
 
   /* Typography */
-  --md-sys-typescale-display-large: 700 2.5rem/1.18 var(--font-sans);
+  --md-sys-typescale-display-large: 700 2.5rem/1.2 var(--font-sans);
   --md-sys-typescale-headline-large: 700 2rem/1.3 var(--font-sans);
-  --md-sys-typescale-headline-medium: 700 1.45rem/1.35 var(--font-sans);
+  --md-sys-typescale-headline-medium: 700 1.5rem/1.35 var(--font-sans);
   --md-sys-typescale-headline-small: 700 1.25rem/1.4 var(--font-sans);
   --md-sys-typescale-title-large: 700 1.1875rem/1.45 var(--font-sans);
   --md-sys-typescale-title-medium: 700 1rem/1.45 var(--font-sans);
@@ -101,9 +91,9 @@
   /* Shape (端正な角丸矩形を基準とし、full は正円アイコンボタンに限定) */
   --md-sys-shape-extra-small: 4px;
   --md-sys-shape-small: 6px;
-  --md-sys-shape-medium: 10px;
-  --md-sys-shape-large: 12px;
-  --md-sys-shape-extra-large: 16px;
+  --md-sys-shape-medium: 8px;
+  --md-sys-shape-large: 10px;
+  --md-sys-shape-extra-large: 14px;
   --md-sys-shape-full: 9999px;
 
   /* Spacing */
@@ -197,22 +187,8 @@ a:hover {
   position: sticky;
   top: 0;
   z-index: 110;
-  background: rgba(251, 254, 255, 0.94);
-  backdrop-filter: blur(8px);
+  background: var(--yukine-snow-white);
   border-bottom: 1px solid var(--yukine-hairline);
-}
-
-/* シアンの光の極細アクセントライン（装飾限定・面積1%未満） */
-.top-app-bar::before {
-  content: '';
-  display: block;
-  height: 2px;
-  background: linear-gradient(
-    90deg,
-    var(--yukine-blue) 0%,
-    var(--yukine-cyan-glow) 50%,
-    var(--yukine-blue) 100%
-  );
 }
 
 .top-app-bar__inner {
@@ -250,8 +226,9 @@ a:hover {
 .top-app-bar__nav {
   margin-left: auto;
   display: flex;
-  align-items: center;
-  gap: 4px;
+  align-items: stretch;
+  height: 100%;
+  gap: 6px;
 }
 
 .nav-drawer__header {
@@ -259,30 +236,29 @@ a:hover {
 }
 
 .nav-link {
+  display: inline-flex;
+  align-items: center;
   font: var(--md-sys-typescale-label-large);
   color: var(--yukine-ink-snow);
-  padding: 7px 13px;
-  border-radius: var(--md-sys-shape-small);
+  padding: 0 12px;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
   white-space: nowrap;
-  transition: background var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
-              color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+  transition: color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+              border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 }
 
 .nav-link:hover {
-  background: var(--yukine-ice-mist);
-  color: var(--yukine-midnight-snow);
+  color: var(--yukine-deep-snow);
+  border-bottom-color: var(--yukine-hairline);
   text-decoration: none;
 }
 
+/* 上部ナビ現在地：雪音ブルーの下線（単色） */
 .nav-link[aria-current="page"] {
-  background: var(--yukine-blue);
-  color: var(--yukine-ink-snow);
+  color: var(--yukine-midnight-snow);
   font-weight: 700;
-}
-
-.nav-link--technique[aria-current="page"] {
-  background: var(--color-technique-container);
-  color: var(--color-technique-on-container);
+  border-bottom-color: var(--yukine-blue);
 }
 
 /* ===== Main Content ===== */
@@ -294,48 +270,25 @@ a:hover {
   min-width: 0;
 }
 
-/* ===== Hero ===== */
+/* ===== Hero（雪音ブルーの単色帯・グラデーションなし） ===== */
 .hero {
-  background: var(--yukine-ice-mist);
+  background: var(--yukine-blue);
   border-bottom: 1px solid var(--yukine-hairline);
   padding: 36px 24px 32px;
 }
 
 .hero__inner {
-  position: relative;
   max-width: 1152px;
   margin: 0 auto;
-  padding-left: 20px;
   text-align: left;
 }
 
-/* 雪音ブルー＋シアンの光の縦アクセントライン（装飾限定） */
-.hero__inner::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 2px;
-  bottom: 2px;
-  width: 4px;
-  border-radius: 2px;
-  background: linear-gradient(
-    180deg,
-    var(--yukine-cyan-glow) 0%,
-    var(--yukine-blue) 52%,
-    var(--yukine-deep-snow) 100%
-  );
-}
-
 .hero__eyebrow {
-  display: inline-block;
-  padding: 3px 10px;
-  border-radius: var(--md-sys-shape-extra-small);
-  background: var(--yukine-blue);
-  color: var(--yukine-ink-snow);
   font: var(--md-sys-typescale-label-small);
   font-weight: 700;
+  color: var(--yukine-ink-snow);
   letter-spacing: 0.02em;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 .hero__title {
@@ -370,8 +323,7 @@ a:hover {
   color: var(--yukine-ink-snow);
   font: var(--md-sys-typescale-label-large);
   transition: border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
-              color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
-              background var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+              color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 }
 
 .hero-stat:hover {
@@ -379,18 +331,6 @@ a:hover {
   border-color: var(--yukine-deep-snow);
   color: var(--yukine-deep-snow);
 }
-
-.hero-stat__dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  flex-shrink: 0;
-}
-
-.hero-stat--css .hero-stat__dot { background: var(--color-css); }
-.hero-stat--html .hero-stat__dot { background: var(--color-html); }
-.hero-stat--js .hero-stat__dot { background: var(--color-js); }
-.hero-stat--technique .hero-stat__dot { background: var(--color-technique); }
 
 .hero-stat__count {
   font-family: var(--font-mono);
@@ -436,7 +376,7 @@ a:hover {
 .topic-card__badges {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex-shrink: 0;
 }
 
@@ -452,7 +392,7 @@ a:hover {
   color: #FFFFFF;
 }
 
-/* ===== Search & Filter Panel ===== */
+/* ===== Search & Filter Area（カード囲みをなくし雪白の地にフラット配置） ===== */
 .search-area {
   max-width: 1200px;
   margin: 24px auto 0;
@@ -460,10 +400,9 @@ a:hover {
 }
 
 .filter-panel {
-  background: var(--yukine-ice-mist);
-  border: 1px solid var(--yukine-hairline);
-  border-radius: var(--md-sys-shape-medium);
-  padding: 18px 20px;
+  background: transparent;
+  border-bottom: 1px solid var(--yukine-hairline);
+  padding: 4px 0 20px;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -496,6 +435,7 @@ a:hover {
   color: var(--yukine-mist-text);
 }
 
+/* シアンの光：検索入力フォーカス時の小さな飾り（5%以下） */
 .search-field__input:focus-visible {
   border-color: var(--yukine-deep-snow);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--yukine-cyan-glow) 35%, transparent);
@@ -537,7 +477,7 @@ a:hover {
   background: var(--yukine-ice-mist);
 }
 
-/* ===== Filter Chips ===== */
+/* ===== Filter Chips（カテゴリ色なし・統一デザイン） ===== */
 .filter-chips {
   display: flex;
   flex-wrap: wrap;
@@ -571,7 +511,7 @@ a:hover {
 }
 
 .chip:hover {
-  background: var(--yukine-surface-hover);
+  background: var(--yukine-ice-mist);
   border-color: var(--yukine-border);
 }
 
@@ -588,38 +528,6 @@ a:hover {
   color: #FFFFFF;
   font-weight: 700;
 }
-
-.chip--css.active {
-  background: var(--color-css-container);
-  color: var(--color-css-on-container);
-  border-color: var(--color-css);
-}
-.chip--html.active {
-  background: var(--color-html-container);
-  color: var(--color-html-on-container);
-  border-color: color-mix(in srgb, var(--color-html) 50%, transparent);
-}
-.chip--js.active {
-  background: var(--color-js-container);
-  color: var(--color-js-on-container);
-  border-color: color-mix(in srgb, var(--color-js) 55%, transparent);
-}
-.chip--technique.active {
-  background: var(--color-technique-container);
-  color: var(--color-technique-on-container);
-  border-color: color-mix(in srgb, var(--color-technique) 45%, transparent);
-}
-
-.chip__dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 2px;
-}
-
-.chip--css .chip__dot { background: var(--color-css); }
-.chip--html .chip__dot { background: var(--color-html); }
-.chip--js .chip__dot { background: var(--color-js); }
-.chip--technique .chip__dot { background: var(--color-technique); }
 
 /* ===== Tag Filter ===== */
 .filter-chips--tags {
@@ -657,7 +565,7 @@ a:hover {
 }
 
 .chip--tag:hover {
-  background: var(--yukine-surface-hover);
+  background: var(--yukine-ice-mist);
   border-color: var(--yukine-border);
   color: var(--yukine-midnight-snow);
 }
@@ -691,6 +599,7 @@ a:hover {
   transition: background var(--md-sys-motion-duration-short), border-color var(--md-sys-motion-duration-short), color var(--md-sys-motion-duration-short);
 }
 
+/* 雪白の地の上に配置（深雪ブルー文字 4.67:1 AA） */
 .tag-toggle-btn {
   border: 1px solid var(--yukine-border);
   background: var(--yukine-snow-white);
@@ -703,17 +612,19 @@ a:hover {
   color: var(--yukine-ink-snow);
 }
 
+/* エラー色（タケ様決定 #C8385A / #FCEEF2） */
 .tag-clear-btn {
-  border: 1px solid color-mix(in srgb, var(--md-sys-color-error) 25%, transparent);
-  background: var(--md-sys-color-error-container);
-  color: var(--md-sys-color-error);
+  border: 1px solid var(--status-error);
+  background: var(--status-error-bg);
+  color: var(--status-error);
 }
 
 .tag-clear-btn:hover {
-  background: color-mix(in srgb, var(--md-sys-color-error) 16%, var(--md-sys-color-error-container));
+  background: var(--status-error);
+  color: #FFFFFF;
 }
 
-/* ===== Category Header ===== */
+/* ===== Category Header（カテゴリ色帯なし・文字ラベルのみ） ===== */
 .category-header {
   display: flex;
   align-items: flex-end;
@@ -724,13 +635,8 @@ a:hover {
   margin-bottom: 28px;
   background: var(--yukine-ice-mist);
   border: 1px solid var(--yukine-hairline);
-  border-left: 4px solid var(--color-css);
   border-radius: var(--md-sys-shape-medium);
 }
-
-[data-category="html"] .category-header { border-left-color: var(--color-html); }
-[data-category="js"] .category-header { border-left-color: var(--color-js); }
-[data-category="technique"] .category-header { border-left-color: var(--color-technique); }
 
 .category-header__main {
   flex: 1;
@@ -738,22 +644,13 @@ a:hover {
 }
 
 .category-header__badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 9px;
-  border-radius: var(--md-sys-shape-extra-small);
+  display: inline-block;
   font: var(--md-sys-typescale-label-small);
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  margin-bottom: 10px;
-  background: var(--color-css-container);
-  color: var(--color-css-on-container);
+  color: var(--yukine-ink-snow);
+  letter-spacing: 0.02em;
+  margin-bottom: 6px;
 }
-
-[data-category="html"] .category-header__badge { background: var(--color-html-container); color: var(--color-html-on-container); }
-[data-category="js"] .category-header__badge { background: var(--color-js-container); color: var(--color-js-on-container); }
-[data-category="technique"] .category-header__badge { background: var(--color-technique-container); color: var(--color-technique-on-container); }
 
 .category-header__title {
   font: var(--md-sys-typescale-headline-large);
@@ -771,7 +668,7 @@ a:hover {
   font-family: var(--font-mono);
   font-size: 0.85em;
   background: var(--yukine-snow-white);
-  color: var(--yukine-midnight-snow);
+  color: var(--yukine-ink-snow);
   border: 1px solid var(--yukine-hairline);
   padding: 1px 5px;
   border-radius: var(--md-sys-shape-extra-small);
@@ -783,8 +680,6 @@ a:hover {
   align-items: center;
   gap: 8px;
   margin-bottom: 18px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--yukine-hairline);
 }
 
 .topics-section__title {
@@ -873,10 +768,10 @@ a:hover {
   background: var(--yukine-deep-snow-hover);
 }
 
-/* ===== Topic Card ===== */
+/* ===== Topic Card（雪白地＋細罫線・上端色線なし・カテゴリ文字ラベル） ===== */
 .topic-card {
   position: relative;
-  background: var(--yukine-ice-mist);
+  background: var(--yukine-snow-white);
   border: 1px solid var(--yukine-hairline);
   border-radius: var(--md-sys-shape-medium);
   overflow: hidden;
@@ -901,15 +796,6 @@ a:hover {
   outline-offset: 2px;
 }
 
-.topic-card__bar {
-  height: 3px;
-  background: var(--color-css);
-}
-
-.topic-card[data-category="html"] .topic-card__bar { background: var(--color-html); }
-.topic-card[data-category="js"] .topic-card__bar { background: var(--color-js); }
-.topic-card[data-category="technique"] .topic-card__bar { background: var(--color-technique); }
-
 .topic-card__body {
   padding: 18px 20px;
   flex: 1;
@@ -920,9 +806,9 @@ a:hover {
 
 .topic-card__header {
   display: flex;
-  align-items: flex-start;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
 }
 
 .topic-card__title {
@@ -939,9 +825,8 @@ a:hover {
 }
 
 .topic-card__link:hover {
-  color: var(--yukine-ink-snow);
+  color: var(--yukine-deep-snow);
   text-decoration: underline;
-  text-decoration-color: var(--yukine-deep-snow);
   text-underline-offset: 3px;
 }
 
@@ -956,33 +841,12 @@ a:hover {
   z-index: 1;
 }
 
+/* カテゴリは本文と同じ墨雪の文字ラベルのみ（色帯・飾りなし・大文字変換なし） */
 .topic-card__category-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: var(--md-sys-shape-extra-small);
   font: var(--md-sys-typescale-label-small);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  color: var(--yukine-ink-snow);
   flex-shrink: 0;
-  background: var(--color-css-container);
-  color: var(--color-css-on-container);
-}
-
-.topic-card[data-category="html"] .topic-card__category-badge {
-  background: var(--color-html-container);
-  color: var(--color-html-on-container);
-}
-
-.topic-card[data-category="js"] .topic-card__category-badge {
-  background: var(--color-js-container);
-  color: var(--color-js-on-container);
-}
-
-.topic-card[data-category="technique"] .topic-card__category-badge {
-  background: var(--color-technique-container);
-  color: var(--color-technique-on-container);
 }
 
 .topic-card__desc {
@@ -1001,7 +865,7 @@ a:hover {
 .topic-card__tag {
   font: var(--md-sys-typescale-label-small);
   color: var(--yukine-ink-snow);
-  background: var(--yukine-snow-white);
+  background: var(--yukine-ice-mist);
   border: 1px solid var(--yukine-hairline);
   padding: 2px 8px;
   border-radius: var(--md-sys-shape-extra-small);
@@ -1012,7 +876,7 @@ a:hover {
   z-index: 2;
   cursor: pointer;
   border: 1px solid var(--yukine-hairline);
-  background: var(--yukine-snow-white);
+  background: var(--yukine-ice-mist);
   color: var(--yukine-ink-snow);
   font: var(--md-sys-typescale-label-small);
   padding: 2px 8px;
@@ -1048,12 +912,8 @@ a:hover {
 
 .topic-card__date-label {
   font-family: var(--font-sans);
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-weight: 700;
-  letter-spacing: 0.03em;
-  padding: 1px 6px;
-  border-radius: var(--md-sys-shape-extra-small);
-  background: var(--yukine-ice-mist);
   color: var(--yukine-ink-snow);
 }
 
@@ -1102,10 +962,25 @@ a:hover {
 
 .topic-page__breadcrumb a {
   color: var(--yukine-deep-snow);
+  text-decoration: underline;
+  text-decoration-color: var(--yukine-blue);
+  text-underline-offset: 3px;
+}
+
+.topic-page__breadcrumb a:hover {
+  text-decoration-color: var(--yukine-deep-snow);
+}
+
+/* パンくず現在地：氷霧の帯＋墨雪文字（10.47:1 AA） */
+.topic-page__breadcrumb [aria-current="page"] {
+  background: var(--yukine-ice-mist);
+  color: var(--yukine-ink-snow);
+  padding: 2px 8px;
+  border-radius: var(--md-sys-shape-extra-small);
 }
 
 .topic-page__header {
-  margin-bottom: 28px;
+  margin-bottom: 32px;
   padding-bottom: 24px;
   border-bottom: 1px solid var(--yukine-hairline);
 }
@@ -1115,42 +990,21 @@ a:hover {
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
+/* カテゴリは本文と同じ墨雪の文字ラベル（色帯・飾りなし） */
 .topic-page__category {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 10px;
-  border-radius: var(--md-sys-shape-extra-small);
   font: var(--md-sys-typescale-label-small);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  color: var(--yukine-ink-snow);
   text-decoration: none;
-  background: var(--color-css-container);
-  color: var(--color-css-on-container);
 }
 
 .topic-page__category:hover {
-  text-decoration: none;
-  filter: brightness(0.96);
-}
-
-[data-category="html"] .topic-page__category {
-  background: var(--color-html-container);
-  color: var(--color-html-on-container);
-}
-
-[data-category="js"] .topic-page__category {
-  background: var(--color-js-container);
-  color: var(--color-js-on-container);
-}
-
-[data-category="technique"] .topic-page__category {
-  background: var(--color-technique-container);
-  color: var(--color-technique-on-container);
+  color: var(--yukine-deep-snow);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .topic-page__title {
@@ -1192,7 +1046,7 @@ a:hover {
   border-radius: var(--md-sys-shape-extra-small);
 }
 
-/* Desktop sticky sidebar ToC (web.dev / Starlight 風の枠なし左罫線構成) */
+/* Desktop sticky sidebar ToC（雪白の地の上＋左細罫線・現在地は深雪ブルー 4.67:1 AA） */
 .toc-sidebar {
   position: sticky;
   top: 88px;
@@ -1291,6 +1145,7 @@ a:hover {
   text-decoration: none;
 }
 
+/* 目次現在地：雪白の地の上に深雪ブルー文字（4.67:1 AA） */
 .toc-list__link.is-active {
   color: var(--yukine-deep-snow);
   font-weight: 700;
@@ -1317,25 +1172,12 @@ a:hover {
   text-decoration-color: var(--yukine-deep-snow);
 }
 
+/* H2：下線装飾をなくし、文字サイズ・夜雪色・余白だけで見出しの階層を作る（SmartHR方式） */
 .article-body h2:not(.related-topics__title) {
-  position: relative;
   font: var(--md-sys-typescale-headline-medium);
-  margin: 48px 0 16px;
-  padding-bottom: 10px;
-  border-bottom: 2px solid var(--yukine-blue);
+  margin: 52px 0 18px;
   color: var(--yukine-midnight-snow);
   scroll-margin-top: 84px;
-}
-
-/* 見出し下線の先頭36pxだけシアンの光を添える（装飾限定） */
-.article-body h2:not(.related-topics__title)::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: -2px;
-  width: 36px;
-  height: 2px;
-  background: var(--yukine-cyan-glow);
 }
 
 .article-body > h2:first-child {
@@ -1344,7 +1186,7 @@ a:hover {
 
 .article-body h3 {
   font: var(--md-sys-typescale-title-large);
-  margin: 32px 0 12px;
+  margin: 34px 0 12px;
   color: var(--yukine-midnight-snow);
   scroll-margin-top: 84px;
 }
@@ -1364,17 +1206,18 @@ a:hover {
   margin-bottom: 8px;
 }
 
+/* 文中コード：氷霧の地＋墨雪文字（10.47:1 AA） */
 .article-body code {
   font-family: var(--font-mono);
   font-size: 0.86em;
   background: var(--yukine-ice-mist);
-  color: var(--yukine-midnight-snow);
+  color: var(--yukine-ink-snow);
   padding: 2px 6px;
   border-radius: var(--md-sys-shape-extra-small);
   border: 1px solid var(--yukine-hairline);
 }
 
-/* Code Block Wrapper & Copy Button */
+/* Code Block Wrapper & Copy Button（コード配色はShiki既定を維持、枠のみ雪音ブルー） */
 .code-block-wrap {
   position: relative;
   margin: 24px 0;
@@ -1382,14 +1225,14 @@ a:hover {
 }
 
 .article-body pre {
-  background-color: var(--code-bg) !important;
+  background: var(--code-bg);
   color: var(--code-text);
   padding: 22px 24px;
   border-radius: var(--md-sys-shape-medium);
   overflow-x: auto;
   max-width: 100%;
   margin: 24px 0;
-  border: 1px solid rgba(165, 211, 236, 0.18);
+  border: 1.5px solid var(--yukine-blue);
 }
 
 .code-block-wrap pre {
@@ -1415,8 +1258,9 @@ a:hover {
   transition: background var(--md-sys-motion-duration-short), border-color var(--md-sys-motion-duration-short);
 }
 
+/* シアンの光：コピーボタンホバー枠線の小さな飾り（5%以下） */
 .code-copy-btn:hover {
-  background: var(--yukine-midnight-snow);
+  background: #3b444d;
   border-color: var(--yukine-cyan-glow);
 }
 
@@ -1479,7 +1323,7 @@ a:hover {
   font-weight: 700;
   color: var(--yukine-midnight-snow);
   white-space: nowrap;
-  border-bottom: 2px solid var(--yukine-blue);
+  border-bottom: 1.5px solid var(--yukine-blue);
 }
 
 .article-body td {
@@ -1534,7 +1378,7 @@ a:hover {
 }
 
 .demo-block__label-icon {
-  color: var(--yukine-deep-snow);
+  color: var(--yukine-midnight-snow);
   flex-shrink: 0;
 }
 
@@ -1586,6 +1430,7 @@ a:hover {
 .demo-panel--code {
   position: relative;
   background: var(--code-bg);
+  border-top: 1.5px solid var(--yukine-blue);
   border-radius: 0 0 var(--md-sys-shape-medium) var(--md-sys-shape-medium);
 }
 
@@ -1626,7 +1471,7 @@ a:hover {
 }
 
 .demo-copy-btn:hover {
-  background: var(--yukine-midnight-snow);
+  background: #3b444d;
   border-color: var(--yukine-cyan-glow);
 }
 
@@ -1636,7 +1481,7 @@ a:hover {
   border-color: #5EC2A2;
 }
 
-/* ===== Point Box ===== */
+/* ===== Point Box（線アイコン＋種別語「補足」「ヒント」「注意」・本文はすべて墨雪） ===== */
 .point-box {
   background: var(--yukine-ice-mist);
   color: var(--yukine-ink-snow);
@@ -1649,24 +1494,26 @@ a:hover {
 
 .point-box--tip {
   background: var(--md-sys-color-tertiary-container);
-  color: var(--md-sys-color-on-tertiary-container);
+  color: var(--yukine-ink-snow);
   border-color: #B7DDD3;
   border-left-color: var(--md-sys-color-tertiary);
 }
 
+/* 注意の色（タケ様決定 #A85A12 / #FDF3E6・本文は墨雪 #243D4D） */
 .point-box--warn {
-  background: #FDF6E3;
-  color: #4F3500;
-  border-color: #ECD7A2;
-  border-left-color: #B87A00;
+  background: var(--status-warn-bg);
+  color: var(--yukine-ink-snow);
+  border-color: color-mix(in srgb, var(--status-warn) 35%, transparent);
+  border-left-color: var(--status-warn);
 }
 
 .point-box__title {
   font: var(--md-sys-typescale-title-medium);
   color: var(--yukine-midnight-snow);
-  margin-bottom: 6px;
+  margin-bottom: 8px;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -1675,12 +1522,21 @@ a:hover {
 }
 
 .point-box--warn .point-box__title {
-  color: #4F3500;
+  color: var(--status-warn);
+}
+
+.point-box__kind {
+  font: var(--md-sys-typescale-label-small);
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: var(--md-sys-shape-extra-small);
+  border: 1px solid currentColor;
+  line-height: 1.4;
 }
 
 .point-box__icon {
   flex-shrink: 0;
-  color: var(--yukine-deep-snow);
+  color: var(--yukine-midnight-snow);
 }
 
 .point-box--tip .point-box__icon {
@@ -1688,7 +1544,11 @@ a:hover {
 }
 
 .point-box--warn .point-box__icon {
-  color: #9A6500;
+  color: var(--status-warn);
+}
+
+.point-box__body {
+  color: var(--yukine-ink-snow);
 }
 
 .point-box__body > :last-child {
@@ -1696,12 +1556,19 @@ a:hover {
 }
 
 .point-box code {
-  background: rgba(251, 254, 255, 0.8);
+  background: rgba(251, 254, 255, 0.85);
   border-color: rgba(36, 61, 77, 0.16);
-  color: inherit;
+  color: var(--yukine-ink-snow);
 }
 
-/* ===== Reference Link ===== */
+/* 氷霧囲み内のリンクは夜雪＋下線（深雪ブルー on 氷霧 4.37:1 を回避） */
+.point-box a {
+  color: var(--yukine-midnight-snow);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ===== Reference Link（雪白の地の上・深雪ブルー 4.67:1 AA） ===== */
 .reference-link {
   display: inline-flex;
   align-items: center;
@@ -1765,6 +1632,10 @@ a:hover {
   text-decoration: none;
 }
 
+.site-footer__logo .top-app-bar__logo-icon {
+  color: var(--yukine-midnight-snow);
+}
+
 .site-footer__desc {
   font: var(--md-sys-typescale-body-medium);
   color: var(--yukine-ink-snow);
@@ -1776,15 +1647,16 @@ a:hover {
   gap: 6px 16px;
 }
 
+/* 氷霧面上のリンクは夜雪＋下線（8.56:1 AA） */
 .site-footer__nav a {
-  color: var(--yukine-ink-snow);
+  color: var(--yukine-midnight-snow);
   font: var(--md-sys-typescale-label-large);
 }
 
 .site-footer__nav a:hover {
   color: var(--yukine-midnight-snow);
   text-decoration: underline;
-  text-decoration-color: var(--yukine-deep-snow);
+  text-underline-offset: 3px;
 }
 
 .site-footer__top {
@@ -1900,6 +1772,7 @@ a:hover {
     top: 0;
     right: 0;
     bottom: 0;
+    height: auto;
     width: min(300px, 85vw);
     flex-direction: column;
     align-items: stretch;
@@ -1960,12 +1833,22 @@ a:hover {
   .nav-link {
     padding: 12px 16px;
     border-radius: var(--md-sys-shape-small);
+    border-bottom: none;
+    margin-bottom: 0;
     font-size: 1rem;
     width: 100%;
   }
 
-  .nav-link--technique {
-    margin-top: 4px;
+  .nav-link:hover {
+    background: var(--yukine-ice-mist);
+    color: var(--yukine-midnight-snow);
+  }
+
+  /* モバイルドロワー現在地：氷霧の帯＋夜雪太字（8.56:1 AA） */
+  .nav-link[aria-current="page"] {
+    background: var(--yukine-ice-mist);
+    color: var(--yukine-midnight-snow);
+    border-left: 3px solid var(--yukine-blue);
   }
 }
 
@@ -1976,10 +1859,6 @@ a:hover {
 
   .hero {
     padding: 24px 16px 22px;
-  }
-
-  .hero__inner {
-    padding-left: 16px;
   }
 
   .hero__title {
@@ -1994,10 +1873,6 @@ a:hover {
   .search-area,
   .new-section {
     padding: 0 16px;
-  }
-
-  .filter-panel {
-    padding: 14px;
   }
 
   .main-content,

@@ -12,7 +12,7 @@ const { topics } = Astro.props;
 const categoryLabel: Record<string, string> = {
   css: 'CSS',
   html: 'HTML',
-  js: 'JS / Web API',
+  js: 'JS',
   technique: 'テクニック',
 };
 ---
@@ -63,7 +63,7 @@ const categoryLabel: Record<string, string> = {
   .related-topics__link {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     padding: 14px 16px;
     border: 1px solid var(--yukine-hairline);
     border-radius: var(--md-sys-shape-small);
@@ -84,34 +84,12 @@ const categoryLabel: Record<string, string> = {
     text-decoration: none;
   }
 
+  /* カテゴリは本文と同じ墨雪の文字ラベルのみ（色帯・飾りなし） */
   .related-topics__badge {
     font: var(--md-sys-typescale-label-small);
     font-weight: 700;
-    padding: 2px 8px;
-    border-radius: var(--md-sys-shape-extra-small);
+    color: var(--yukine-ink-snow);
     flex-shrink: 0;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-
-  [data-category="css"] .related-topics__badge {
-    background: var(--color-css-container);
-    color: var(--color-css-on-container);
-  }
-
-  [data-category="html"] .related-topics__badge {
-    background: var(--color-html-container);
-    color: var(--color-html-on-container);
-  }
-
-  [data-category="js"] .related-topics__badge {
-    background: var(--color-js-container);
-    color: var(--color-js-on-container);
-  }
-
-  [data-category="technique"] .related-topics__badge {
-    background: var(--color-technique-container);
-    color: var(--color-technique-on-container);
   }
 
   .related-topics__name {
