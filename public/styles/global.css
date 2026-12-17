@@ -20,8 +20,9 @@
   --yukine-surface-hover: #E3F0F7;   /* 氷霧上のホバー面 */
   --yukine-deep-snow-hover: #256487; /* 主ボタンホバー（白文字 6.32:1） */
 
-  /* Semantic Status Colors (Take-sama decision 2026-12-16) */
-  --status-error: #C8385A;           /* エラー：文字と線 */
+  /* Semantic Status Colors (Take-sama decision 2026-12-16 / 2026-12-17) */
+  --status-error: #C8385A;           /* エラー：線 */
+  --status-error-text: #C43456;      /* エラー：文字（#FCEEF2 上で AA 4.58:1） */
   --status-error-bg: #FCEEF2;        /* エラー：囲みの地 */
   --status-warn: #A85A12;            /* 注意：文字と線 */
   --status-warn-bg: #FDF3E6;         /* 注意：囲みの地 */
@@ -44,7 +45,7 @@
   --md-sys-color-on-tertiary-container: #14453D;
 
   /* Error (タケ様決定色へ統一) */
-  --md-sys-color-error: var(--status-error);
+  --md-sys-color-error: var(--status-error-text);
   --md-sys-color-on-error: #FFFFFF;
   --md-sys-color-error-container: var(--status-error-bg);
   --md-sys-color-on-error-container: var(--yukine-ink-snow);
@@ -612,15 +613,16 @@ a:hover {
   color: var(--yukine-ink-snow);
 }
 
-/* エラー色（タケ様決定 #C8385A / #FCEEF2） */
+/* エラー色（タケ様決定：文字 #C43456 / 線 #C8385A / 地 #FCEEF2・AA 4.58:1） */
 .tag-clear-btn {
   border: 1px solid var(--status-error);
   background: var(--status-error-bg);
-  color: var(--status-error);
+  color: var(--status-error-text);
 }
 
 .tag-clear-btn:hover {
-  background: var(--status-error);
+  background: var(--status-error-text);
+  border-color: var(--status-error-text);
   color: #FFFFFF;
 }
 
