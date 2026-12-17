@@ -10,13 +10,13 @@ topics.sort((a, b) => b.data.publishedAt.localeCompare(a.data.publishedAt));
     <nav class="topic-page__breadcrumb" aria-label="パンくず">
       <a href="/">ホーム</a>
       <span aria-hidden="true">›</span>
-      <span aria-current="page">JS / Web API</span>
+      <span aria-current="page">JS</span>
     </nav>
 
     <header class="category-header">
       <div class="category-header__main">
-        <span class="category-header__badge">JS / Web API</span>
-        <h1 class="category-header__title">JS / Web API トピック</h1>
+        <span class="category-header__badge">JS</span>
+        <h1 class="category-header__title">JS トピック</h1>
         <p class="category-header__desc">
           Intersection Observer、View Transitions、Navigation API など、ライブラリに頼らず使えるブラウザ標準 API を解説します。
         </p>
@@ -33,13 +33,12 @@ topics.sort((a, b) => b.data.publishedAt.localeCompare(a.data.publishedAt));
     <div class="topics-grid" id="category-topics-grid">
       {topics.map(topic => (
         <article class="topic-card" data-category="js" data-date={topic.data.publishedAt}>
-          <div class="topic-card__bar"></div>
           <div class="topic-card__body">
             <div class="topic-card__header">
               <h2 class="topic-card__title">
                 <a href={`/js/${topic.id}`} class="topic-card__link">{topic.data.title}</a>
               </h2>
-              <span class="topic-card__category-badge">JS / Web API</span>
+              <span class="topic-card__category-badge">JS</span>
             </div>
             <p class="topic-card__desc">{topic.data.description}</p>
             <div class="topic-card__tags">

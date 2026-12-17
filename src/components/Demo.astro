@@ -6,7 +6,12 @@ const { label = 'ライブデモ' } = Astro.props;
 ---
 <div class="demo-block">
   <div class="demo-block__header">
-    <span class="demo-block__label">▶ {label}</span>
+    <span class="demo-block__label">
+      <svg class="demo-block__label-icon" width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+        <path d="M4 2.5v11l9-5.5-9-5.5z" />
+      </svg>
+      <span>{label}</span>
+    </span>
     <div class="demo-tabs" role="tablist" aria-label="コード表示切り替え">
       <button class="demo-tab demo-tab--active" data-tab="preview" role="tab" aria-selected="true" aria-controls="demo-panel-preview" type="button">Preview</button>
       <button class="demo-tab" data-tab="html" role="tab" aria-selected="false" aria-controls="demo-panel-html" type="button">HTML</button>

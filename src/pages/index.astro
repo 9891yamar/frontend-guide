@@ -36,14 +36,14 @@ const allTopics = [
 const categoryLabel: Record<string, string> = {
   css: 'CSS',
   html: 'HTML',
-  js: 'JS / Web API',
+  js: 'JS',
   technique: 'テクニック',
 };
 
 const categoryStats = [
   { key: 'css', label: 'CSS', count: cssTopics.length, href: '/css' },
   { key: 'html', label: 'HTML', count: htmlTopics.length, href: '/html' },
-  { key: 'js', label: 'JS / Web API', count: jsTopics.length, href: '/js' },
+  { key: 'js', label: 'JS', count: jsTopics.length, href: '/js' },
   { key: 'technique', label: 'テクニック', count: techniqueTopics.length, href: '/technique' },
 ];
 
@@ -79,8 +79,7 @@ const INITIAL_VISIBLE_TAGS = 12;
       </p>
       <div class="hero__stats" aria-label="カテゴリ別トピック数">
         {categoryStats.map(stat => (
-          <a href={stat.href} class={`hero-stat hero-stat--${stat.key}`}>
-            <span class="hero-stat__dot" aria-hidden="true"></span>
+          <a href={stat.href} class="hero-stat">
             <span class="hero-stat__label">{stat.label}</span>
             <span class="hero-stat__count">{stat.count}</span>
           </a>
@@ -98,7 +97,6 @@ const INITIAL_VISIBLE_TAGS = 12;
       <div class="new-section__grid">
         {newTopics.map(topic => (
           <article class="topic-card topic-card--new" data-category={topic.categoryKey}>
-            <div class="topic-card__bar"></div>
             <div class="topic-card__body">
               <div class="topic-card__header">
                 <h3 class="topic-card__title">
@@ -131,7 +129,12 @@ const INITIAL_VISIBLE_TAGS = 12;
   <section class="search-area" aria-label="トピックの検索と絞り込み">
     <div class="filter-panel">
       <div class="search-field">
-        <span class="search-field__icon" aria-hidden="true">🔍</span>
+        <span class="search-field__icon" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7" />
+            <line x1="20" y1="20" x2="16.2" y2="16.2" />
+          </svg>
+        </span>
         <input
           type="search"
           id="search-input"
@@ -147,17 +150,17 @@ const INITIAL_VISIBLE_TAGS = 12;
         <button class="chip active" data-filter="all" aria-pressed="true" type="button">
           すべて <span class="chip__count">{allTopics.length}</span>
         </button>
-        <button class="chip chip--css" data-filter="css" aria-pressed="false" type="button">
-          <span class="chip__dot" aria-hidden="true"></span>CSS <span class="chip__count">{cssTopics.length}</span>
+        <button class="chip" data-filter="css" aria-pressed="false" type="button">
+          CSS <span class="chip__count">{cssTopics.length}</span>
         </button>
-        <button class="chip chip--html" data-filter="html" aria-pressed="false" type="button">
-          <span class="chip__dot" aria-hidden="true"></span>HTML <span class="chip__count">{htmlTopics.length}</span>
+        <button class="chip" data-filter="html" aria-pressed="false" type="button">
+          HTML <span class="chip__count">{htmlTopics.length}</span>
         </button>
-        <button class="chip chip--js" data-filter="js" aria-pressed="false" type="button">
-          <span class="chip__dot" aria-hidden="true"></span>JS / Web API <span class="chip__count">{jsTopics.length}</span>
+        <button class="chip" data-filter="js" aria-pressed="false" type="button">
+          JS <span class="chip__count">{jsTopics.length}</span>
         </button>
-        <button class="chip chip--technique" data-filter="technique" aria-pressed="false" type="button">
-          <span class="chip__dot" aria-hidden="true"></span>テクニック <span class="chip__count">{techniqueTopics.length}</span>
+        <button class="chip" data-filter="technique" aria-pressed="false" type="button">
+          テクニック <span class="chip__count">{techniqueTopics.length}</span>
         </button>
       </div>
 
@@ -215,7 +218,6 @@ const INITIAL_VISIBLE_TAGS = 12;
           data-tags={topic.data.tags.map(t => t.toLowerCase()).join('|')}
           data-date={topic.data.publishedAt}
         >
-          <div class="topic-card__bar"></div>
           <div class="topic-card__body">
             <div class="topic-card__header">
               <h3 class="topic-card__title">

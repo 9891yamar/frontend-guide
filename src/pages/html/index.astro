@@ -33,7 +33,6 @@ topics.sort((a, b) => b.data.publishedAt.localeCompare(a.data.publishedAt));
     <div class="topics-grid" id="category-topics-grid">
       {topics.map(topic => (
         <article class="topic-card" data-category="html" data-date={topic.data.publishedAt}>
-          <div class="topic-card__bar"></div>
           <div class="topic-card__body">
             <div class="topic-card__header">
               <h2 class="topic-card__title">
