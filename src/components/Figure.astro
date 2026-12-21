@@ -19,12 +19,11 @@ const { caption } = Astro.props;
   }
 
   .fig__content {
-    background: var(--md-sys-color-surface);
-    border: 1px solid var(--md-sys-color-outline-variant);
-    border-radius: var(--md-sys-shape-large);
+    background: var(--yukine-snow-white);
+    border: 1px solid var(--yukine-hairline);
+    border-radius: var(--md-sys-shape-medium);
     padding: 28px 24px;
     overflow-x: auto;
-    box-shadow: var(--md-sys-elevation-1);
   }
 
   @media (max-width: 640px) {
@@ -35,7 +34,7 @@ const { caption } = Astro.props;
 
   .fig__caption {
     font: var(--md-sys-typescale-body-medium);
-    color: var(--md-sys-color-on-surface-variant);
+    color: var(--yukine-mist-text);
     text-align: center;
     margin-top: 10px;
   }
