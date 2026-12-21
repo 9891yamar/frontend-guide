@@ -8,6 +8,7 @@ publishedAt: "2024-04-01"
 
 import Demo from '../../components/Demo.astro';
 import PointBox from '../../components/PointBox.astro';
+import RelatedTopics from '../../components/RelatedTopics.astro';
 
 ## Popover API とは
 
@@ -198,3 +199,8 @@ popup.togglePopover(); // 切り替え
 <PointBox type="info" title="ブラウザ対応">
 Chrome 114+、Safari 17+、Firefox 125+ で対応済みです。
 </PointBox>
+
+<RelatedTopics topics={[
+  { title: "Invoker Commands API（command / commandfor）", href: "/html/invoker-commands", category: "html" },
+  { title: "<dialog> 要素", href: "/html/dialog", category: "html" },
+]} />
