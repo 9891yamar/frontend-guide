@@ -329,12 +329,12 @@ import RelatedTopics from '../../components/RelatedTopics.astro';
 </Figure>
 ```
 
-### `<Compare left="..." right="..." leftBad? caption?>` — [src/components/Compare.astro](src/components/Compare.astro)
+### `<Compare leftLabel="..." rightLabel="..." leftBad? caption?>` — [src/components/Compare.astro](src/components/Compare.astro)
 
 2カラムの Before/After または A/B 比較レイアウト。`leftBad={true}` を付けると左側が赤ラベルになる。コードブロックや図を `slot="left"` / `slot="right"` で渡す。
 
 ```mdx
-<Compare left="JavaScript が必要だった" right=":has() で CSS だけ" leftBad={true} caption="実現手段の比較">
+<Compare leftLabel="JavaScript が必要だった" rightLabel=":has() で CSS だけ" leftBad={true} caption="実現手段の比較">
   <div slot="left">
 
   ```javascript
