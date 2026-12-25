@@ -9,6 +9,7 @@ publishedAt: "2024-07-01"
 import Demo from '../../components/Demo.astro';
 import PointBox from '../../components/PointBox.astro';
 import Figure from '../../components/Figure.astro';
+import RelatedTopics from '../../components/RelatedTopics.astro';
 
 ## @property とは
 
@@ -295,3 +296,7 @@ CSS.registerProperty({
 <PointBox type="info" title="ブラウザ対応">
 Chrome 85+、Safari 16.4+、Firefox 128+ で対応済みです。
 </PointBox>
+
+<RelatedTopics topics={[
+  { title: "CSS shape() 関数", href: "/css/shape-function", category: "css" },
+]} />

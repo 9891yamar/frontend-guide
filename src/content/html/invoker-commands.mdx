@@ -1,0 +1,405 @@
+---
+title: "Invoker Commands API（command / commandfor）"
+description: "<dialog> のモーダル開閉や Popover の制御を、JavaScript なしで <button> の command / commandfor 属性だけで宣言的に書ける HTML 仕様。独自コマンドも -- プレフィックスで統一的に扱える。"
+category: "html"
+tags: ["commandfor", "dialog", "popover", "アクセシビリティ"]
+publishedAt: "2025-12-01"
+reference: "https://developer.mozilla.org/en-US/docs/Web/API/Invoker_Commands_API"
+referenceLabel: "MDN — Invoker Commands API"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+import Figure from '../../components/Figure.astro';
+import Compare from '../../components/Compare.astro';
+import RelatedTopics from '../../components/RelatedTopics.astro';
+
+## Invoker Commands API とは
+
+`<button>` に `commandfor` 属性と `command` 属性を付けるだけで、対象の `<dialog>` や `popover` 要素を宣言的に操作できる HTML 標準の仕組みです。従来は `<dialog>` をモーダルとして開くだけでも `addEventListener` で `.showModal()` を呼ぶ JavaScript が必須でしたが、HTML の属性だけで完結するようになりました。
+
+さらに、`--` で始まる独自のコマンド名を指定すれば、対象要素で `command` イベント（`CommandEvent`）を受け取れるため、カスタム UI の操作もボタンと対象要素の対応関係を保ったまま実装できます。
+
+<Figure caption="図1 — command 属性は組み込みコマンド（JS不要）と -- カスタムコマンド（CommandEvent）の2系統で動作する">
+  <style>{`
+    .inv-diag {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      font-size: 0.8125rem;
+    }
+    @media (max-width: 560px) {
+      .inv-diag { grid-template-columns: 1fr; }
+    }
+    .inv-diag-card {
+      background: #EFF7FB;
+      border: 1px solid #D4E6F0;
+      border-radius: 8px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .inv-diag-heading {
+      font-weight: 700;
+      color: #2F4A5E;
+      font-size: 0.875rem;
+    }
+    .inv-diag-step {
+      background: #FBFEFF;
+      border: 1px solid #B3D1E2;
+      border-radius: 6px;
+      padding: 8px 12px;
+      color: #243D4D;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      line-height: 1.5;
+    }
+    .inv-diag-step--accent {
+      background: #A5D3EC;
+      border-color: #2F7AA3;
+      color: #243D4D;
+      font-weight: 600;
+    }
+    .inv-diag-arrow {
+      text-align: center;
+      color: #2F7AA3;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .inv-diag-note {
+      color: #243D4D;
+      font-size: 0.75rem;
+      margin: 0;
+    }
+  `}</style>
+  <div class="inv-diag">
+    <div class="inv-diag-card">
+      <div class="inv-diag-heading">組み込みコマンド（JavaScript 不要）</div>
+      <div class="inv-diag-step">{'<button commandfor="modal" command="show-modal">'}</div>
+      <div class="inv-diag-arrow" aria-hidden="true">↓</div>
+      <div class="inv-diag-step inv-diag-step--accent">ブラウザが dialog.showModal() を直接実行</div>
+      <p class="inv-diag-note">クリック・Enter・Space 操作やフォーカス復帰までブラウザが自動で処理します。</p>
+    </div>
+    <div class="inv-diag-card">
+      <div class="inv-diag-heading">カスタムコマンド（{'--'} プレフィックス）</div>
+      <div class="inv-diag-step">{'<button commandfor="viewer" command="--zoom-in">'}</div>
+      <div class="inv-diag-arrow" aria-hidden="true">↓</div>
+      <div class="inv-diag-step inv-diag-step--accent">対象要素に command イベント（CommandEvent）を発火</div>
+      <p class="inv-diag-note">event.command と event.source（押されたボタン）から処理を分岐できます。</p>
+    </div>
+  </div>
+</Figure>
+
+## 基本の書き方
+
+操作元の `<button>` に、対象要素の `id` を `commandfor` で指定し、実行したい操作を `command` に書きます。
+
+```html
+<button type="button" commandfor="confirm-dialog" command="show-modal">
+  削除の確認を開く
+</button>
+
+<dialog id="confirm-dialog">
+  <p>この項目を削除しますか？</p>
+  <button type="button" commandfor="confirm-dialog" command="close">
+    キャンセル
+  </button>
+</dialog>
+```
+
+<Compare left="従来は JavaScript が必須だった" right="command / commandfor だけで完結" leftBad={true} caption="<dialog> モーダルを開く記述の比較">
+  <div slot="left">
+
+  ```html
+  <button id="open-btn" type="button">開く</button>
+  <dialog id="my-dialog">
+    <p>モーダル内容</p>
+    <button id="close-btn" type="button">閉じる</button>
+  </dialog>
+  <script>
+    const d = document.getElementById('my-dialog');
+    document.getElementById('open-btn')
+      .addEventListener('click', () => d.showModal());
+    document.getElementById('close-btn')
+      .addEventListener('click', () => d.close());
+  </script>
+  ```
+
+  </div>
+  <div slot="right">
+
+  ```html
+  <button
+    type="button"
+    commandfor="my-dialog"
+    command="show-modal"
+  >開く</button>
+
+  <dialog id="my-dialog">
+    <p>モーダル内容</p>
+    <button
+      type="button"
+      commandfor="my-dialog"
+      command="close"
+    >閉じる</button>
+  </dialog>
+  ```
+
+  </div>
+</Compare>
+
+### 主な組み込みコマンド一覧
+
+| 対象要素 | `command` の値 | 実行される動作 |
+| --- | --- | --- |
+| `<dialog>` | `show-modal` | `dialog.showModal()` でモーダルとして開く |
+| `<dialog>` | `close` | `dialog.close()` で閉じる（`button.value` が `returnValue` に入る） |
+| `<dialog>` | `request-close` | `dialog.requestClose()` で閉じる要求を出す（`cancel` イベント経由で中断可能） |
+| `popover` 要素 | `toggle-popover` | `element.togglePopover()` で開閉を切り替える |
+| `popover` 要素 | `show-popover` | `element.showPopover()` で開く |
+| `popover` 要素 | `hide-popover` | `element.hidePopover()` で閉じる |
+| 任意の要素 | `--任意の名前` | 対象要素に `CommandEvent`（`command` イベント）を発火する |
+
+### カスタムコマンドの受け取り方
+
+組み込みコマンドにない操作は、`--` で始まるコマンド名を付け、対象要素側で `command` イベントを待ち受けます。
+
+```html
+<button type="button" commandfor="preview-box" command="--zoom-in">拡大</button>
+<button type="button" commandfor="preview-box" command="--reset">リセット</button>
+
+<div id="preview-box">プレビュー対象</div>
+```
+
+```javascript
+const preview = document.getElementById('preview-box');
+
+preview.addEventListener('command', (event) => {
+  if (event.command === '--zoom-in') {
+    // event.source には押された <button> 要素が入る
+    zoomIn();
+  } else if (event.command === '--reset') {
+    resetZoom();
+  }
+});
+```
+
+## ライブデモ — JavaScript なしで `<dialog>` を開閉する
+
+下のデモは `<script>` を1行も使っていません。HTML の `commandfor` と `command` 属性だけでモーダルの表示とクローズが動作します（`HTML` タブで確認できます）。
+
+<Demo label="commandfor / command だけで動く <dialog> モーダル（JSなし）">
+  <style>{`
+    .inv-trigger {
+      padding: 9px 18px;
+      border-radius: 6px;
+      border: none;
+      background: #2F7AA3;
+      color: #FFFFFF;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .inv-trigger:hover {
+      background: #256487;
+    }
+    .inv-dialog {
+      margin: auto;
+      padding: 0;
+      border: 1px solid #A5D3EC;
+      border-radius: 10px;
+      background: #FBFEFF;
+      color: #243D4D;
+      max-width: 420px;
+      width: calc(100% - 32px);
+      box-shadow: 0 12px 32px rgba(36, 61, 77, 0.22);
+    }
+    .inv-dialog::backdrop {
+      background: rgba(36, 61, 77, 0.45);
+    }
+    .inv-dialog-body {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .inv-dialog-title {
+      font-size: 1.125rem;
+      font-weight: 700;
+      color: #2F4A5E;
+      margin: 0;
+    }
+    .inv-dialog-text {
+      font-size: 0.9rem;
+      line-height: 1.7;
+      color: #243D4D;
+      margin: 0;
+    }
+    .inv-dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .inv-btn-sub {
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid #B3D1E2;
+      background: #FBFEFF;
+      color: #243D4D;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .inv-btn-sub:hover {
+      background: #EFF7FB;
+    }
+  `}</style>
+  <button
+    type="button"
+    class="inv-trigger"
+    commandfor="inv-demo-dialog"
+    command="show-modal"
+  >
+    モーダルを開く（JSなし）
+  </button>
+
+  <dialog id="inv-demo-dialog" class="inv-dialog">
+    <div class="inv-dialog-body">
+      <h3 class="inv-dialog-title">commandfor で開いたモーダル</h3>
+      <p class="inv-dialog-text">
+        このモーダルは JavaScript のイベントリスナーを使わず、ボタンの
+        <code>command="show-modal"</code> と <code>command="close"</code> だけで開閉しています。
+      </p>
+      <div class="inv-dialog-actions">
+        <button
+          type="button"
+          class="inv-btn-sub"
+          commandfor="inv-demo-dialog"
+          command="request-close"
+        >
+          閉じる（request-close）
+        </button>
+        <button
+          type="button"
+          class="inv-trigger"
+          commandfor="inv-demo-dialog"
+          command="close"
+        >
+          OK
+        </button>
+      </div>
+    </div>
+  </dialog>
+</Demo>
+
+## ライブデモ — カスタムコマンドで操作を集約する
+
+複数のボタンがそれぞれのイベントリスナーを持つ代わりに、対象要素 1 か所で `command` イベントを受け取って状態を更新できます。
+
+<Demo label="-- カスタムコマンドでカードの拡大率を操作するデモ">
+  <style>{`
+    .inv-custom-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .inv-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .inv-cmd-btn {
+      padding: 7px 14px;
+      border-radius: 6px;
+      border: 1px solid #B3D1E2;
+      background: #FBFEFF;
+      color: #243D4D;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .inv-cmd-btn:hover {
+      background: #EFF7FB;
+      border-color: #2F7AA3;
+    }
+    .inv-stage {
+      padding: 20px;
+      border-radius: 8px;
+      border: 1px solid #D4E6F0;
+      background: #EFF7FB;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .inv-sample {
+      padding: 12px 24px;
+      border-radius: 6px;
+      background: #A5D3EC;
+      color: #243D4D;
+      font-weight: 700;
+      transition: transform 0.2s ease;
+    }
+    .inv-log {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: #243D4D;
+      margin: 0;
+    }
+  `}</style>
+  <div class="inv-custom-wrap">
+    <div class="inv-toolbar">
+      <button type="button" class="inv-cmd-btn" commandfor="inv-zoom-stage" command="--zoom-out">縮小（-20%）</button>
+      <button type="button" class="inv-cmd-btn" commandfor="inv-zoom-stage" command="--zoom-in">拡大（+20%）</button>
+      <button type="button" class="inv-cmd-btn" commandfor="inv-zoom-stage" command="--reset">100%に戻す</button>
+    </div>
+    <div id="inv-zoom-stage" class="inv-stage">
+      <div class="inv-sample" id="inv-sample-card">100%</div>
+      <p class="inv-log" id="inv-cmd-log">ボタンをクリックすると command イベントを受け取ります</p>
+    </div>
+  </div>
+  <script>{`
+    const stage = document.getElementById('inv-zoom-stage');
+    const card = document.getElementById('inv-sample-card');
+    const log = document.getElementById('inv-cmd-log');
+    let scale = 100;
+
+    stage.addEventListener('command', (event) => {
+      if (event.command === '--zoom-in') {
+        scale = Math.min(160, scale + 20);
+      } else if (event.command === '--zoom-out') {
+        scale = Math.max(60, scale - 20);
+      } else if (event.command === '--reset') {
+        scale = 100;
+      }
+      card.style.transform = 'scale(' + (scale / 100) + ')';
+      card.textContent = scale + '%';
+      log.textContent = '受信: event.command = "' + event.command + '"（' + scale + '%）';
+    });
+  `}</script>
+</Demo>
+
+<PointBox type="tip" title="close と request-close の違い">
+`command="close"` はダイアログを即座に閉じます。一方、`command="request-close"` は `Esc` キーを押した時と同様に `cancel` イベントを発火してから閉じるため、「未保存の入力がある場合は閉じない」といったガード処理と両立できます。
+</PointBox>
+
+<PointBox type="warn" title="使えるのは <button> 要素だけ">
+`commandfor` と `command` 属性が機能するのは `<button>` 要素（かつ `type="button"` などフォーム送信にならないボタン）だけです。`<a href>` や `<div>` には指定できません。また、カスタムコマンド名は必ず `--` で始める必要があります（ハイフン2つがない未知の名前は無視されます）。
+</PointBox>
+
+## `popovertarget` との使い分け
+
+- **`<dialog>` の開閉・カスタム操作を含めて統一したい場合** — `commandfor` / `command` を使う（`<dialog>` と `popover` の両方を1つの仕様で扱える）
+- **Popover のみで、より古いブラウザ（Safari 17〜26.1 等）までカバーしたい場合** — 従来の `popovertarget` / `popovertargetaction` を使う
+
+<PointBox type="info" title="ブラウザ対応">
+Chrome 135+、Safari 26.2+、Firefox 144+ で対応済みです（Baseline 2025 Newly Available：2025年12月）。`<button>` に `commandForElement` プロパティが存在するか（`'commandForElement' in HTMLButtonElement.prototype`）で機能検出できます。
+</PointBox>
+
+<RelatedTopics topics={[
+  { title: "<dialog> 要素", href: "/html/dialog", category: "html" },
+  { title: "Popover API", href: "/html/popover", category: "html" },
+]} />

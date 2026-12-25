@@ -1,0 +1,438 @@
+---
+title: "CSS shape() 関数"
+description: "clip-path で % や calc()、CSS カスタムプロパティを使ったレスポンシブな曲線・複雑な図形を描ける CSS 関数。固定ピクセルしか書けなかった path() の制約を解消できる。"
+category: "css"
+tags: ["shape()", "clip-path", "レスポンシブ"]
+publishedAt: "2026-02-01"
+reference: "https://developer.mozilla.org/en-US/docs/Web/CSS/basic-shape/shape"
+referenceLabel: "MDN — shape()"
+---
+
+import Demo from '../../components/Demo.astro';
+import PointBox from '../../components/PointBox.astro';
+import Figure from '../../components/Figure.astro';
+import Compare from '../../components/Compare.astro';
+import RelatedTopics from '../../components/RelatedTopics.astro';
+
+## CSS `shape()` 関数とは
+
+`clip-path` や `offset-path` の値として、直線・ベジェ曲線・円弧を組み合わせた自由な図形を **CSS の単位（`%`・`px`・`rem`）や `calc()`、`var()` を使って記述できる** `<basic-shape>` 関数です。
+
+これまで複雑な曲線で要素を切り抜くには SVG 構文の `path("M ...")` を使うしかなく、単位が固定のピクセル相当に縛られるためレスポンシブ対応が困難でした。`shape()` を使えば、角の切り欠きや吹き出しの突起を固定 `px` に保ったまま、カード全体の幅や高さだけを `%` で伸縮させられます。
+
+<Figure caption="図1 — path() は固定座標のため幅変更に追従しないが、shape() は % と px を混在させてレスポンシブに追従できる">
+  <style>{`
+    .shp-diag {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      font-size: 0.8125rem;
+    }
+    @media (max-width: 560px) {
+      .shp-diag { grid-template-columns: 1fr; }
+    }
+    .shp-diag-col {
+      background: #EFF7FB;
+      border: 1px solid #D4E6F0;
+      border-radius: 8px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .shp-diag-title {
+      font-weight: 700;
+      color: #2F4A5E;
+      font-size: 0.875rem;
+    }
+    .shp-diag-box-wrap {
+      background: #FBFEFF;
+      border: 1px dashed #B3D1E2;
+      border-radius: 6px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .shp-diag-bar {
+      height: 44px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+    .shp-diag-bar--fixed {
+      width: 140px;
+      background: #FCEEF2;
+      border: 1px solid #C8385A;
+      color: #C43456;
+    }
+    .shp-diag-bar--fluid {
+      width: 100%;
+      background: #A5D3EC;
+      border: 1px solid #2F7AA3;
+      color: #243D4D;
+    }
+    .shp-diag-caption {
+      color: #243D4D;
+      font-size: 0.75rem;
+      line-height: 1.6;
+      margin: 0;
+    }
+  `}</style>
+  <div class="shp-diag">
+    <div class="shp-diag-col">
+      <div class="shp-diag-title">従来の {'path("M 0 0 L 140 0 ...")'}</div>
+      <div class="shp-diag-box-wrap">
+        <div class="shp-diag-bar shp-diag-bar--fixed">140px で固定</div>
+      </div>
+      <p class="shp-diag-caption">要素の幅が広がっても切り抜き領域は 140px のまま残る。<code>%</code> や <code>calc()</code> は書けません。</p>
+    </div>
+    <div class="shp-diag-col">
+      <div class="shp-diag-title">{'shape(from 0 0, hline to 100%, ...)'}</div>
+      <div class="shp-diag-box-wrap">
+        <div class="shp-diag-bar shp-diag-bar--fluid">幅 100% に追従＋装飾は固定 px</div>
+      </div>
+      <p class="shp-diag-caption">辺の長さは <code>100%</code>、角の切り欠きや曲線は <code>20px</code> や <code>{'var(--cut)'}</code> で指定でき、どの幅でも破綻しません。</p>
+    </div>
+  </div>
+</Figure>
+
+## 基本の書き方
+
+先頭に起点となる `from <x> <y>` を書き、カンマ区切りで描画コマンドを並べて最後に `close` で閉じます。
+
+```css
+.card {
+  /* 右下だけ 24px 斜めにカットしたレスポンシブなカード */
+  clip-path: shape(
+    from 0 0,
+    hline to 100%,
+    vline to calc(100% - 24px),
+    line to calc(100% - 24px) 100%,
+    hline to 0,
+    close
+  );
+}
+```
+
+### 主な描画コマンド一覧
+
+各コマンドは、基準ボックスに対する絶対座標を指定する `to` と、現在位置からの相対移動を指定する `by` を使い分けられます。
+
+| コマンド | 構文の例 | 役割 |
+| --- | --- | --- |
+| `from` | `from 0 0` | 描画の起点を指定（先頭に必須） |
+| `line` | `line to 100% 50%` / `line by 20px 10px` | 指定座標まで直線を引く |
+| `hline` / `vline` | `hline to 100%` / `vline to calc(100% - 20px)` | 水平（X軸）または垂直（Y軸）の直線を引く |
+| `curve` | `curve to 50% 100% with 75% 100%` | 制御点（`with`）を指定して2次・3次ベジェ曲線を描く |
+| `smooth` | `smooth to 100% 80%` | 直前の曲線に滑らかにつながるベジェ曲線を描く |
+| `arc` | `arc to 100% 60% of 16px ccw` | 楕円弧を描く（半径 `of`、向き `cw` / `ccw`、大小 `small` / `large`） |
+| `close` | `close` | 現在位置から起点へ直線を引いてパスを閉じる |
+
+<Compare left="path() — 固定 px のみ・変数不可" right="shape() — %・calc()・var() 対応" leftBad={true} caption="下部がゆるやかにカーブしたバナーの書き方比較">
+  <div slot="left">
+
+  ```css
+  .banner {
+    /* 幅 320px・高さ 160px 前提の固定座標 */
+    clip-path: path(
+      "M 0 0 H 320 V 136 Q 160 168 0 136 Z"
+    );
+  }
+  ```
+
+  </div>
+  <div slot="right">
+
+  ```css
+  .banner {
+    --curve: 24px;
+    /* どんな幅・高さでもカーブ深さを維持 */
+    clip-path: shape(
+      from 0 0,
+      hline to 100%,
+      vline to calc(100% - var(--curve)),
+      curve to 0 calc(100% - var(--curve))
+        with 50% calc(100% + var(--curve)),
+      close
+    );
+  }
+  ```
+
+  </div>
+</Compare>
+
+## ライブデモ — 幅を変えても崩れない `shape()`
+
+スライダーでカードの横幅と装飾サイズ（`--shp-size`）を変えてみてください。横幅を広げても狭めても、切り欠き・カーブ・吹き出しの大きさが歪まずに追従します。
+
+<Demo label="shape() のレスポンシブ切り抜きを幅・サイズ変更で試す">
+  <style>{`
+    .shp-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .shp-controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 8px;
+      background: #EFF7FB;
+      border: 1px solid #D4E6F0;
+    }
+    .shp-control {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.82rem;
+      color: #243D4D;
+    }
+    .shp-control label {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 600;
+    }
+    .shp-control input[type="range"] {
+      accent-color: #2F7AA3;
+    }
+    .shp-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .shp-preset-btn {
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid #B3D1E2;
+      background: #FBFEFF;
+      color: #243D4D;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .shp-preset-btn[aria-pressed="true"] {
+      background: #2F7AA3;
+      border-color: #2F7AA3;
+      color: #FFFFFF;
+    }
+    .shp-stage {
+      padding: 20px;
+      border: 1px dashed #B3D1E2;
+      border-radius: 8px;
+      background: #FBFEFF;
+      display: flex;
+      justify-content: center;
+    }
+    .shp-box {
+      --shp-size: 24px;
+      width: 100%;
+      max-width: 100%;
+      min-height: 150px;
+      padding: 24px 28px 40px;
+      background: #A5D3EC;
+      color: #243D4D;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+      transition: clip-path 0.25s ease;
+    }
+    .shp-box[data-shape="arch"] {
+      clip-path: shape(
+        from 0 0,
+        hline to 100%,
+        vline to calc(100% - var(--shp-size)),
+        curve to 0 calc(100% - var(--shp-size)) with 50% calc(100% + var(--shp-size)),
+        close
+      );
+    }
+    .shp-box[data-shape="corner"] {
+      clip-path: shape(
+        from 0 0,
+        hline to calc(100% - var(--shp-size)),
+        line to 100% var(--shp-size),
+        vline to 100%,
+        hline to var(--shp-size),
+        line to 0 calc(100% - var(--shp-size)),
+        close
+      );
+    }
+    .shp-box[data-shape="bubble"] {
+      clip-path: shape(
+        from 0 0,
+        hline to 100%,
+        vline to calc(100% - var(--shp-size)),
+        hline to calc(50% + var(--shp-size)),
+        line to 50% 100%,
+        line to calc(50% - var(--shp-size)) calc(100% - var(--shp-size)),
+        hline to 0,
+        close
+      );
+    }
+    .shp-box-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #2F4A5E;
+      margin: 0;
+    }
+    .shp-box-text {
+      font-size: 0.875rem;
+      margin: 0;
+      line-height: 1.6;
+    }
+  `}</style>
+  <div class="shp-wrap">
+    <div class="shp-presets" role="group" aria-label="図形プリセット">
+      <button type="button" class="shp-preset-btn" data-shp="arch" aria-pressed="true">下アーチ曲線（curve）</button>
+      <button type="button" class="shp-preset-btn" data-shp="corner" aria-pressed="false">斜めカット（line）</button>
+      <button type="button" class="shp-preset-btn" data-shp="bubble" aria-pressed="false">吹き出し（hline / line）</button>
+    </div>
+    <div class="shp-controls">
+      <div class="shp-control">
+        <label for="shp-width-range">要素の幅 <span id="shp-width-val">100%</span></label>
+        <input id="shp-width-range" type="range" min="45" max="100" value="100" />
+      </div>
+      <div class="shp-control">
+        <label for="shp-size-range">{'--shp-size'} <span id="shp-size-val">24px</span></label>
+        <input id="shp-size-range" type="range" min="8" max="44" value="24" />
+      </div>
+    </div>
+    <div class="shp-stage">
+      <div class="shp-box" id="shp-box" data-shape="arch">
+        <p class="shp-box-title">clip-path: shape(...) プレビュー</p>
+        <p class="shp-box-text">幅を 45%〜100% で変えても、装飾部分の px サイズは一定のまま追従します。</p>
+      </div>
+    </div>
+  </div>
+  <script>{`
+    const shpBox = document.getElementById('shp-box');
+    const widthRange = document.getElementById('shp-width-range');
+    const widthVal = document.getElementById('shp-width-val');
+    const sizeRange = document.getElementById('shp-size-range');
+    const sizeVal = document.getElementById('shp-size-val');
+    const presetBtns = document.querySelectorAll('.shp-preset-btn');
+
+    widthRange.addEventListener('input', () => {
+      shpBox.style.width = widthRange.value + '%';
+      widthVal.textContent = widthRange.value + '%';
+    });
+
+    sizeRange.addEventListener('input', () => {
+      shpBox.style.setProperty('--shp-size', sizeRange.value + 'px');
+      sizeVal.textContent = sizeRange.value + 'px';
+    });
+
+    presetBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        presetBtns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        shpBox.dataset.shape = btn.dataset.shp;
+      });
+    });
+  `}</script>
+</Demo>
+
+## ライブデモ — `arc` コマンドで作るチケット型ノッチ
+
+`arc to ... of <半径> ccw` を使うと、左右の中央に半円状の切り欠きが入ったチケット型カードも背景画像なしで描けます。
+
+<Demo label="arc コマンドで左右に切り欠きのあるチケット型カードを描く">
+  <style>{`
+    .shp-ticket-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    .shp-ticket-control {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.85rem;
+      color: #243D4D;
+    }
+    .shp-ticket-control input[type="range"] {
+      accent-color: #2F7AA3;
+    }
+    .shp-ticket {
+      --r: 14px;
+      width: 100%;
+      max-width: 460px;
+      padding: 22px 32px;
+      background: #2F4A5E;
+      color: #FBFEFF;
+      clip-path: shape(
+        from 0 0,
+        hline to 100%,
+        vline to calc(50% - var(--r)),
+        arc to 100% calc(50% + var(--r)) of var(--r) ccw,
+        vline to 100%,
+        hline to 0,
+        vline to calc(50% + var(--r)),
+        arc to 0 calc(50% - var(--r)) of var(--r) ccw,
+        close
+      );
+    }
+    .shp-ticket-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #FBFEFF;
+      margin: 0 0 6px;
+    }
+    .shp-ticket-sub {
+      font-size: 0.85rem;
+      color: #EFF7FB;
+      margin: 0;
+    }
+  `}</style>
+  <div class="shp-ticket-wrap">
+    <div class="shp-ticket-control">
+      <label for="shp-notch-range">切り欠き半径（{'--r'}）:</label>
+      <input id="shp-notch-range" type="range" min="6" max="26" value="14" />
+      <span id="shp-notch-val">14px</span>
+    </div>
+    <div class="shp-ticket" id="shp-ticket">
+      <p class="shp-ticket-title">arc to + ccw で描くレスポンシブ切り欠き</p>
+      <p class="shp-ticket-sub">背景画像や擬似要素を重ねずに、左右中央を半円状に切り抜けます。</p>
+    </div>
+  </div>
+  <script>{`
+    const ticket = document.getElementById('shp-ticket');
+    const notchRange = document.getElementById('shp-notch-range');
+    const notchVal = document.getElementById('shp-notch-val');
+
+    notchRange.addEventListener('input', () => {
+      ticket.style.setProperty('--r', notchRange.value + 'px');
+      notchVal.textContent = notchRange.value + 'px';
+    });
+  `}</script>
+</Demo>
+
+<PointBox type="tip" title="同じコマンド数・コマンド順ならアニメーションできる">
+`shape()` 同士の `transition` や `@keyframes` アニメーションは、変化前後でコマンドの数と種類・順番が一致していれば滑らかに補間されます。カスタムプロパティ（`--shp-size` 等）を `@property` で `<length>` 型として登録しておくと、サイズ変化もスムーズに動かせます。
+</PointBox>
+
+<PointBox type="warn" title="境界線（border）も一緒に切り抜かれる">
+`clip-path` は要素の描画結果全体をマスクするため、`border` や `box-shadow` もパスの外側で切り落とされます。切り抜いた形に沿って影を付けたい場合は、親要素に `filter: drop-shadow(...)` を指定します。
+</PointBox>
+
+## 他の切り抜き関数との使い分け
+
+- **直線だけの多角形（三角形・斜めカット等）** — 構文が短い `polygon()` で十分
+- **角丸の矩形** — `inset(... round ...)` または `border-radius` を使う
+- **曲線・円弧を含み、レスポンシブに伸縮させたい図形** — `shape()` を選ぶ
+- **SVG エディタで書き出した固定比率のパスをそのまま流用したい場合** — `path()` またはインライン `<svg><clipPath>` を使う
+
+<PointBox type="info" title="ブラウザ対応">
+Safari 18.4+、Chrome 135+、Firefox 148+ で対応済みです（Baseline 2026 Newly Available：2026年2月）。未対応ブラウザ向けにフォールバックを用意する場合は `@supports (clip-path: shape(from 0 0, line to 100% 100%))` で分岐できます。
+</PointBox>
+
+<RelatedTopics topics={[
+  { title: "@property — 型付きカスタムプロパティ", href: "/css/at-property", category: "css" },
+  { title: "clamp() — 流体タイポグラフィ", href: "/css/clamp", category: "css" },
+]} />

@@ -294,8 +294,11 @@ import RelatedTopics from '../../components/RelatedTopics.astro';
 | CSS Subgrid (`/css/subgrid`) | CSS Grid Layout |
 | Scroll-driven Animations (`/css/scroll-driven-animations`) | Intersection Observer API |
 | Intersection Observer API (`/js/intersection-observer`) | Scroll-driven Animations |
-| :has() セレクター (`/css/has-selector`) | `<dialog>` 要素 |
-| `<dialog>` 要素 (`/html/dialog`) | :has() セレクター |
+| `:has()` セレクター (`/css/has-selector`) | `<dialog>` 要素 |
+| `<dialog>` 要素 (`/html/dialog`) | Invoker Commands API、Popover API、:has() セレクター |
+| Popover API (`/html/popover`) | Invoker Commands API、`<dialog>` 要素 |
+| Invoker Commands API (`/html/invoker-commands`) | `<dialog>` 要素、Popover API |
+| CSS `shape()` 関数 (`/css/shape-function`) | `@property`、`clamp()` |
 | CSS コンテナクエリ (`/css/container-queries`) | なし |
 
 新しいトピックを追加した際は、**既存トピックの関連マップも更新**すること（双方向でリンクが必要な場合は既存の MDX ファイルにも追記する）。
