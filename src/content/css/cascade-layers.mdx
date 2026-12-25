@@ -117,7 +117,7 @@ import Compare from '../../components/Compare.astro';
 
 `@layer` の最大の特徴は「詳細度が高くても、後のレイヤーに負ける」点です。
 
-<Compare left="@layer なし（詳細度が衝突する）" right="@layer あり（レイヤー順で解決）" leftBad={true} caption="ID セレクターと .text-red クラスが同じ要素に当たったとき">
+<Compare leftLabel="@layer なし（詳細度が衝突する）" rightLabel="@layer あり（レイヤー順で解決）" leftBad={true} caption="ID セレクターと .text-red クラスが同じ要素に当たったとき">
   <div slot="left">
 
 ```css

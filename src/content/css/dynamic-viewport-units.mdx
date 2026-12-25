@@ -227,7 +227,7 @@ import Compare from '../../components/Compare.astro';
 迷ったら `dvh` を使うのが無難です。ヒーローセクション・全画面モーダル・スプラッシュ画面など「画面いっぱい」に使いたい場面で `100vh` の代わりに `100dvh` と書き換えるだけで解決します。
 </PointBox>
 
-<Compare left="100vh（モバイルで問題が起きやすい）" right="100dvh（モバイルでも正確）" leftBad={true} caption="ヒーローセクションの高さ指定">
+<Compare leftLabel="100vh（モバイルで問題が起きやすい）" rightLabel="100dvh（モバイルでも正確）" leftBad={true} caption="ヒーローセクションの高さ指定">
   <div slot="left">
 
 ```css
